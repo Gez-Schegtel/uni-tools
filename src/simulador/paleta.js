@@ -70,5 +70,11 @@ function iconoDe(type) {
 function setPendiente(t) {
   pendiente = t;
   document.querySelectorAll(".ptool").forEach(b => b.classList.toggle("on", b.dataset.add === t));
-  $("#st-hint").textContent = t ? "Hacé clic en la hoja para colocarlo · Esc cancela" : "";
+  document.querySelectorAll("#atajos [data-add]").forEach(b => b.classList.toggle("act", b.dataset.add === t));
+  pintarPista();
+}
+/* La pista de la derecha del pie dice qué se puede hacer con lo que está activo */
+function pintarPista() {
+  $("#st-hint").textContent = pendiente ? "Hacé clic en la hoja para colocarlo · Esc cancela"
+    : S.selW.length ? "Tirá de los cuadraditos para correr un tramo del cable" : "";
 }

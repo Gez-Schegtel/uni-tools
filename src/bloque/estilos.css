@@ -19,12 +19,6 @@ input[type=text]:focus,input[type=number]:focus,select:focus{outline:2px solid v
 .signbox .mid::before{transform:rotate(45deg)}
 .signbox .mid::after{transform:rotate(-45deg)}
 .iconbar .btn{padding:5px 7px}
-#status .atajos{display:flex;gap:8px;align-items:center;white-space:nowrap;color:var(--ink-2)}
-#st-hint{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-#status .atajos [data-modo],#status .atajos [data-add]{cursor:pointer;padding:1px 5px;border-radius:5px}
-#status .atajos .act{background:var(--accent);color:var(--on-accent)}
-#status .atajos .act kbd{color:var(--ink)}
-@media (max-width:1280px){#status .atajos{display:none}}
 /* ---------- ayuda y abrir ---------- */
 .modal{max-width:560px;max-height:80vh}
 .modal table{width:100%;border-collapse:collapse;font-size:12px}
@@ -65,15 +59,9 @@ svg#canvas{
 #canvas.split-mode .edge{stroke:var(--accent)}
 #canvas.split-mode g:hover>.edge{stroke-width:3.4}
 #canvas.drawing-marco{cursor:crosshair}
-#canvas.moviendo-tramo-h{cursor:ns-resize!important}
-#canvas.moviendo-tramo-v{cursor:ew-resize!important}
-/* tiradores de los tramos de una flecha seleccionada: un tramo horizontal se sube y baja, uno vertical se corre de lado */
 /* asa para mover un recuadro seleccionado: anda en cualquier modo, aunque adentro haya otros elementos */
 .m-grip-wrap:hover .m-grip-ico{stroke:#fff}
-.seg-handle-wrap.h{cursor:ns-resize}
-.seg-handle-wrap.v{cursor:ew-resize}
-.seg-handle{fill:var(--paper);stroke:var(--accent);stroke-width:1.5;pointer-events:none}
-.seg-handle-wrap:hover .seg-handle{fill:var(--accent)}
+/* @incluir comun/tramos.css */
 .ghostline{stroke-width:1.5}
 /* flecha que se está tirando hacia una entrada ya ocupada: la previa se ve en color de aviso */
 .ghostline.invalido{stroke:var(--warn)}

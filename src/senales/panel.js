@@ -20,10 +20,17 @@ function renderInspector() {
         <select id="r-de">${opcionesNodo(r.de)}</select></div></div>
       <div class="row"><label>Hasta</label><div class="fill">
         <select id="r-a">${opcionesNodo(r.a)}</select></div></div>
+      <div class="row"><label>Trazo</label><div class="fill">
+        <select id="r-trazo">${opciones({ solid: "Continuo", dashed: "Rayado" }, r.dashed ? "dashed" : "solid")}</select></div></div>
+      <div class="row"><label>Punta</label><div class="fill">
+        <select id="r-punta">${opciones({ si: "Con flecha", no: "Sin flecha" }, r.arrow === false ? "no" : "si")}</select></div></div>
+      <div class="row"><label>Grosor</label><div class="fill">
+        <input type="number" id="r-grosor" step="0.2" min="0.6" max="6" value="${esc(r.width || GROSOR_RAMA)}"></div></div>
       <div class="iconbar" style="margin-top:10px">
         <button class="btn" id="r-invertir">Invertir sentido</button>
         <button class="btn" id="r-espejo">Arquear al otro lado</button>
-        <button class="btn" id="r-auto">Acomodar sola</button></div>
+        <button class="btn" id="r-auto">Acomodar sola</button>
+        <button class="btn" id="r-split" title="Parte la rama en dos con un nodo en el medio">Insertar bifurcación</button></div>
       <div class="hint" style="margin-top:8px">La transmitancia multiplica a la variable del nodo del
         que sale. Con <b>_</b> escribís subíndices: <b>G_1</b> se dibuja G₁.</div></div>`;
   }
@@ -81,6 +88,7 @@ function wireInspector(nsel, rsel) {
   const live = (id, fn) => enVivo(id, fn, true);
   live("r-g", v => rsel.forEach(r => r.g = v));
   live("r-curva", v => rsel.forEach(r => { r.curva = +v || 0; r.curvaFija = true; }));
+  live("r-grosor", v => rsel.forEach(r => r.width = grosorDeRama(v)));
   live("n-nombre", v => nsel.forEach(n => n.nombre = v));
   live("n-x", v => nsel.forEach(n => n.x = +v));
   live("n-y", v => nsel.forEach(n => n.y = +v));
@@ -95,6 +103,13 @@ function wireInspector(nsel, rsel) {
   const de = document.getElementById("r-de"), a = document.getElementById("r-a");
   if (de) de.onchange = () => { rsel.forEach(r => r.de = de.value); commit(); render(); };
   if (a) a.onchange = () => { rsel.forEach(r => r.a = a.value); commit(); render(); };
+
+  const trazo = document.getElementById("r-trazo"), punta = document.getElementById("r-punta");
+  if (trazo) trazo.onchange = () => {
+    rsel.forEach(r => { if (trazo.value === "dashed") r.dashed = true; else delete r.dashed; }); commit(); render(); };
+  if (punta) punta.onchange = () => {
+    rsel.forEach(r => { if (punta.value === "no") r.arrow = false; else delete r.arrow; }); commit(); render(); };
+  alClic("r-split", () => dividirRamas(rsel));
 
   alClic("r-invertir", () => rsel.forEach(r => { const t = r.de; r.de = r.a; r.a = t; r.curva = -r.curva; }));
   alClic("r-espejo", () => rsel.forEach(r => { r.curva = -r.curva || -ARCO_BASE; r.curvaFija = true; }));

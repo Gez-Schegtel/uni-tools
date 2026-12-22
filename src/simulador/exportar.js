@@ -19,15 +19,6 @@ const ESTILO_EXPORT = {
   "sw-track":{ fill: "#eef1f4", stroke: "@borde", "stroke-width": 1.7 },
   "sw-knob": { fill: "@relleno", stroke: "@borde", "stroke-width": 1.7 }
 };
-/* El color propio quedó escrito como variable CSS en el <g> del elemento; en el
-   clon del export no hay hoja de estilos, así que la buscamos a mano hacia arriba. */
-function varLocal(e, k) {
-  for (let p = e; p; p = p.parentElement) {
-    const v = p.style && p.style.getPropertyValue("--c-" + k);
-    if (v) return v.trim();
-  }
-  return temaDe(k);
-}
 const resolver = (e, v) => typeof v === "string" && v[0] === "@" ? varLocal(e, v.slice(1)) : v;
 function inlinarEstilos(raiz) {
   raiz.querySelectorAll("*").forEach(e => {
@@ -49,6 +40,7 @@ function inlinarEstilos(raiz) {
     for (const k in at) if (!e.hasAttribute(k)) e.setAttribute(k, resolver(e, at[k]));
     e.removeAttribute("class");
   });
+  resolverVariables(raiz);
 }
 function buildExportSVG() {
   // con área de impresión se exporta exactamente ese rectángulo, sin márgenes
@@ -57,11 +49,6 @@ function buildExportSVG() {
   const W = hj ? hj.w : Math.max(60, b.r - b.l) + m * 2;
   const H = hj ? hj.h : Math.max(60, b.b - b.t) + m * 2;
   const s = svgExportado(b, m, W, H);
-  const st = document.createElementNS(NS, "style");
-  // las variables van en la raíz: los estilos sueltos que quedaron con var() las resuelven acá
-  st.textContent = `svg{${Object.keys(TEMA_DEF).map(k => `--c-${k}:${temaDe(k)}`).join(";")}}`;
-  s.setAttribute("style", Object.keys(TEMA_DEF).map(k => `--c-${k}:${temaDe(k)}`).join(";"));
-  s.appendChild(st);
   fondoExportado(s, b, m, W, H, temaDe("fondo"));
   const [ga, gw, gn] = capasSinSeleccion([gAtras, gWires, gNodes]);
   gw.querySelectorAll(".wire-hit").forEach(x => x.remove());

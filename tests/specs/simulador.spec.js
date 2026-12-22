@@ -1,5 +1,5 @@
 const { test, expect } = require("@playwright/test");
-const { abrir, abrirTexto, aPantalla } = require("./ayudas");
+const { abrir, abrirTexto, aPantalla, arrastrar } = require("./ayudas");
 
 test.beforeEach(async ({ page }, info) => { info.errores = await abrir(page, "simulador-logico.html"); });
 test.afterEach(async ({}, info) => { expect(info.errores).toEqual([]); });
@@ -405,4 +405,39 @@ test.describe("la vista previa del cable que se está tirando", () => {
     expect(Math.abs(r.pts.at(-1).x - r.cursor.x)).toBeLessThan(0.11);   // y termina en el cursor
     expect(Math.abs(r.pts.at(-1).y - r.cursor.y)).toBeLessThan(0.11);   // (los puntos van redondeados a 0,1)
   });
+});
+
+/* SPEC-62: mientras se arrastra se rutean sólo los cables afectados, y si nada se movió no se rutea */
+const MUCHAS = () => {
+  const nodes = [], wires = [], tipos = ["and", "or", "xor", "nand"];
+  for (let i = 0; i < 100; i++) nodes.push({ id: "g" + i, type: tipos[i % 4], x: Math.floor(i / 10) * 190, y: (i % 10) * 110, pins: 2 });
+  for (let i = 10; i < 100; i++) for (let q = 0; q < 2; q++) wires.push({ id: "w" + i + "_" + q, from: { id: "g" + ((Math.floor(i / 10) - 1) * 10 + (i + q * 3) % 10), pin: "o0" }, to: { id: "g" + i, pin: q } });
+  cargarDoc({ nodes, wires }, "muchas"); S.zoom = .5; S.pan = { x: 260, y: 40 }; commit(); render();
+};
+test("con 100 compuertas, arrastrar una es fluido y al soltar quedan las mismas rutas que ruteando todo", async ({ page }) => {
+  await page.evaluate(MUCHAS);
+  const p = await aPantalla(page, 950, 550);
+  await arrastrar(page, p, [60, 45], 12);
+  const r = await page.evaluate(() => {
+    const rutas = () => JSON.stringify(S.wires.map((w) => w.pts)), a = rutas();
+    _firmaCables = null; render(); const iguales = a === rutas();
+    const n = getNode("g55"), pasos = []; S.sel = [n.id];
+    drag = { kind: "move", orig: [], moved: true, movidos: new Set([n.id]), cajasAntes: [agrandar(rectOf(n), 12)] };
+    for (let k = 0; k < 40; k++) { n.x += k % 2 ? 10 : -5; n.y += 5; const t = performance.now(); render("arrastre"); pasos.push(performance.now() - t); }
+    drag = null; render(); pasos.sort((x, y) => x - y);
+    return { iguales, x: getNode("g55").x !== 950, mediana: pasos[20] };
+  });
+  expect([r.iguales, r.x]).toEqual([true, true]);
+  expect(r.mediana).toBeLessThan(45);              // eran 44 ms en una máquina libre; ahora 8
+});
+test("elegir algo o un pulso del reloj no vuelve a rutear; girar, deshacer y cambiar las patas sí", async ({ page }) => {
+  const r = await page.evaluate(() => {
+    cargarDoc({ nodes: [{ id: "a", type: "and", x: 100, y: 100, pins: 2 }, { id: "b", type: "or", x: 400, y: 260, pins: 2 }, { id: "c", type: "in", x: -100, y: 90 }], wires: [{ id: "w", from: { id: "a", pin: "o0" }, to: { id: "b", pin: 0 } }, { id: "v", from: { id: "c", pin: "o0" }, to: { id: "a", pin: 0 } }] }, "x"); commit(); render();
+    let n = 0; const f = rutearCables; rutearCables = function () { n++; return f.apply(this, arguments); };
+    const cuenta = (hacer) => { n = 0; hacer(); return n; }, pts = () => JSON.stringify(getNode("b") && S.wires[0].pts), ini = pts();
+    const out = { elegir: cuenta(() => { S.sel = ["a"]; render(); }), pulso: cuenta(() => { getNode("c").on = true; render(true); }), girar: cuenta(() => { S.sel = ["b"]; rotar(90); }) };
+    const girado = pts(); out.deshacer = cuenta(undo); out.volvio = pts() === ini && girado !== ini; out.patas = cuenta(() => { getNode("b").pins = 4; render(); }); out.cambio = pts() !== ini;
+    rutearCables = f; return out;
+  });
+  expect(r).toEqual({ elegir: 0, pulso: 0, girar: 1, deshacer: 1, volvio: true, patas: 1, cambio: true });
 });

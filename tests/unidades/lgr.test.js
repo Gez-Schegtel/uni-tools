@@ -9,7 +9,7 @@ const { cargar, clonar } = require("./cargar");
 
 function lgr() {
   // los módulos sin DOM del LGR, en el orden de src/lgr/pagina.html
-  const m = cargar(...["polinomios", "entrada", "formato", "analisis", "trazado", "modelo"].map(x => `src/lgr/${x}.js`));
+  const m = cargar("src/comun/polinomios.js", ...["entrada", "formato", "analisis", "trazado", "modelo"].map(x => `src/lgr/${x}.js`));
   m.performance = performance;                 // trazarLGR mide el tiempo
   return m;
 }

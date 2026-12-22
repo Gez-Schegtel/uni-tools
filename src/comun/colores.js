@@ -49,6 +49,27 @@ const estiloColor = (c) => !c ? "" :
   Object.keys(c).filter(k => c[k]).map(k => `--c-${k}:${c[k]}`).join(";");
 const colorEfectivo = (o, k) => (o && o.color && o.color[k]) || temaDe(k);
 
+/* ---- al exportar ----
+   Fuera del navegador (un procesador de texto, un editor de vectores) las variables CSS no se
+   entienden y el dibujo saldría negro: en el SVG los colores van escritos. varLocal() da el color
+   que le toca a un elemento (el propio, si alguno de sus <g> lo redefine) y resolverVariables()
+   reemplaza los que quedaron en un style="…" y saca las definiciones. */
+function varLocal(e, k) {
+  for (let p = e; p; p = p.parentElement) {
+    const v = p.style && p.style.getPropertyValue("--c-" + k);
+    if (v) return v.trim();
+  }
+  return temaDe(k);
+}
+function resolverVariables(raiz) {
+  const con = [raiz, ...raiz.querySelectorAll("[style]")].filter(e => e.hasAttribute("style"));
+  for (const e of con) e.setAttribute("style", e.getAttribute("style").replace(/var\(--c-([\w-]+)\)/g, (_, k) => varLocal(e, k)));
+  for (const e of con) {
+    const s = e.getAttribute("style").split(";").filter(x => x.trim() && !x.trim().startsWith("--c-")).join(";");
+    if (s) e.setAttribute("style", s); else e.removeAttribute("style");
+  }
+}
+
 /* ---- en el panel: una sección para todo el documento y otra para lo que esté elegido ---- */
 /* Una fila = el tirito de la paleta + el selector libre, todo apuntando al mismo id */
 function filaColor(id, k, valor) {

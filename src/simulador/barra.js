@@ -6,6 +6,12 @@ $("#b-clear").onclick = () => {
   if (!S.nodes.length || confirm("¿Vaciar el circuito?")) { S.nodes = []; S.wires = []; S.sel = []; S.selW = []; VAL = new Map(); commit(); render(); }
 };
 $("#ejemplos").onchange = e => { if (e.target.value) { cargarEjemplo(e.target.value); e.target.value = ""; } };
+// los atajos del pie hacen lo mismo que la tecla
+const ACCIONES_PIE = { dup: duplicar, rot: () => rotar(90), del: () => { borrar(); commit(); render(); }, fit,
+  tabla: mostrarTabla, ayuda: () => $("#ov-help").classList.add("show") };
+document.querySelectorAll("#atajos [data-accion]").forEach(b => b.onclick = () => ACCIONES_PIE[b.dataset.accion]());
+document.querySelectorAll("#atajos [data-add]").forEach(b =>
+  b.onclick = () => setPendiente(pendiente === b.dataset.add ? null : b.dataset.add));
 /* Los atajos de una letra de esta herramienta (los comunes están en comun/teclado.js) */
 const ATAJOS = { "1": "and", "2": "or", "3": "not", "4": "nand", "5": "nor", "6": "xor", "7": "xnor",
   "i": "in", "o": "out", "b": "buf", "l": "label", "p": "clk", "h": "hadd", "s": "fadd",
@@ -19,6 +25,7 @@ function teclaPropia(k, ev) {
   return true;
 }
 function alEscape() {
+  if (drag) cancelarDrag();                        // lo que se estaba arrastrando vuelve a su lugar
   setPendiente(null); S.sel = []; S.selW = [];
   render();
 }

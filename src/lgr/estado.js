@@ -28,15 +28,26 @@ function empezarTrazado() {
     const listo = t.avanzar(12);
     ramas = t.ramas;
     if (!listo) { dibujarLuego(); setTimeout(tanda, 0); return; }
-    trazadoEnCurso = null;
-    dibujar();
-    if (ramas.incompleto) {
-      const msj = $('#msj');
-      msj.className = 'on'; msj.style.color = 'var(--warn)';
-      msj.innerHTML = (msj.innerHTML ? msj.innerHTML + '<br>' : '') + 'El trazado de las ramas quedó incompleto (tardaba demasiado): los cálculos del panel siguen siendo exactos.';
-    }
+    cerrarTrazado();
   };
   tanda();
+}
+function cerrarTrazado() {
+  trazadoEnCurso = null;
+  dibujar();
+  if (ramas.incompleto) {
+    const msj = $('#msj');
+    msj.className = 'on'; msj.style.color = 'var(--warn)';
+    msj.innerHTML = (msj.innerHTML ? msj.innerHTML + '<br>' : '') + 'El trazado de las ramas quedó incompleto (tardaba demasiado): los cálculos del panel siguen siendo exactos.';
+  }
+}
+/* Lo que se exporta tiene que estar entero: si el trazado todavía va por la mitad, se termina ahora */
+function terminarTrazado() {
+  if (!trazadoEnCurso) return;
+  const { t } = trazadoEnCurso;
+  while (!t.avanzar(Infinity));
+  ramas = t.ramas;
+  cerrarTrazado();
 }
 function calcular() {
   const msj = $('#msj');

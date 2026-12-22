@@ -1,5 +1,5 @@
 /* =====================================================================
-   MATEMÁTICA
+   MATEMÁTICA (la usan el LGR y la respuesta en frecuencia)
    Los polinomios son arreglos de coeficientes reales en potencias
    descendentes (como en MatLab): [1, 6, 45] es s² + 6s + 45.
    Los complejos son objetos {re, im}.

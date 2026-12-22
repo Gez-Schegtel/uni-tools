@@ -30,15 +30,15 @@ function mostrarMason() {
       de transmitancia 1 hasta ${conSub(A.entrada.nombre)}.</div>` + h;
 
   h += `<h4>1 · Trayectorias directas</h4>`;
-  h += A.P.length ? tabla(["", "Ganancia", "Recorrido"],
-    A.P.map(p => [`<td class="simb">${conSub(p.simbolo)}</td>`, `<td class="exp">${conSub(p.gan)}</td>`,
-                  `<td class="ruta">${conSub(p.ruta)}</td>`]))
+  h += A.P.length ? tablaRecortada(["", "Ganancia", "Recorrido"], A.P,
+    p => [`<td class="simb">${conSub(p.simbolo)}</td>`, `<td class="exp">${conSub(p.gan)}</td>`,
+          `<td class="ruta">${conSub(p.ruta)}</td>`], TOPE_FILAS_LAZOS)
     : `<div class="nada">No hay ningún camino de ${conSub(A.entrada.nombre)} a ${conSub(A.salida.nombre)}.</div>`;
 
   h += `<h4>2 · Lazos individuales</h4>`;
-  h += A.L.length ? tabla(["", "Ganancia", "Recorrido"],
-    A.L.map(l => [`<td class="simb">${conSub(l.simbolo)}</td>`, `<td class="exp">${conSub(l.gan)}</td>`,
-                  `<td class="ruta">${conSub(l.ruta)}</td>`]))
+  h += A.L.length ? tablaRecortada(["", "Ganancia", "Recorrido"], A.L,
+    l => [`<td class="simb">${conSub(l.simbolo)}</td>`, `<td class="exp">${conSub(l.gan)}</td>`,
+          `<td class="ruta">${conSub(l.ruta)}</td>`], TOPE_FILAS_LAZOS)
     : `<div class="nada">El diagrama no tiene lazos: Δ = 1.</div>`;
 
   h += `<h4>3 · Lazos disjuntos tomados de a dos</h4>`;
@@ -63,7 +63,8 @@ function mostrarMason() {
     && (A.L.length + A.P.length) > 0;
   const dTexto = deltaParaMostrar(A.L, A.det);
   const dValor = todoNumerico ? valorDelta(A.L, A.det) : null;
-  h += `<div class="caja">Δ = ${conSub(dTexto)}${dValor === null ? "" : `<br>Δ = ${redondear(dValor)}`}` +
+  if (A.truncado) h += `<div class="nada">Con una parte de los lazos, Δ y los cofactores saldrían mal, así que no se muestran.</div>`;
+  else h += `<div class="caja">Δ = ${conSub(dTexto)}${dValor === null ? "" : `<br>Δ = ${redondear(dValor)}`}` +
     (esLargo(A.det) ? `<br><button class="btn" id="b-copiar-delta">Copiar Δ completo (${A.det.terminos.length} términos)</button>` : "") + `</div>`;
   if (A.cof.length) {
     h += tabla(["", "Cofactor", "Lazos que no la tocan"], A.cof.map((c, i) => {
@@ -154,7 +155,7 @@ function htmlEcuaciones() {
    ventana se trababa armando su texto. Pasado este tope, Δ y los cofactores se muestran
    resumidos (cuántos productos de cada orden) y las tablas, recortadas; el valor numérico y
    la transferencia se siguen dando, y el texto completo se puede copiar. */
-const TOPE_TERMINOS = 200, TOPE_FILAS = 100;
+const TOPE_TERMINOS = 200, TOPE_FILAS = 100, TOPE_FILAS_LAZOS = 500;
 const esLargo = (det) => det.terminos.length > TOPE_TERMINOS;
 function deltaParaMostrar(ls, det) {
   if (!esLargo(det)) return textoDelta(ls, det);
@@ -164,10 +165,10 @@ function deltaParaMostrar(ls, det) {
     (k % 2 ? " − " : " + ") + `Σ[${porOrden[k]} ${k === 1 ? "lazos" : "productos de a " + k}]`).join("");
 }
 /* fila(x) arma las celdas; se arman sólo las que se muestran */
-function tablaRecortada(cabeceras, lista, fila) {
-  const t = tabla(cabeceras, lista.slice(0, TOPE_FILAS).map(fila));
-  return lista.length <= TOPE_FILAS ? t
-    : t + `<div class="nada">… y ${lista.length - TOPE_FILAS} más (se muestran los primeros ${TOPE_FILAS}).</div>`;
+function tablaRecortada(cabeceras, lista, fila, tope = TOPE_FILAS) {
+  const t = tabla(cabeceras, lista.slice(0, tope).map(fila));
+  return lista.length <= tope ? t
+    : t + `<div class="nada">… y ${lista.length - tope} más (se muestran los primeros ${tope}).</div>`;
 }
 function tabla(cabeceras, filas) {
   return `<table><thead><tr>${cabeceras.map(c => `<th>${c}</th>`).join("")}</tr></thead><tbody>` +

@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<!-- @incluir comun/seguridad.html -->
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Respuesta en frecuencia · Bode, polar y márgenes</title>
+<meta name="description" content="Diagramas de Bode y polares, márgenes de ganancia y de fase, cálculo de K, teoría y ejercicios">
+<link rel="icon" type="image/png" href="uni-tools-marca.png">
+<style>
+/* @incluir frecuencia/estilos.css */
+/* @incluir comun/avisos.css */
+/* @incluir comun/tema.css */
+</style>
+</head>
+<body>
+
+<header>
+  <a href="index.html" title="Volver al inicio"><img class="marca-navbar" src="uni-tools-marca.png" alt="uni-tools"></a>
+<!-- @incluir comun/inicio.html -->
+  <div class="brand"><b>Respuesta en frecuencia</b><span>Bode · polar</span></div>
+  <nav class="pestanas" aria-label="Secciones">
+    <button type="button" data-tab="herramienta">Herramienta</button>
+    <button type="button" data-tab="aprender">Aprender</button>
+    <button type="button" data-tab="ejercitar">Ejercitar</button>
+  </nav>
+  <div class="derecha">
+    <button class="btn" id="b-png" title="Descargar el diagrama que se está viendo">PNG</button>
+    <button class="btn ghost" id="b-help" title="Ayuda (?)">?</button>
+<!-- @incluir comun/tema.html -->
+  </div>
+</header>
+
+<main>
+
+<!-- ========================= HERRAMIENTA ========================= -->
+<section id="herramienta" class="panel-tab">
+  <div class="columnas">
+    <div class="tarjeta">
+      <h2>1 · Función de transferencia</h2>
+      <label>Forma de ingreso
+        <select id="modo">
+          <option value="poli">Polinomios N(s) y D(s)</option>
+          <option value="cp">Ceros y polos</option>
+        </select></label>
+      <label>K <input type="text" id="K" inputmode="decimal" autocomplete="off" spellcheck="false"></label>
+      <div id="entrada-poli">
+        <label>N(s), coeficientes de mayor a menor potencia <input type="text" id="num" autocomplete="off" spellcheck="false" placeholder="1 2,7"></label>
+        <label>D(s) <input type="text" id="den" autocomplete="off" spellcheck="false" placeholder="1 0 0"></label>
+      </div>
+      <div id="entrada-cp" hidden>
+        <label>Ceros (separados por espacio o ;) <input type="text" id="ceros" autocomplete="off" spellcheck="false" placeholder="-2,7"></label>
+        <label>Polos (separados por espacio o ;) <input type="text" id="polos" autocomplete="off" spellcheck="false" placeholder="0; 0"></label>
+      </div>
+      <label>Cargar un ejemplo <select id="ejemplo"></select></label>
+      <button class="btn on" id="btn-calc">Calcular</button>
+      <p class="nota">Decimales con punto o coma. Complejos: <code>-1+3j</code>, <code>-2,5-3j</code>, siempre en pares conjugados. También se calcula con <kbd>Enter</kbd>.</p>
+      <div id="err" class="error" role="alert" hidden></div>
+      <div id="tf-texto" class="tf"></div>
+    </div>
+
+    <div class="tarjeta">
+      <h2>2 · Diagramas</h2>
+      <div class="subtabs">
+        <button type="button" class="btn" data-vista="bode">Bode</button>
+        <button type="button" class="btn" data-vista="polar">Polar</button>
+      </div>
+      <div id="vista-bode">
+        <canvas id="c-mag" role="img" aria-label="Diagrama de Bode: magnitud"></canvas>
+        <canvas id="c-fase" role="img" aria-label="Diagrama de Bode: fase"></canvas>
+      </div>
+      <div id="vista-polar" hidden>
+        <canvas id="c-polar" role="img" aria-label="Diagrama polar"></canvas>
+        <label class="casilla"><input type="checkbox" id="espejo"> Mostrar también la parte de ω negativa (simétrica)</label>
+      </div>
+      <div id="lectura" class="nota"></div>
+    </div>
+  </div>
+
+  <div class="columnas">
+    <div class="tarjeta">
+      <h2>3 · K para un margen de fase</h2>
+      <label>Margen de fase deseado (°) <input type="text" id="mf-obj" inputmode="decimal" autocomplete="off"></label>
+      <button class="btn on" id="btn-k">Calcular K</button>
+      <p class="nota">Usa N(s) y D(s) de arriba. K no cambia la fase, así que la frecuencia de cruce sale de la fase y K sale de la magnitud.</p>
+      <div id="resultado-k"></div>
+    </div>
+    <div class="tarjeta">
+      <h2>4 · Márgenes y estabilidad</h2>
+      <div id="resultados"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ========================= APRENDER ========================= -->
+<section id="aprender" class="panel-tab teoria" hidden>
+  <div class="tarjeta">
+    <h2>Respuesta en frecuencia</h2>
+    <p>Si a un sistema lineal G(s) le ingresa una senoide de frecuencia ω, la salida es senoidal con la misma frecuencia.
+    Lo que cambia es la amplitud y el ángulo. Esa relación se obtiene reemplazando <b>s = jω</b> en la función de transferencia:</p>
+    <div class="formula">G(jω) = |G(jω)| · ∠G(jω)</div>
+    <p>Con esos dos números (módulo y fase) para cada ω se arman los diagramas que se piden en la guía.</p>
+
+    <h3>Decibel</h3>
+    <div class="formula">|G|<sub>dB</sub> = 20 · log<sub>10</sub>|G|</div>
+    <p>Se usa porque el producto de módulos se convierte en suma de decibeles, y porque los valores varían en rangos enormes
+    (de 0,001 a 1000) que en escala lineal no se pueden leer. Un factor de 10 en la ganancia son 20 dB.</p>
+
+    <h3>Década y octava</h3>
+    <p>Una <b>década</b> es un factor 10 en frecuencia; una <b>octava</b>, un factor 2. Las frecuencias en el diagrama de Bode se miden en escala logarítmica, así que cada década ocupa el mismo ancho.</p>
+
+    <h3>Diagrama de Bode</h3>
+    <p>Dos gráficos con la frecuencia en escala logarítmica: la magnitud en dB y la fase en grados.</p>
+
+    <h3>Diagrama polar (de Nyquist)</h3>
+    <p>Es la curva de G(jω) en el plano complejo (parte real contra parte imaginaria), recorrida al aumentar ω.
+    Sirve para ver de un vistazo si la curva se acerca al punto −1.</p>
+
+    <h3>Frecuencias de cruce</h3>
+    <ul>
+      <li><b>ω<sub>cg</sub> (cruce de ganancia):</b> donde |G(jω)| = 1, es decir 0 dB.</li>
+      <li><b>ω<sub>cf</sub> (cruce de fase):</b> donde ∠G(jω) = −180° (o −180° + 360°·k).</li>
+    </ul>
+
+    <h3>Márgenes</h3>
+    <div class="formula">MG = −20 · log<sub>10</sub>|G(jω<sub>cf</sub>)|  (dB)<br>
+    MF = 180° + ∠G(jω<sub>cg</sub>)  (grados)</div>
+    <p>El margen de ganancia dice cuánto se puede multiplicar la ganancia antes de que el sistema llegue a −1.
+    El margen de fase dice cuánto atraso de fase extra se puede tolerar en ω<sub>cg</sub>. Si no hay cruce de fase, MG = ∞; si no hay cruce de ganancia, MF no está definido.</p>
+
+    <h3>Criterio de estabilidad (lazo cerrado, H = 1)</h3>
+    <ul>
+      <li>MF &gt; 0 y MG &gt; 0 → estable.</li>
+      <li>MF = 0 o MG = 0 → en el límite de la estabilidad.</li>
+      <li>MF &lt; 0 o MG &lt; 0 → inestable.</li>
+    </ul>
+    <p class="nota">Los márgenes sirven para sistemas de fase mínima. La prueba definitiva son los polos de lazo cerrado,
+    que la herramienta calcula y muestra en la pestaña Herramienta.</p>
+
+    <h3>Criterio de Nyquist</h3>
+    <p>Cuenta cuántas veces el diagrama polar de GH rodea al punto −1. Con ese número y los polos de lazo abierto en el semiplano derecho se
+    obtienen los polos de lazo cerrado en el semiplano derecho: <b>Z = N + P</b>, con N el número de encierros en sentido
+    <b>horario</b> (cada uno en sentido antihorario resta) y P los polos de GH en el semiplano derecho. El lazo cerrado es estable si Z = 0. Su ventaja es que sirve aun cuando no se conoce la función de transferencia en forma cerrada,
+    y que también trata los retardos.</p>
+
+    <h3>Ancho de banda y frecuencia de corte</h3>
+    <p>La frecuencia de corte es la frecuencia donde la magnitud cae 3 dB respecto de su valor en baja frecuencia.
+    El ancho de banda es el rango de frecuencias por debajo de ese punto.</p>
+  </div>
+
+  <div class="tarjeta">
+    <h2>Preguntas de estudio (Guía 4, punto 1)</h2>
+    <p class="nota">Respuestas orientativas. Para la versión completa, consultá Ogata, <i>Ingeniería de Control Moderna</i>.</p>
+    <details><summary>¿Qué es la función de transferencia senoidal?</summary>
+      <p>Es G(jω): la función de transferencia evaluada en s = jω. Describe la respuesta en régimen permanente a una entrada senoidal.</p></details>
+    <details><summary>¿Qué representaciones gráficas se usan?</summary>
+      <p>Bode (magnitud y fase contra log ω), polar o de Nyquist (curva en el plano complejo) y diagrama de Nichols (magnitud contra fase).</p></details>
+    <details><summary>¿Para qué sirven el de Bode y los otros diagramas?</summary>
+      <p>Bode permite leer márgenes y ancho de banda y sumar contribuciones de cada factor. El polar permite aplicar el criterio de Nyquist.
+      Nichols combina ambas cosas en un solo gráfico y es útil para diseñar compensadores.</p></details>
+    <details><summary>¿Qué es un margen de fase de un sistema estable?</summary>
+      <p>Positivo. Valores típicos de diseño están entre 30° y 60°. El margen de ganancia también debe ser positivo, típicamente mayor que 6 dB.</p></details>
+    <details><summary>¿Puede un sistema ser estable con polos en el semiplano derecho?</summary>
+      <p>Sí, en lazo abierto. El lazo cerrado es estable si el diagrama polar de GH rodea al −1 tantas veces, en sentido antihorario, como polos tiene GH en el semiplano derecho.
+      Lo que no puede tener el sistema en lazo cerrado es polos en el semiplano derecho.</p></details>
+    <details><summary>¿Qué pasa con H(s) distinto de 1?</summary>
+      <p>Los criterios se aplican al producto GH(s), no a G(s) sola. Los márgenes y los cruces se calculan con GH.</p></details>
+  </div>
+
+  <div class="tarjeta">
+    <h2>Ejemplo resuelto (PDF: Análisis de respuesta en frecuencia)</h2>
+    <p><b>G(s) = k(s + 2,7)/s²</b>, H(s) = 1, margen de fase de 28°.</p>
+    <ol>
+      <li><b>ω<sub>cg</sub>:</b> ∠G(jω) = −180° + 28° → ∠k + atan(ω/2,7) − 180° = −152° → atan(ω/2,7) = 28° → <b>ω<sub>cg</sub> = 2,7 · tan 28° ≈ 1,44 rad/s</b>.</li>
+      <li><b>k:</b> |G(jω<sub>cg</sub>)| = 1 → k = ω²/√(ω² + 2,7²). Con ω = 2,7·tan 28° = 1,4356 da k = 0,674 (el PDF escribe 0,67 por redondear ω a 1,44).</li>
+      <li><b>ω<sub>cf</sub>:</b> ∠G = −180° → atan(ω/2,7) = 0 → ω = 0. No hay cruce de fase en el rango analizado.</li>
+      <li><b>MG</b> = ∞, porque no hay cruce de fase.</li>
+    </ol>
+    <p>Con la herramienta, este mismo ejemplo está en Ejercitar → Ejemplos.</p>
+  </div>
+
+  <div class="tarjeta">
+    <h2>Equivalencias con MATLAB y SciLab</h2>
+    <div class="desborde"><table class="tab">
+      <tr><th>Tarea</th><th>MATLAB</th><th>SciLab</th><th>En esta herramienta</th></tr>
+      <tr><td>Definir G(s)</td><td><code>tf(num,den)</code></td><td><code>syslin</code></td><td>Herramienta → Polinomios o Ceros y polos</td></tr>
+      <tr><td>Diagrama de Bode</td><td><code>bode(G)</code></td><td><code>bode(G)</code></td><td>Diagramas → Bode</td></tr>
+      <tr><td>Diagrama polar</td><td><code>nyquist(G)</code></td><td><code>nyquist(G)</code></td><td>Diagramas → Polar</td></tr>
+      <tr><td>Márgenes</td><td><code>[Mg,Mf,Wcf,Wcg] = margin(G)</code></td><td><code>p_margin</code> y <code>g_margin</code></td><td>Márgenes y estabilidad</td></tr>
+    </table></div>
+    <p class="nota">MATLAB da las frecuencias en rad/s. SciLab las da en Hz: para pasarlas a rad/s, multiplicar por 2π. Esta herramienta usa rad/s.</p>
+  </div>
+</section>
+
+<!-- ========================= EJERCITAR ========================= -->
+<section id="ejercitar" class="panel-tab" hidden>
+  <div class="tarjeta">
+    <label>Ejercicio <select id="ej-sel"></select></label>
+    <p class="nota">Ingresá tus respuestas y tocá Verificar. Los valores salen de la misma cuenta que usa la herramienta. Tolerancias: frecuencias y K ±2 %, MF ±1°, MG ±0,3 dB. Cuando un margen o un cruce no existe, escribí «no hay»; si ningún K cumple lo pedido, «sin solución».</p>
+  </div>
+  <div class="tarjeta" id="ej-cuerpo"></div>
+</section>
+
+</main>
+
+<div id="toast"></div>
+
+<div class="overlay" id="ov-help"><div class="modal">
+  <h2>Cómo se usa</h2>
+  <p class="sub">Escribí G(s), y salen los diagramas de Bode y polar, los márgenes y la estabilidad del lazo cerrado con H = 1.</p>
+  <table class="tab">
+    <tr><th>Polinomios</th><td>Los coeficientes de mayor a menor potencia, separados por espacios: <code>1 0 4</code> es s² + 4</td></tr>
+    <tr><th>Ceros y polos</th><td>Separados por espacio o punto y coma. Los complejos, de a pares: <code>-1+3j; -1-3j</code></td></tr>
+    <tr><th>Leer valores</th><td>Pasá el mouse (o el dedo) por el gráfico</td></tr>
+    <tr><th>PNG</th><td>Descarga el diagrama que se está viendo, siempre en claro</td></tr>
+    <tr><th>Ejercitar</th><td>Los ejercicios de la guía, con verificación y la solución. «Abrir en la herramienta» los lleva a los gráficos</td></tr>
+  </table>
+  <div style="margin-top:16px;text-align:right"><button class="btn" data-cerrar="ov-help">Cerrar</button></div>
+</div></div>
+
+<script>
+// @incluir comun/tema.js
+// @incluir comun/utiles.js
+// @incluir comun/polinomios.js
+// @incluir frecuencia/calculo.js
+// @incluir frecuencia/ejercicios.js
+// @incluir frecuencia/graficos.js
+// @incluir frecuencia/herramienta.js
+// @incluir frecuencia/arranque.js
+</script>
+</body>
+</html>

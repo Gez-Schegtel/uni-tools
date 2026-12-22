@@ -1,0 +1,110 @@
+<header>
+<!-- @incluir comun/inicio.html -->
+  <div class="brand"><b>{{titulo}}</b><span>UML 2.5.1</span></div>
+
+  <div class="group collapsed">
+    <span class="glab">Edición</span>
+<!-- @incluir comun/deshacer.html -->
+    <button class="btn ghost" id="b-dup" title="Duplicar (Ctrl+D)">Duplicar</button>
+<!-- @incluir comun/borrar.html -->
+  </div>
+
+  <div class="group collapsed">
+    <span class="glab">Alinear</span>
+    <button class="btn ghost" data-align="left" title="A la izquierda"><svg viewBox="0 0 24 24"><path d="M4 3v18"/><rect x="7" y="6" width="12" height="4"/><rect x="7" y="14" width="8" height="4"/></svg></button>
+    <button class="btn ghost" data-align="cx" title="Mismo eje vertical"><svg viewBox="0 0 24 24"><path d="M12 3v18"/><rect x="5" y="6" width="14" height="4"/><rect x="8" y="14" width="8" height="4"/></svg></button>
+    <button class="btn ghost" data-align="top" title="Arriba"><svg viewBox="0 0 24 24"><path d="M3 4h18"/><rect x="6" y="7" width="4" height="12"/><rect x="14" y="7" width="4" height="8"/></svg></button>
+    <button class="btn ghost" data-align="cy" title="Mismo eje horizontal"><svg viewBox="0 0 24 24"><path d="M3 12h18"/><rect x="6" y="5" width="4" height="14"/><rect x="14" y="8" width="4" height="8"/></svg></button>
+    <button class="btn ghost" data-align="dh" title="Repartir a lo ancho"><svg viewBox="0 0 24 24"><path d="M3 4v16M21 4v16"/><rect x="10" y="8" width="4" height="8"/></svg></button>
+    <button class="btn ghost" data-align="dv" title="Repartir a lo alto"><svg viewBox="0 0 24 24"><path d="M4 3h16M4 21h16"/><rect x="8" y="10" width="8" height="4"/></svg></button>
+  </div>
+
+  <div class="group collapsed">
+    <span class="glab">Grilla</span>
+    <button class="btn on" id="b-snap" title="Imantar a la grilla"><svg viewBox="0 0 24 24"><path d="M4 9h16M4 15h16M9 4v16M15 4v16"/></svg>Imán</button>
+    <button class="btn ghost" id="b-gridshow" title="Ver la grilla"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16"/><path d="M4 12h16M12 4v16"/></svg></button>
+  </div>
+
+  <div class="group collapsed">
+    <span class="glab">Vista</span>
+<!-- @incluir comun/zoom.html -->
+  </div>
+
+  <div class="group">
+    <span class="glab">Diagrama</span>
+    <button class="btn" id="b-revision" title="Qué no cumple la norma">Revisión</button>
+    <button class="btn ghost" id="b-example">Ejemplo</button>
+    <button class="btn ghost" id="b-clear">Vaciar</button>
+  </div>
+
+  <div class="group collapsed">
+    <span class="glab">Archivo</span>
+<!-- @incluir comun/archivo.html -->
+    <select id="b-hoja" style="width:128px" title="Área de impresión: marca en la hoja lo que va a entrar en el SVG y en el PNG"></select>
+    <button class="btn ghost" id="b-svg">SVG</button>
+    <button class="btn ghost" id="b-png">PNG</button>
+    <button class="btn ghost" id="b-save">Guardar</button>
+    <button class="btn ghost" id="b-open">Abrir</button>
+    <button class="btn ghost" id="b-help">?</button>
+  </div>
+<!-- @incluir comun/marca-y-panel.html -->
+</header>
+
+<main>
+  <div id="stage">
+    <svg id="canvas">
+      <defs>
+<!-- @incluir comun/grilla.html -->
+      </defs>
+      <g id="viewport">
+        <rect id="gridbg" x="-6000" y="-6000" width="14000" height="14000" fill="url(#gridPat10)"/>
+        <g id="gAtras"></g>
+        <g id="gEdges"></g>
+        <g id="gNodes"></g>
+        <g id="gOverlay"></g>
+      </g>
+    </svg>
+    <div id="palette"></div>
+    <div id="toast"></div>
+  </div>
+  <aside id="inspector"><div id="insp"></div></aside>
+</main>
+
+<div id="status">
+  <span><span class="k">Elementos</span> <span id="st-n">0</span></span>
+  <span><span class="k">{{lineas}}</span> <span id="st-e">0</span></span>
+  <span><span class="k">Selección</span> <span id="st-s">—</span></span>
+  <button type="button" id="b-rev" title="Qué no cumple la norma">Revisión</button>
+  <span class="atajos" id="atajos"></span>
+  <span id="st-hint" style="margin-left:auto"></span>
+</div>
+
+<div class="overlay" id="ov-revision"><div class="modal">
+  <h2>Revisión</h2>
+  <p class="sub">Notación y restricciones de UML 2.5.1 (OMG formal/2017-12-05) que se pueden comprobar en el dibujo, con su cláusula.
+    No dice si el modelo es bueno. Un clic en una observación lleva al elemento.</p>
+  <div id="rev-cuerpo"></div>
+  <div style="margin-top:16px;text-align:right"><button class="btn" data-cerrar="ov-revision">Cerrar</button></div>
+</div></div>
+
+<div class="overlay" id="ov-help"><div class="modal">
+  <h2>Cómo se usa</h2>
+  <p class="sub">Elegí un elemento de la paleta y hacé clic en la hoja. La notación es la de UML 2.5.1.</p>
+  <table>
+    <tbody id="ayuda-propia"></tbody>
+    <tbody>
+    <tr><td>Doble clic</td><td>Edita sobre la hoja lo que tocaste</td></tr>
+    <tr><td>Unir dos elementos</td><td>Elegí el tipo de línea y arrastrá de uno a otro, o hacé clic en uno y después en el otro</td></tr>
+    <tr><td><kbd>Shift</kbd>+clic, o arrastrar en el fondo</td><td>Elegir varios</td></tr>
+    <tr><td>Flechas</td><td>Mover un paso de grilla (con <kbd>Shift</kbd>, 1 px)</td></tr>
+    <tr><td><kbd>Supr</kbd></td><td>Borrar lo elegido</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Y</kbd></td><td>Deshacer y rehacer</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>C</kbd> / <kbd>X</kbd> / <kbd>V</kbd> / <kbd>D</kbd> / <kbd>A</kbd></td><td>Copiar, cortar, pegar, duplicar y elegir todo</td></tr>
+    <tr><td>Rueda, <kbd>Espacio</kbd> o <kbd>Ctrl</kbd>+arrastrar</td><td>Mueve la hoja; <kbd>Ctrl</kbd>+rueda hace zoom; <kbd>F</kbd> encuadra todo</td></tr>
+    <tr><td>Pantalla táctil</td><td>Un dedo en el fondo mueve la hoja, sobre un elemento lo arrastra; dos dedos hacen zoom</td></tr>
+    </tbody>
+  </table>
+  <div style="margin-top:16px;text-align:right"><button class="btn" data-cerrar="ov-help">Cerrar</button></div>
+</div></div>
+
+<!-- @incluir comun/ventana-abrir.html titulo="Abrir diagrama" cosa="diagrama" nodos="nodes" conexiones="edges" -->

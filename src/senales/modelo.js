@@ -1,5 +1,7 @@
 const getNodo = (id) => S.nodos.find(n => n.id === id);
 const getRama = (id) => S.ramas.find(r => r.id === id);
+const GROSOR_RAMA = 1.6;                // el de siempre; a mano, entre 0.6 y 6
+const grosorDeRama = (v) => Math.min(6, Math.max(0.6, +v || GROSOR_RAMA));
 const R_NODO = 6;                       // radio del puntito del nodo
 
 /* Los nodos se llaman a, b, d… en minúscula, porque las mayúsculas son las
@@ -46,6 +48,24 @@ function nuevaRama(de, a, extra) {
   return Object.assign({ id: uid("r"), de, a, g: proximaGanancia(de, a),
                          curva: de === a ? 46 : 0 }, extra || {});
 }
+/* Insertar bifurcación: parte cada rama por su punto medio, con un nodo nuevo ahí. La primera
+   mitad conserva la transmitancia y la segunda queda en 1, para que la ganancia no se cuente
+   dos veces; trazo, grosor y punta pasan a las dos. Un autolazo no tiene dónde partirse. */
+function dividirRamas(ramas) {
+  const nuevos = [];
+  for (const r of ramas) {
+    const c = r.de === r.a ? null : curvaDe(r);
+    if (!c) continue;
+    const n = nuevoNodo(snapV(c.px), snapV(c.py)), destino = r.a, estilo = {};
+    for (const k of ["dashed", "width", "arrow"]) if (r[k] !== undefined) estilo[k] = r[k];
+    S.nodos.push(n);
+    r.a = n.id; r.curva = 0; delete r.curvaFija;
+    S.ramas.push(nuevaRama(n.id, destino, Object.assign(estilo, { g: "1" })));
+    nuevos.push(n.id);
+  }
+  if (!nuevos.length) return toast("Un autolazo no se puede dividir");
+  S.sel = nuevos; S.selR = [];
+}
 /* El nodo del que sale la rama nueva: el que tengas elegido, o el último puesto */
 function nodoDeSalida() {
   if (S.sel.length === 1) return getNodo(S.sel[0]);
@@ -80,7 +100,14 @@ function depurarNodos(lista) {
 function depurarRamas(lista, nodos) {
   const ids = new Set(nodos.map(n => n.id));
   return (Array.isArray(lista) ? lista : []).filter(r => esObj(r) && ids.has(r.de) && ids.has(r.a))
-    .map(r => { r.curva = num(r.curva, 0); return r; });
+    .map(r => {
+      r.curva = num(r.curva, 0);
+      // cómo se ve la línea: sólo se guarda lo que se aparta de lo común (continua, 1.6 y con punta)
+      if (r.dashed !== true) delete r.dashed;
+      if (r.arrow !== false) delete r.arrow;
+      if (num(r.width, null) === null) delete r.width; else r.width = grosorDeRama(r.width);
+      return r;
+    });
 }
 function cargarDoc(d, desdeArchivo) {
   S.nodos = depurarNodos(d.nodos); S.ramas = Array.isArray(d.ramas) ? d.ramas.filter(esObj) : [];

@@ -1,0 +1,100 @@
+/* La única página que se lee de arriba abajo: tiene desplazamiento y no hoja. Los tokens son los
+   de comun/base.css, así comun/tema.css la oscurece como a las demás. */
+:root{
+  --ink:#12181f;
+  --ink-2:#3d4b5a;
+  --line:#d7dee6;
+  --line-2:#eef2f6;
+  --paper:#ffffff;
+  --shell:#f2f5f8;
+  --accent:#0d5bd6;
+  --accent-soft:#e3edff;
+  --accent-line:#b9d2ff;
+  --on-accent:#ffffff;
+  --warn:#c2410c;
+  --warn-soft:#fff1ea;
+  --ok:#166534;
+  --muted:#5b6875;
+  --sombra:18,24,31;
+  --aviso-fondo:#12181f;
+  --aviso-texto:#ffffff;
+  /* los gráficos: comun/tema.css no los conoce, así que van los dos juegos acá */
+  --curva:#0d5bd6;
+  --curva-2:#b45309;
+  --grilla:#e3e8ee;
+  --ui:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  --mono:"SFMono-Regular",ui-monospace,Menlo,Consolas,monospace;
+}
+:root[data-tema="oscuro"]{--curva:#6ea8ff;--curva-2:#f0a04b;--grilla:#2b3440}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font-family:var(--ui);font-size:14px;line-height:1.5;color:var(--ink);background:var(--shell);
+  display:flex;flex-direction:column;-webkit-font-smoothing:antialiased}
+[hidden]{display:none!important}
+/* ---------- barra de arriba ---------- */
+header{display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;padding:8px 14px;
+  background:var(--paper);border-bottom:1px solid var(--line);flex:none}
+.brand{display:flex;align-items:baseline;gap:8px}
+.brand b{font-size:14px;letter-spacing:-.01em}
+.brand span{font-family:var(--mono);font-size:10px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+.marca-navbar{height:26px;width:auto;display:block;flex:none}
+.pestanas{display:flex;gap:2px}
+.pestanas button{font:inherit;font-size:13px;color:var(--ink-2);background:none;border:0;border-radius:6px;padding:5px 10px;cursor:pointer}
+.pestanas button:hover{background:var(--line-2)}
+.pestanas button.activa{background:var(--accent-soft);color:var(--ink);font-weight:600}
+.derecha{margin-left:auto;display:flex;align-items:center;gap:6px}
+.btn{font:inherit;font-size:12px;line-height:1;color:var(--ink);border:1px solid var(--line);background:var(--paper);border-radius:6px;
+  padding:6px 10px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;text-decoration:none;
+  transition:background .12s,border-color .12s}
+.btn:hover{background:var(--line-2)}
+.btn.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn.ghost:hover{background:var(--line-2)}
+.btn svg{width:14px;height:14px;stroke:var(--ink-2);stroke-width:1.6;fill:none;stroke-linecap:round;stroke-linejoin:round}
+/* ---------- contenido ---------- */
+main{flex:1;min-height:0;overflow:auto;padding:16px 16px 48px}
+.panel-tab{max-width:1100px;margin:0 auto}
+.tarjeta{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:14px;min-width:0}
+.columnas{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:0 14px;align-items:start}
+@media (max-width:840px){.columnas{grid-template-columns:minmax(0,1fr)}}
+h2{font-size:15px;margin:0 0 10px}
+h3{font-size:14px;margin:18px 0 6px}
+p{margin:6px 0}
+code{font-family:var(--mono);font-size:.92em}
+label{display:block;margin:8px 0;font-size:12.5px;color:var(--ink-2)}
+input[type=text],select{display:block;width:100%;margin-top:3px;font:inherit;font-size:14px;color:var(--ink);background:var(--paper);
+  border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+input:focus,select:focus{outline:2px solid var(--accent-soft);border-color:var(--accent)}
+.casilla input{margin:0 6px 0 0;vertical-align:-2px}
+.nota{font-size:12.5px;color:var(--muted)}
+#lectura{min-height:20px;margin-top:6px}
+.ok{color:var(--ok);font-weight:700}
+.mal{color:var(--warn);font-weight:700}
+.error{color:var(--warn);background:var(--warn-soft);padding:8px 10px;border-radius:7px;margin:8px 0}
+.tf{font-size:16px;margin:10px 0;overflow-x:auto}
+.frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 4px}
+.frac > span{padding:0 6px;white-space:nowrap}
+.frac > span:first-child{border-bottom:1px solid var(--ink)}
+sup,sub{font-size:.7em;line-height:0}
+.desborde{overflow-x:auto}
+table.tab{border-collapse:collapse;width:100%;font-size:13px}
+table.tab th,table.tab td{border-bottom:1px solid var(--line-2);padding:7px 6px;text-align:left;vertical-align:top}
+table.tab th{color:var(--ink-2);font-weight:500;width:45%}
+.teoria table.tab th{width:auto}
+#resultado-k table + table{margin-top:12px}
+.subtabs{display:flex;gap:6px;margin-bottom:8px}
+canvas{display:block;max-width:100%;touch-action:pan-y}
+/* ---------- ejercicios y teoría ---------- */
+.fila{display:grid;grid-template-columns:minmax(0,1fr) 150px minmax(120px,1fr);gap:8px;align-items:center;margin:6px 0}
+.fila label{margin:0}
+.fila input,.fila select{margin:0}
+@media (max-width:600px){.fila{grid-template-columns:minmax(0,1fr)}}
+.botones{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.teoria ul,.teoria ol{padding-left:20px;margin:6px 0}
+.teoria li{margin:4px 0}
+.formula{background:var(--shell);border:1px solid var(--line);border-radius:7px;padding:8px 12px;margin:8px 0;overflow-x:auto}
+details{border-top:1px solid var(--line-2);padding:8px 0}
+summary{cursor:pointer;font-weight:600}
+.modal{max-width:560px;max-height:80vh}
+.modal table.tab th{width:130px}
+#toast{position:fixed}

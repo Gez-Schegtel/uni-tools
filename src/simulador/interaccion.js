@@ -58,13 +58,16 @@ svg.addEventListener("dblclick", ev => {
 detectarDobleClic(enLaHoja, dobleClicSintetico);
 
 /* ---- puntero (mouse, lápiz y un dedo) ---- */
-const esFondo = (t) => !(t && t.closest && t.closest("[data-id],[data-wid],[data-pid],.m-handle-wrap,.m-grip-wrap"));
+const esFondo = (t) => !(t && t.closest && t.closest("[data-id],[data-wid],[data-pid],.m-handle-wrap,.m-grip-wrap,.seg-handle-wrap"));
 svg.addEventListener("pointercancel", ev => {
-  soltarDedo(ev);
-  if (drag && drag.kind === "resize") Object.assign(getNode(drag.nodeId) || {}, drag.orig);   // vuelve como estaba
-  limpiarCursorResize();
-  drag = null; render();
+  soltarDedo(ev); cancelarDrag(); render();
 });
+/* Lo que cancelarDrag() (comun/tactil.js) no sabe deshacer: estirar un recuadro y correr un tramo */
+function cancelarArrastrePropio(d) {
+  if (d && d.kind === "resize") Object.assign(getNode(d.nodeId) || {}, d.orig);
+  cancelarTramo(d);
+  limpiarCursorResize();
+}
 const limpiarCursorResize = () => svg.classList.remove("resizing-nw", "resizing-ne", "resizing-se", "resizing-sw",
   "resizing-n", "resizing-s", "resizing-e", "resizing-w");
 
@@ -113,12 +116,18 @@ svg.addEventListener("pointerdown", ev => {
     drag = { kind: "connect", fromId: id, fromPin: p, start: pinPoint(n, p), cur: w };
     render(); return;
   }
+  // tirador de un tramo de cable -> correrlo a un costado
+  const sh = t.closest ? t.closest(".seg-handle-wrap") : null;
+  if (sh && empezarTramo(sh.getAttribute("data-seg-id"), +sh.getAttribute("data-seg"), w)) return;
   const wg = t.closest ? t.closest("[data-wid]") : null;
   if (wg) {
     if (pendiente) setPendiente(null);
     const id = wg.getAttribute("data-wid");
     if (ev.shiftKey) S.selW = S.selW.includes(id) ? S.selW.filter(x => x !== id) : S.selW.concat(id);
-    else { S.selW = [id]; S.sel = []; }
+    else {                                       // agarrar el cable por un tramo lo elige y lo acomoda, en un solo gesto
+      S.selW = [id]; S.sel = [];
+      empezarTramo(id, tramoCercano(getWire(id), w), w);
+    }
     render(); return;
   }
   const nid = hitNode(t);
@@ -149,8 +158,15 @@ svg.addEventListener("pointermove", ev => {
   if (drag.kind === "move") {
     const dx = w.x - drag.w0.x, dy = w.y - drag.w0.y;
     if (Math.abs(dx) + Math.abs(dy) > 2) drag.moved = true;
+    if (!drag.movidos) {
+      drag.movidos = new Set(drag.orig.map(o => o.id));
+      drag.manuales = manualesEntre(drag.movidos);
+      drag.cajasAntes = drag.orig.map(o => getNode(o.id)).filter(Boolean).map(n => agrandar(rectOf(n), 12));
+    }
     for (const o of drag.orig) { const n = getNode(o.id); if (n) { n.x = snapV(o.x + dx); n.y = snapV(o.y + dy); } }
-    render("lienzo"); return;                     // el panel se rehace al soltar
+    const o0 = drag.orig[0], n0 = o0 && getNode(o0.id);
+    if (n0) correrManuales(drag.manuales, n0.x - o0.x, n0.y - o0.y);
+    render("arrastre"); return;                   // el panel se rehace al soltar
   }
   if (drag.kind === "connect") { drag.cur = w; drag.dst = destinoDelCable(ev, w); render("superpuesto"); return; }
   if (drag.kind === "band") { drag.band.x2 = w.x; drag.band.y2 = w.y; render("superpuesto"); return; }
@@ -162,14 +178,15 @@ svg.addEventListener("pointermove", ev => {
     if ([n.x, n.y, n.w, n.h].join() !== antes) { drag.moved = true; render("lienzo"); }
     return;
   }
+  if (drag.kind === "tramo") return moverTramo(drag, w);
   if (drag.kind === "draw-marco") { if (moverRecuadroNuevo(drag, w)) render("superpuesto"); return; }
 });
 svg.addEventListener("pointerup", ev => {
   if (soltarDedo(ev)) { render(); return; }
   const w = toWorld(ev);
   if (!drag) return;
-  if (drag.kind === "resize") {
-    limpiarCursorResize();
+  if (drag.kind === "resize" || drag.kind === "tramo") {
+    limpiarCursorResize(); soltarCursorTramo();
     if (drag.moved) commit();
   } else if (drag.kind === "draw-marco") {
     const c = recuadroArrastrado(drag);

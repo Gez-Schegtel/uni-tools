@@ -140,7 +140,8 @@ function renderWire(w) {
   const on = valorDe(w.from.id, idxSalida(w.from.pin || "o"));
   const g = el("g", { "data-wid": w.id, style: estiloColor(w.color) }, gWires);
   el("path", { class: "wire-hit", d: pathD(w.pts, 5) }, g);
-  el("path", { class: "wire" + (on ? " hi" : "") + (S.selW.includes(w.id) ? " sel" : ""), d: pathD(w.pts, 5) }, g);
+  el("path", { class: "wire" + (on ? " hi" : "") + (S.selW.includes(w.id) ? " sel" : ""), d: pathD(w.pts, 5),
+    ...(estiloDeCable(w) ? { style: estiloDeCable(w) } : {}) }, g);   // en línea: le gana a la clase, también al exportar
 }
 function ocupada(id, pin) { return S.wires.some(w => w.to.id === id && w.to.pin === pin); }
 function renderPins() {
@@ -190,10 +191,10 @@ function ptsDeLaPrevia(d) {
       if (!d.previa || d.previa.clave !== clave) {
         const placed = [];
         for (const w of S.wires) if (w.pts) {
-          const keys = { from: w.from.id + ":" + (w.from.pin || "o"), to: w.to.id + ":" + w.to.pin };
+          const keys = claveDeCable(w);
           for (const sg of segsOf(w.pts)) placed.push({ seg: sg, keys });
         }
-        const pts = rutaDeCable({ from: a, to: b, variant: 0 }, getNode(a.id), getNode(b.id), placed, bboxNodos());
+        const pts = rutaDeCable({ from: a, to: b, variant: 0 }, getNode(a.id), getNode(b.id), placed, bboxNodos(), cajasDeNodos());
         d.previa = { clave, pts: alReves ? pts.slice().reverse() : pts };
       }
       return d.previa.pts;
@@ -206,7 +207,8 @@ function ptsDeLaPrevia(d) {
 function dibujarSuperpuesto() {
   gOv.textContent = "";
   renderHoja();
-  renderPins();
+  renderTiradoresTramo();
+  renderPins();                                    // después: un pin le gana al tirador que tenga pegado
   // un recuadro seleccionado solo: tiradores de tamaño y asa, como en diagrama-bloque
   if (S.sel.length === 1 && esMarco(getNode(S.sel[0]))) dibujarTiradores(getNode(S.sel[0]), rectOf(getNode(S.sel[0])), true, 0);
   if (drag && drag.kind === "draw-marco") dibujarRecuadroNuevo(drag);
@@ -220,11 +222,15 @@ function dibujarSuperpuesto() {
   }
 }
 /* render() redibuja todo; render("lienzo") (o el reloj automático, con true) todo menos el
-   panel, del que sólo actualiza los valores; render("superpuesto"), sólo lo de encima */
+   panel, del que sólo actualiza los valores; render("arrastre"), lo mismo pero ruteando sólo los
+   cables afectados por lo que se mueve (drag.movidos); render("superpuesto"), sólo lo de encima */
 function render(que) {
   if (que === "superpuesto") return dibujarSuperpuesto();
-  const soloLienzo = que === true || que === "lienzo";
-  correr(); routeAll(); aplicarTema();
+  const soloLienzo = que === true || que === "lienzo" || que === "arrastre";
+  correr();
+  if (que === "arrastre" && drag && drag.movidos) rutearAfectados(drag.movidos, drag.cajasAntes);
+  else routeAll();
+  aplicarTema();
   gAtras.textContent = ""; gWires.textContent = ""; gNodes.textContent = "";
   moverVista();
   $("#gridbg").style.display = S.showGrid ? "" : "none";
@@ -236,6 +242,7 @@ function render(que) {
   for (const n of S.nodes) if (!esMarco(n)) renderNode(n);
   for (const n of S.nodes) if (esMarco(n) && !n.atras) renderNode(n);
   dibujarSuperpuesto();
+  pintarPista();
   $("#st-n").textContent = S.nodes.filter(n => n.type !== "label" && !esMarco(n)).length;
   $("#st-e").textContent = S.wires.length;
   $("#st-s").textContent = (S.sel.length + S.selW.length) ? S.sel.length + " · " + S.selW.length + " cables" : "—";

@@ -18,10 +18,12 @@ function moverVista() {
 }
 /* Encuadra la caja b (l, t, r, b en coordenadas de la hoja) dejando un margen en pantalla.
    La paleta flota arriba a la izquierda: si queda lugar, lo dibujado se acomoda a su derecha
-   para que no tape nada (en una pantalla angosta no alcanza y se usa la hoja entera). */
+   para que no tape nada. Si no queda, se usa la hoja entera; en el celular la paleta es una tira
+   angosta y siempre queda. */
 function encuadrar(b, margen, zoomMax) {
   const r = svg.getBoundingClientRect(), p = $("#palette").getBoundingClientRect();
-  const izq = p.width && r.width - (p.right - r.left) > 500 ? p.right - r.left : 0;
+  const ocupa = p.right - r.left;
+  const izq = p.width && (r.width - ocupa > 500 || ocupa < r.width * .25) ? ocupa : 0;
   const ancho = r.width - izq;
   S.zoom = Math.max(.2, Math.min((ancho - margen * 2) / Math.max(1, b.r - b.l),
                                  (r.height - margen * 2) / Math.max(1, b.b - b.t), zoomMax));

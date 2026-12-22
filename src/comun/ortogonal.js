@@ -58,27 +58,52 @@ function entraEn(seg, R) {
   const y1 = Math.min(seg[0].y, seg[1].y), y2 = Math.max(seg[0].y, seg[1].y);
   return x2 > R.l + 1 && x1 < R.r - 1 && y2 > R.t + 1 && y1 < R.b - 1;
 }
+/* Lo ya ruteado (placed, que sólo crece), agrupado para no comparar cada tramo con todos los demás:
+   los horizontales por franja de altura, los verticales por franja de ancho, y cuántos hay de cada
+   uno. Dos paralelos sólo se estorban si están a menos de 7 (overlapInfo), así que alcanza con mirar
+   la franja propia y las dos vecinas. */
+const FRANJA = 7, _indices = new WeakMap();
+function indiceDe(placed) {
+  let x = _indices.get(placed);
+  if (!x || x.n > placed.length) _indices.set(placed, x = { n: 0, h: new Map(), v: new Map(), cuantosH: 0, cuantosV: 0, puntos: 0 });
+  for (; x.n < placed.length; x.n++) {
+    const o = placed[x.n], [a, b] = o.seg, pon = (m, c) => { const k = Math.floor(c / FRANJA), l = m.get(k); if (l) l.push(o); else m.set(k, [o]); };
+    const h = Math.abs(a.y - b.y) < .5, v = Math.abs(a.x - b.x) < .5;
+    if (h) { x.cuantosH++; pon(x.h, a.y); }
+    if (v) { x.cuantosV++; pon(x.v, a.x); }
+    if (h && v) x.puntos++;                         // un tramo de largo cero está en los dos
+  }
+  return x;
+}
+/* Llama a ver(o, r) con cada tramo ya puesto que corre pegado a seg (r es lo que dice overlapInfo) */
+function paralelosCerca(seg, x, ver) {
+  const h = Math.abs(seg[0].y - seg[1].y) < .5, m = h ? x.h : x.v, k = Math.floor((h ? seg[0].y : seg[0].x) / FRANJA);
+  for (let i = k - 1; i <= k + 1; i++) for (const o of m.get(i) || []) {
+    const r = overlapInfo(seg, o.seg);
+    if (r && r.kind === "col") ver(o, r);
+  }
+}
 /* Dos conexiones hermanas (sonHermanas() de la herramienta: las que comparten tronco)
    se premian por viajar juntas en vez de abrirse en canales paralelos. Los propios son
    el origen y el destino de la conexión: puede salir de su borde, pero no pasarles por
    encima (un cable que sale de una compuerta y vuelve cruzándola se lee mal). */
 function scorePath(pts, obstacles, placed, keys, propios) {
   let s = 0;
-  const segs = segsOf(pts);
+  const segs = segsOf(pts), x = indiceDe(placed);
   s += (segs.length - 1) * 16;
   for (const seg of segs) {
     s += (Math.abs(seg[0].x - seg[1].x) + Math.abs(seg[0].y - seg[1].y)) * 0.012;
     for (const R of obstacles) if (segRect(seg, R)) s += 500;
     for (const R of propios) if (entraEn(seg, R)) s += 500;
-    for (const o of placed) {
-      const r = overlapInfo(seg, o.seg);
-      if (!r) continue;
-      if (r.kind === "cross") { s += 3; continue; }
+    // cruzar otra cuesta poco (se cuentan las perpendiculares); correr pegado a ella, mucho
+    const h = Math.abs(seg[0].y - seg[1].y) < .5, v = Math.abs(seg[0].x - seg[1].x) < .5;
+    s += 3 * (h && v ? x.cuantosH + x.cuantosV - x.puntos : h ? x.cuantosV : x.cuantosH);
+    paralelosCerca(seg, x, (o, r) => {
       if (sonHermanas(keys, o.keys)) s -= r.exact ? Math.min(r.ov, 260) * 0.7 : 0;
       else s += 140 + r.ov * 0.6;
-    }
+    });
   }
-  return s;
+  return Math.round(s * 1e6) / 1e6;                 // sin el ruido de la coma flotante: dos iguales tienen que empatar
 }
 /* Los candidatos ordenados por puntaje, sin repetidos y a lo sumo cuantos+1. El orden es
    estable: ante igual puntaje gana el que vino primero. La variante elegida a mano
@@ -141,6 +166,51 @@ function ptsPrevia(A, dA, B, R) {
     ? cleanPts([A, a1, { x: a1.x, y: B.y }, B])
     : cleanPts([A, a1, { x: B.x, y: a1.y }, B]);
 }
+/* ---- ruta a mano ----
+   Una ruta ortogonal es una sucesión de tramos que alternan horizontal y vertical. Cada tramo
+   vive sobre una "línea": la y de uno horizontal, la x de uno vertical. La primera línea la fija
+   el puerto de salida, la última el de llegada, y las del medio se pueden elegir a mano.
+   Una conexión corrida a mano guarda sólo esas líneas del medio en manual.c (coordenadas
+   absolutas, de afuera hacia adentro); el resto sale de dónde estén los puertos. Así la ruta
+   sigue siendo válida aunque se muevan los elementos. dA y dB son hacia dónde salen los puertos. */
+const TRAMO_MIN = 12;                           // lo que tiene que sobresalir el tramo pegado a un puerto
+const TRAMO_PUNTA = 20;                         // lo que sale un tramo nuevo antes de doblar
+// ¿el tramo i de la ruta es horizontal? Se deduce por la paridad y no de los puntos, que pueden coincidir
+const tramoHoriz = (dA, i) => (dA.x !== 0) === (i % 2 === 0);
+const sonLineas = (c) => Array.isArray(c) && c.length > 0 && c.every(v => typeof v === "number" && isFinite(v));
+// las líneas del medio no pueden hacer que el tramo pegado a un puerto salga para atrás
+function acotarLinea(v, j, k, A, B, dA, dB) {
+  const eje = tramoHoriz(dA, j + 1) ? "y" : "x";  // la línea j+1 de la ruta (la 0 es la del puerto)
+  const lado = (P, d) => {
+    if (!d[eje]) return;
+    const min = P[eje] + d[eje] * TRAMO_MIN;
+    v = d[eje] > 0 ? Math.max(v, min) : Math.min(v, min);
+  };
+  if (j === 0) lado(A, dA);
+  if (j === k - 1) lado(B, dB);
+  return v;
+}
+function rutaPorLineas(c, A, B, dA, dB) {
+  // tiene que terminar con el tramo del puerto de llegada en la orientación que corresponde
+  if (!sonLineas(c) || tramoHoriz(dA, c.length + 1) !== (dB.x !== 0)) return null;
+  const k = c.length;
+  const lineas = c.map((v, j) => acotarLinea(v, j, k, A, B, dA, dB));
+  if (k === 1) {                                  // un solo tramo del medio: tiene que servir a los dos puertos
+    const eje = tramoHoriz(dA, 1) ? "y" : "x";
+    const ok = (P, d) => (lineas[0] - P[eje]) * d[eje] >= TRAMO_MIN - .01;
+    if (!ok(A, dA) || !ok(B, dB)) return null;
+  }
+  const todas = [dA.x !== 0 ? A.y : A.x].concat(lineas, [tramoHoriz(dA, k + 1) ? B.y : B.x]);
+  const pts = [{ x: A.x, y: A.y }];
+  for (let j = 1; j < todas.length; j++) {        // el punto j es donde se cruzan las líneas j-1 y j
+    pts.push(tramoHoriz(dA, j) ? { x: todas[j - 1], y: todas[j] }    // la j horizontal aporta la y
+                               : { x: todas[j], y: todas[j - 1] });
+  }
+  pts.push({ x: B.x, y: B.y });
+  return pts;                                     // sin cleanPts: la cuenta de tramos tiene que quedar fija
+}
+// las mismas líneas con todo corrido (dx, dy): las horizontales se corren en y, las verticales en x
+function correrLineas(c, dx, dy, dA) { return c.map((v, j) => v + (tramoHoriz(dA, j + 1) ? dy : dx)); }
 /* Donde una conexión se desprende del tronco que comparte con su hermana va un punto de
    unión. hermanas(a, b) dice qué pares cuentan; dato(a, p) es lo que se devuelve por punto. */
 function puntosDeUnion(conexiones, hermanas, dato) {

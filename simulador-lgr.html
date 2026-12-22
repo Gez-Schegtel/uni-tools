@@ -368,12 +368,42 @@ document.getElementById("b-tema").addEventListener("click", () => {
   ponerTema(t);
 });
 window.addEventListener("storage", ev => { if (ev.key === CLAVE_TEMA) ponerTema(temaGuardado()); });
+/* ======================= utilidades sin lienzo =======================
+   Lo mínimo que usan todas las páginas, también las que no tienen un <svg> donde dibujar. */
+const $ = (s) => document.querySelector(s);
+/* Texto para meter adentro de HTML (también en atributos entre comillas dobles) */
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"]/g,
+    c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+}
+/* El aviso se puede cerrar con su cruz y se va solo pasado un rato: más tiempo
+   cuanto más haya que leer (y un tope), que un mensaje largo no da para dos segundos */
+function ocultarToast() {
+  clearTimeout(toast._t);
+  const t = $("#toast");
+  if (t) t.classList.remove("show");
+}
+function toast(m, ms) {
+  const t = $("#toast");
+  if (!t.firstChild) {                             // el texto y la cruz se arman una sola vez
+    const s = document.createElement("span"); s.className = "txt"; t.appendChild(s);
+    const x = document.createElement("button");
+    x.type = "button"; x.className = "x"; x.title = "Cerrar";
+    x.setAttribute("aria-label", "Cerrar aviso");
+    x.onclick = ocultarToast;
+    t.appendChild(x);
+  }
+  t.firstChild.textContent = m;
+  t.classList.add("show");
+  clearTimeout(toast._t);
+  toast._t = setTimeout(ocultarToast, ms || Math.min(7000, 1700 + 55 * String(m).length));
+}
 "use strict";
 /* ======================= lienzo =======================
    Lo primero de las tres herramientas: el <svg> de la hoja, la vista que se mueve
-   y se agranda adentro, y las utilidades de dibujo que usa todo lo demás. */
+   y se agranda adentro, y las utilidades de dibujo que usa todo lo demás.
+   Antes va comun/utiles.js ($, esc y toast). */
 const NS = "http://www.w3.org/2000/svg";
-const $ = (s) => document.querySelector(s);
 const svg = $("#canvas"), viewport = $("#viewport");
 
 /* Firefox: arrastrar sobre el SVG le arma al navegador una selección de texto y, al volver
@@ -423,35 +453,8 @@ function cerrarReusando(capa) {
   if (!c) return;
   for (const [id, v] of c) { if (v.vivo) v.vivo = false; else c.delete(id); }
 }
-/* Texto para meter adentro de HTML (también en atributos entre comillas dobles) */
-function esc(s) {
-  return String(s == null ? "" : s).replace(/[&<>"]/g,
-    c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-}
-/* El aviso se puede cerrar con su cruz y se va solo pasado un rato: más tiempo
-   cuanto más haya que leer (y un tope), que un mensaje largo no da para dos segundos */
-function ocultarToast() {
-  clearTimeout(toast._t);
-  const t = $("#toast");
-  if (t) t.classList.remove("show");
-}
-function toast(m, ms) {
-  const t = $("#toast");
-  if (!t.firstChild) {                             // el texto y la cruz se arman una sola vez
-    const s = document.createElement("span"); s.className = "txt"; t.appendChild(s);
-    const x = document.createElement("button");
-    x.type = "button"; x.className = "x"; x.title = "Cerrar";
-    x.setAttribute("aria-label", "Cerrar aviso");
-    x.onclick = ocultarToast;
-    t.appendChild(x);
-  }
-  t.firstChild.textContent = m;
-  t.classList.add("show");
-  clearTimeout(toast._t);
-  toast._t = setTimeout(ocultarToast, ms || Math.min(7000, 1700 + 55 * String(m).length));
-}
 /* =====================================================================
-   MATEMÁTICA
+   MATEMÁTICA (la usan el LGR y la respuesta en frecuencia)
    Los polinomios son arreglos de coeficientes reales en potencias
    descendentes (como en MatLab): [1, 6, 45] es s² + 6s + 45.
    Los complejos son objetos {re, im}.
@@ -1200,15 +1203,26 @@ function empezarTrazado() {
     const listo = t.avanzar(12);
     ramas = t.ramas;
     if (!listo) { dibujarLuego(); setTimeout(tanda, 0); return; }
-    trazadoEnCurso = null;
-    dibujar();
-    if (ramas.incompleto) {
-      const msj = $('#msj');
-      msj.className = 'on'; msj.style.color = 'var(--warn)';
-      msj.innerHTML = (msj.innerHTML ? msj.innerHTML + '<br>' : '') + 'El trazado de las ramas quedó incompleto (tardaba demasiado): los cálculos del panel siguen siendo exactos.';
-    }
+    cerrarTrazado();
   };
   tanda();
+}
+function cerrarTrazado() {
+  trazadoEnCurso = null;
+  dibujar();
+  if (ramas.incompleto) {
+    const msj = $('#msj');
+    msj.className = 'on'; msj.style.color = 'var(--warn)';
+    msj.innerHTML = (msj.innerHTML ? msj.innerHTML + '<br>' : '') + 'El trazado de las ramas quedó incompleto (tardaba demasiado): los cálculos del panel siguen siendo exactos.';
+  }
+}
+/* Lo que se exporta tiene que estar entero: si el trazado todavía va por la mitad, se termina ahora */
+function terminarTrazado() {
+  if (!trazadoEnCurso) return;
+  const { t } = trazadoEnCurso;
+  while (!t.avanzar(Infinity));
+  ramas = t.ramas;
+  cerrarTrazado();
 }
 function calcular() {
   const msj = $('#msj');
@@ -1843,6 +1857,7 @@ function leyendaSVG(W) {
 }
 /* El SVG exportado lleva el gráfico, la leyenda y el documento adentro (para volver a abrirlo) */
 function svgExportado() {
+  terminarTrazado();
   const W = stage.clientWidth, H = stage.clientHeight;
   return '<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '">' +
     '<metadata id="uni-tools-datos">' + esc(JSON.stringify(docDatos())) + '</metadata>' +

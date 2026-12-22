@@ -3,7 +3,8 @@
 const { test, expect } = require("@playwright/test");
 const { abrir } = require("./ayudas");
 
-const HERRAMIENTAS = [["diagrama-bloque.html", "nodes"], ["simulador-logico.html", "nodes"], ["diagrama-señales.html", "nodos"]];
+const HERRAMIENTAS = [["diagrama-bloque.html", "nodes"], ["simulador-logico.html", "nodes"], ["diagrama-señales.html", "nodos"],
+  ["uml-casos-de-uso.html", "nodes"], ["uml-clases.html", "nodes"], ["uml-secuencia.html", "nodes"]];
 
 for (const [archivo, clave] of HERRAMIENTAS) {
   test.describe(archivo, () => {
@@ -62,7 +63,7 @@ for (const [archivo, clave] of HERRAMIENTAS) {
       const aPantalla = (x, y) => page.evaluate(([x, y]) => { const r = document.getElementById("canvas").getBoundingClientRect(); return { x: r.left + S.pan.x + x * S.zoom, y: r.top + S.pan.y + y * S.zoom }; }, [x, y]);
       // un único elemento, a la vista y lejos de los paneles
       await page.evaluate((k) => {
-        const n = nodosDe().find((n) => ["block", "and", "normal"].includes(tipoDe(n))) || nodosDe()[0];
+        const n = nodosDe().find((n) => ["block", "and", "normal", "caso", "clase", "nota"].includes(tipoDe(n))) || nodosDe()[0];
         S[k] = [n]; conexionesDe().length = 0; n.x = 400; n.y = 300; S.sel = [];
         S.zoom = 1; S.pan = { x: 100, y: 60 }; commit(); render();
       }, clave);
@@ -88,8 +89,9 @@ for (const [archivo, clave] of HERRAMIENTAS) {
       const despues = await page.evaluate(() => [S.pan.x, S.pan.y]);
       expect([Math.round(despues[0] - antes[0]), Math.round(despues[1] - antes[1])]).toEqual([-50, -30]);
       // 6. la banda de selección también anda: encierra al original
-      await page.mouse.move(c.x - 120, c.y - 120); await page.mouse.down();
-      await page.mouse.move(c.x + 60, c.y + 60, { steps: 6 });
+      const medio = await page.evaluate((i) => (buscarNodo(i).w || 0) / 2 + 12, id);
+      await page.mouse.move(c.x - 60 - Math.max(60, medio), c.y - 120); await page.mouse.down();
+      await page.mouse.move(c.x + Math.max(60, medio), c.y + 60, { steps: 6 });
       expect(await page.evaluate(() => drag && drag.kind)).toBe("band");
       await page.mouse.up();
       expect(await page.evaluate(() => drag)).toBeNull();

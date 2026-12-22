@@ -102,12 +102,12 @@
   <span><span class="k">Ramas</span> <span id="st-r">0</span></span>
   <span><span class="k">Selección</span> <span id="st-s">—</span></span>
   <span id="st-warn"></span>
-  <span style="display:flex; gap:8px; align-items:center; margin-left:8px; color:var(--ink-2);">
+  <span class="atajos" id="atajos">
     <span class="k">Atajos:</span>
-    <span><kbd>N</kbd> Nodo</span>
-    <span><kbd>C</kbd> Conectar</span>
-    <span><kbd>V</kbd> Selección</span>
-    <span><kbd>X</kbd> Múltiple</span>
+    <button type="button" data-add="nodo" title="Poner un nodo (tecla N)"><kbd>N</kbd> Nodo</button>
+    <button type="button" data-modo="connect" title="Conectar nodos (tecla C)"><kbd>C</kbd> Conectar</button>
+    <button type="button" data-modo="select" title="Seleccionar y mover (tecla V)"><kbd>V</kbd> Selección</button>
+    <button type="button" data-modo="multi" title="Selección múltiple (tecla X)"><kbd>X</kbd> Múltiple</button>
     <span><kbd>Ctrl+D</kbd> Duplicar</span>
     <span><kbd>A</kbd> Análisis</span>
     <span><kbd>Supr</kbd> Borrar</span>
@@ -153,6 +153,7 @@
 
 <script>
 // @incluir comun/tema.js
+// @incluir comun/utiles.js
 // @incluir comun/lienzo.js
 // @incluir senales/herramienta.js
 // @incluir comun/ids.js

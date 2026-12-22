@@ -149,3 +149,20 @@ test("entrar y salir del LGR sin tocar nada no deja nada guardado", async ({ pag
   await page.fill("#i-N", "2");                        // un cambio sí se guarda
   await expect.poll(() => page.evaluate(() => localStorage.getItem("uni-tools-autoguardado-lgr"))).not.toBeNull();
 });
+
+test("exportar con el trazado por la mitad lo termina antes: el SVG sale entero", async ({ page }) => {
+  await page.goto(URL);
+  const r = await page.evaluate(async () => {
+    document.getElementById("ejemplos").value = "2";
+    document.getElementById("ejemplos").onchange?.({ target: document.getElementById("ejemplos") });
+    // un trazado que da un solo paso por tanda: sin terminarlo, se exportaría casi vacío
+    trazadoEnCurso = { t: crearTrazado(resultado) }; trazadoEnCurso.t.avanzar(0); ramas = trazadoEnCurso.t.ramas; dibujar();
+    const puntosAntes = ramas[0].x.length, enCurso = !!trazadoEnCurso;
+    const primero = svgExportado();
+    return { enCurso, puntosAntes, puntos: ramas[0].x.length, sigue: !!trazadoEnCurso, iguales: primero === svgExportado() };
+  });
+  expect(r.enCurso).toBe(true);
+  expect(r.puntos).toBeGreaterThan(r.puntosAntes);
+  expect(r.sigue).toBe(false);
+  expect(r.iguales).toBe(true);
+});

@@ -8,6 +8,7 @@ const HERRAMIENTA = {
   nodos: "nodos", conexiones: "ramas", selConexiones: "selR", etiqueta: "nombre", tipo: "tipo",
   extremos: (r) => [r.de, r.a],                    // los dos nodos que une una rama
   fondoPNG: () => "#fff",
+  cancelarArrastre: (d) => cancelarArrastrePropio(d),
   textos: {
     elementos: "nodos",                            // "Copiados 3 nodos"
     vacio: "El diagrama está vacío",

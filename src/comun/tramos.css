@@ -1,0 +1,7 @@
+/* tiradores de los tramos de una conexión seleccionada: un tramo horizontal se sube y baja, uno vertical se corre de lado */
+#canvas.moviendo-tramo-h{cursor:ns-resize!important}
+#canvas.moviendo-tramo-v{cursor:ew-resize!important}
+.seg-handle-wrap.h{cursor:ns-resize}
+.seg-handle-wrap.v{cursor:ew-resize}
+.seg-handle{fill:var(--paper);stroke:var(--accent);stroke-width:1.5;pointer-events:none}
+.seg-handle-wrap:hover .seg-handle{fill:var(--accent)}

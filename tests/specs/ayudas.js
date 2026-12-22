@@ -1,6 +1,13 @@
 /* Utilidades compartidas por los specs. */
 const { expect } = require("@playwright/test");
 
+/* Todas las páginas que arma src/construir.js. Una herramienta nueva entra sola en las pruebas que
+   valen para todas (humo, CSP, modo oscuro, armado): no hay que acordarse de agregarla. */
+const ARMADAS = Object.keys(require("../../src/construir.js").PAGINAS);
+/* Las que no son un diagrama sobre una hoja (sin S.sel, historial ni autoguardado común) */
+const SIN_HOJA = ["simulador-lgr.html", "respuesta-frecuencia.html"];
+const DIAGRAMAS = ARMADAS.filter((p) => !SIN_HOJA.includes(p));
+
 /* Abre una herramienta y junta todo error de página/consola. Los errores se
    devuelven en `errores`: cada test decide si exige que esté vacío. */
 async function abrir(page, archivo) {
@@ -30,4 +37,4 @@ const abrirTexto = (page, txt) => page.evaluate((t) => {
   try { abrirTexto(t, "x"); render(); return null; } catch (e) { return String(e); }
 }, txt);
 
-module.exports = { abrir, aPantalla, arrastrar, abrirTexto, expect };
+module.exports = { ARMADAS, DIAGRAMAS, abrir, aPantalla, arrastrar, abrirTexto, expect };

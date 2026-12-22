@@ -57,10 +57,7 @@ function cancelarArrastrePropio(drag) {
       if (drag.orig.auto === undefined) delete n.auto; else n.auto = drag.orig.auto;
     }
   }
-  if (drag && drag.kind === "tramo") {
-    const e = getEdge(drag.edgeId);
-    if (e) { if (drag.orig) e.manual = drag.orig; else delete e.manual; }
-  }
+  cancelarTramo(drag);
   limpiarCursorResize();
 }
 svg.addEventListener("pointercancel", ev => { soltarDedo(ev); cancelarDrag(); render(); });
@@ -83,48 +80,6 @@ function estirar(n, d, w) {
     n.auto = false;
   }
   n.x = o.x; n.y = o.y;
-}
-/* ---- correr un tramo de una flecha ----
-   Cualquier tramo se corre a lo ancho. Uno del medio sólo cambia su línea; uno pegado a un
-   puerto no se puede despegar, así que al correrlo la flecha sale una punta recta del puerto,
-   dobla y recién ahí sigue por la línea nueva. */
-function tramoCercano(e, w) {
-  if (!e || !e.pts) return -1;
-  let mejor = -1, md = 7 / S.zoom;
-  for (let i = 0; i < e.pts.length - 1; i++) {
-    const a = e.pts[i], b = e.pts[i + 1];
-    const dx = Math.max(Math.min(a.x, b.x) - w.x, 0, w.x - Math.max(a.x, b.x));
-    const dy = Math.max(Math.min(a.y, b.y) - w.y, 0, w.y - Math.max(a.y, b.y));
-    const dist = Math.hypot(dx, dy);
-    if (dist < md) { md = dist; mejor = i; }
-  }
-  return mejor;
-}
-function empezarTramo(eid, i, w) {
-  const e = getEdge(eid);
-  if (!e || !e.pts || i < 0 || i > e.pts.length - 2) return false;
-  const pts = e.pts, n = pts.length - 1;              // n tramos
-  const h = tramoHoriz(e, i);
-  const coord = (j) => tramoHoriz(e, j) ? pts[j].y : pts[j].x;   // la línea del tramo j, tal como se ve
-  const medio = [];
-  for (let j = 1; j <= n - 2; j++) medio.push(coord(j));
-  // la punta que sale de un puerto: una línea perpendicular un poco más allá del puerto
-  const punta = (P, port) => { const d = dirOf(port); return d.x ? P.x + d.x * TRAMO_PUNTA : P.y + d.y * TRAMO_PUNTA; };
-  const A = pts[0], B = pts[pts.length - 1];
-  let c = medio, idx = i - 1;
-  if (i === 0) {                                       // pegado al puerto de salida
-    c = [punta(A, e.from.port), coord(0)].concat(medio);
-    if (n === 1) c.push(punta(B, e.to.port));          // una recta: también hay que despegarse del destino
-    idx = 1;
-  } else if (i === n - 1) {                            // pegado al puerto de llegada
-    c = medio.concat([coord(n - 1), punta(B, e.to.port)]);
-    idx = medio.length;
-  }
-  drag = { kind: "tramo", edgeId: eid, h, c, idx,
-    orig: e.manual ? JSON.parse(JSON.stringify(e.manual)) : null,
-    c0: c[idx], p0: h ? w.y : w.x, moved: false };
-  svg.classList.add(h ? "moviendo-tramo-h" : "moviendo-tramo-v");
-  return true;
 }
 svg.addEventListener("pointerdown", ev => {
   capturarPuntero(ev);
@@ -174,7 +129,7 @@ svg.addEventListener("pointerdown", ev => {
   }
   // tirador de un tramo de flecha -> correrlo a un costado
   const sh = t.closest ? t.closest(".seg-handle-wrap") : null;
-  if (sh && empezarTramo(sh.getAttribute("data-seg-eid"), +sh.getAttribute("data-seg"), w)) return;
+  if (sh && empezarTramo(sh.getAttribute("data-seg-id"), +sh.getAttribute("data-seg"), w)) return;
   // dibujar recuadro
   if (pendingAdd === "marco") {
     const sx = snapV(w.x), sy = snapV(w.y);
@@ -304,21 +259,7 @@ svg.addEventListener("pointermove", ev => {
     if ([n.x, n.y, n.w, n.h].join() !== antes) { drag.moved = true; render("lienzo"); }
     return;
   }
-  if (drag.kind === "tramo") {
-    const e = getEdge(drag.edgeId);
-    if (!e) return;
-    const p = drag.h ? w.y : w.x;
-    if (!drag.moved && Math.abs(p - drag.p0) * S.zoom < 3) return;   // un clic no mueve nada
-    const k = drag.c.length, A = e.pts[0], B = e.pts[e.pts.length - 1];
-    const c = acotarLinea(e, snapV(drag.c0 + (p - drag.p0)), drag.idx, k, A, B);
-    if (!drag.moved && c === drag.c0) return;               // todavía no se movió de verdad
-    if (drag.moved && e.manual && e.manual.c[drag.idx] === c) return;
-    drag.moved = true;
-    e.manual = { c: drag.c.slice() };
-    e.manual.c[drag.idx] = c;
-    render("lienzo");
-    return;
-  }
+  if (drag.kind === "tramo") return moverTramo(drag, w);
   if (drag.kind === "draw-marco") {
     if (moverRecuadroNuevo(drag, w)) render("superpuesto");
     return;
@@ -326,6 +267,7 @@ svg.addEventListener("pointermove", ev => {
   if (drag.kind === "move") {
     const dx = w.x - drag.w0.x, dy = w.y - drag.w0.y;
     if (Math.abs(dx) + Math.abs(dy) > 1) drag.moved = true;
+    if (!drag.manuales) drag.manuales = manualesEntre(new Set(drag.orig.map(o => o.id)));
     // por dónde estaban antes de este paso: las flechas que pasaban por ahí se vuelven a rutear
     drag.movidos = drag.movidos || new Set(drag.orig.map(o => o.id));
     drag.cajasAntes = drag.orig.map(o => getNode(o.id)).filter(Boolean).map(n => agrandar(rectOf(n), 12));
@@ -333,6 +275,8 @@ svg.addEventListener("pointermove", ev => {
       const n = getNode(o.id); if (!n) continue;
       n.x = snapV(o.x + dx); n.y = snapV(o.y + dy);
     }
+    const o0 = drag.orig[0], n0 = o0 && getNode(o0.id);
+    if (n0) correrManuales(drag.manuales, n0.x - o0.x, n0.y - o0.y);
     render("arrastre"); return;                   // el panel y el ruteo completo, al soltar
   }
   if (drag.kind === "connect") {

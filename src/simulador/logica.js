@@ -95,6 +95,7 @@ function truthTable() {
   }
   return { ins, outs, rows };
 }
+const TOPE_SIMPLIFICAR = 1.2e6;                                   // operaciones como mucho por salida (100 a 200 ms)
 function simplify(minterms, n, nombres) {
   if (!minterms.length) return "0";
   if (minterms.length === (1 << n)) return "1";
@@ -102,17 +103,22 @@ function simplify(minterms, n, nombres) {
   const primos = [];
   while (grupo.length) {
     const sig = new Map(), usado = new Array(grupo.length).fill(false);
-    for (let i = 0; i < grupo.length; i++) for (let j = i + 1; j < grupo.length; j++) {
-      const a = grupo[i], b = grupo[j];
-      if (a.mask !== b.mask) continue;
-      const dif = a.bits ^ b.bits;
-      if (dif && (dif & (dif - 1)) === 0) {
-        usado[i] = usado[j] = true;
-        const bits = a.bits & ~dif, mask = a.mask | dif;
-        sig.set(bits + "/" + mask, { bits, mask });
+    // dos cubos se juntan si difieren en un solo bit: se busca directo al vecino de cada bit libre
+    const clave = (bits, mask) => mask * 65536 + bits, donde = new Map(grupo.map((g, i) => [clave(g.bits, g.mask), i]));
+    for (let i = 0; i < grupo.length; i++) {
+      const a = grupo[i], vecinos = [];
+      for (let b = 0; b < n; b++) if (!(a.mask & (1 << b))) {
+        const j = donde.get(clave(a.bits ^ (1 << b), a.mask));
+        if (j === undefined) continue;
+        usado[i] = true;
+        if (j > i) vecinos.push(j);
+      }
+      for (const j of vecinos.sort((x, y) => x - y)) {
+        const dif = a.bits ^ grupo[j].bits, bits = a.bits & ~dif, mask = a.mask | dif;
+        sig.set(clave(bits, mask), { bits, mask });
       }
     }
-    grupo.forEach((g, i) => { if (!usado[i] && !primos.some(p => p.bits === g.bits && p.mask === g.mask)) primos.push(g); });
+    grupo.forEach((g, i) => { if (!usado[i]) primos.push(g); });
     grupo = Array.from(sig.values());
   }
   const cubre = (p, m) => (m & ~p.mask) === p.bits;
@@ -125,8 +131,9 @@ function simplify(minterms, n, nombres) {
   // Lo que no cubren los esenciales se cubre con la combinación de primos más barata: menos
   // términos y, a igual cantidad, menos literales. Primero una pasada golosa (rápida) que da una
   // solución válida y sirve de cota; después una búsqueda exacta con poda que la mejora si puede.
-  // La búsqueda tiene un tope de tiempo (150 ms por salida) para no colgar la página con 9 o 10
-  // entradas: si se corta, queda lo mejor encontrado, que nunca es peor que la golosa.
+  // La búsqueda tiene un tope de trabajo para no colgar la página con 9 o 10 entradas: si se corta,
+  // queda lo mejor encontrado, que nunca es peor que la golosa. Se cuentan comparaciones y no
+  // milisegundos: así la misma tabla da la misma expresión en cualquier computadora.
   const literales = (p) => { let c = 0; for (let i = 0; i < n; i++) if (!(p.mask & (1 << i))) c++; return c; };
   const resto = primos.filter(p => !elegidos.includes(p));
   const golosa = [], faltaG = new Set(falta);
@@ -142,29 +149,42 @@ function simplify(minterms, n, nombres) {
     for (const m of Array.from(faltaG)) if (cubre(mejor, m)) faltaG.delete(m);
   }
   let mejorSel = golosa, mejorLit = golosa.reduce((a, p) => a + literales(p), 0);
-  // datos precalculados para que cada paso sea barato: qué primos cubren cada minterm que falta
-  const porM = new Map();
-  for (const m of falta) porM.set(m, resto.filter(p => cubre(p, m)).sort((a, b) => literales(a) - literales(b)));
-  const limite = Date.now() + 150;                              // ms como mucho por salida
-  let pasos = 0;
-  const buscar = (faltan, sel, lit) => {
-    if ((++pasos & 255) === 0 && Date.now() > limite) pasos = -Infinity;
-    if (pasos < 0) return;
-    if (!faltan.size) {
-      if (sel.length < mejorSel.length || (sel.length === mejorSel.length && lit < mejorLit)) { mejorSel = sel.slice(); mejorLit = lit; }
+  /* Lo que falta cubrir va como máscara de bits (32 minterms por entero), ordenado de los que
+     tienen menos primos que los cubren a los que tienen más: se ramifica siempre sobre el primer
+     bit prendido, y sacar lo que cubre un primo es un «y» por entero. */
+  const cubren = new Map();
+  for (const m of falta) cubren.set(m, resto.filter(p => cubre(p, m)).sort((a, b) => literales(a) - literales(b)));
+  const orden = Array.from(falta).sort((a, b) => cubren.get(a).length - cubren.get(b).length);
+  const W = Math.ceil(orden.length / 32), lit = new Map(resto.map(p => [p, literales(p)]));
+  const mascara = new Map(resto.map(p => {
+    const v = new Int32Array(W);
+    orden.forEach((m, i) => { if (cubre(p, m)) v[i >> 5] |= 1 << (i & 31); });
+    return [p, v];
+  }));
+  let trabajo = 0;
+  const buscar = (faltan, sel, litSel) => {
+    if (trabajo > TOPE_SIMPLIFICAR) return;
+    let k = 0;
+    while (k < W && !faltan[k]) k++;
+    if (k === W) {
+      if (sel.length < mejorSel.length || (sel.length === mejorSel.length && litSel < mejorLit)) { mejorSel = sel.slice(); mejorLit = litSel; }
       return;
     }
     if (sel.length + 1 > mejorSel.length) return;               // hace falta al menos un término más
-    // se ramifica sobre el minterm con menos primos que lo cubren
-    let cands = null;
-    for (const m of faltan) { const c = porM.get(m); if (!cands || c.length < cands.length) { cands = c; if (c.length <= 1) break; } }
-    for (const p of cands) {
-      if (sel.length + 1 === mejorSel.length && lit + literales(p) >= mejorLit) continue;
-      const quedan = new Set(); for (const m of faltan) if (!cubre(p, m)) quedan.add(m);
-      sel.push(p); buscar(quedan, sel, lit + literales(p)); sel.pop();
+    const primero = k * 32 + 31 - Math.clz32(faltan[k] & -faltan[k]);
+    for (const p of cubren.get(orden[primero])) {
+      if (sel.length + 1 === mejorSel.length && litSel + lit.get(p) >= mejorLit) continue;
+      trabajo += W + 4;
+      const m = mascara.get(p), quedan = faltan.slice();
+      for (let i = k; i < W; i++) quedan[i] &= ~m[i];
+      sel.push(p); buscar(quedan, sel, litSel + lit.get(p)); sel.pop();
     }
   };
-  if (falta.size && !faltaG.size) buscar(falta, [], 0);
+  if (falta.size && !faltaG.size) {
+    const todos = new Int32Array(W);
+    orden.forEach((m, i) => { todos[i >> 5] |= 1 << (i & 31); });
+    buscar(todos, [], 0);
+  }
   elegidos.push(...mejorSel);
   return elegidos.map(p => termino(p, n, nombres)).join(" + ") || "0";
 }

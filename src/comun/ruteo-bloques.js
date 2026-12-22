@@ -10,7 +10,7 @@ function puntoEnMarco(p, n) {
   const R = rectOf(n);
   return p.x >= R.l && p.x <= R.r && p.y >= R.t && p.y <= R.b;
 }
-const dirOf = (p) => DIRS[p];
+const dirOf = (p) => DIRS[p[0]];                     // en las clases el puerto dice además en qué parte del lado va: "r@12"
 
 /* ======================= flechas ======================= */
 // Dos flechas que salen del mismo punto (o entran al mismo) comparten tronco: se premia
@@ -57,57 +57,9 @@ function candidates(A, dA, B, dB, near, all) {
   }
   return out;
 }
-/* ---- ruta manual ----
-   Una ruta ortogonal es una sucesión de tramos que alternan horizontal y vertical. Cada tramo
-   vive sobre una "línea": la y de uno horizontal, la x de uno vertical. La primera línea la fija
-   el puerto de salida, la última el de llegada, y las del medio se pueden elegir a mano.
-   Una flecha corrida a mano guarda sólo esas líneas del medio en e.manual.c (coordenadas
-   absolutas, de afuera hacia adentro); el resto sale de dónde estén los puertos. Así la ruta
-   sigue siendo válida aunque se muevan los bloques. */
-const TRAMO_MIN = 12;                           // lo que tiene que sobresalir el tramo pegado a un puerto
-const TRAMO_PUNTA = 20;                         // lo que sale un tramo nuevo antes de doblar
-const puertoHoriz = (port) => dirOf(port).x !== 0;     // ¿el tramo pegado a este puerto es horizontal?
-// ¿el tramo i de la ruta es horizontal? Se deduce por la paridad y no de los puntos, que pueden coincidir
-const tramoHoriz = (e, i) => puertoHoriz(e.from.port) === (i % 2 === 0);
-// una flecha corrida a mano tiene que terminar con el tramo del puerto de llegada en la orientación que corresponde
-function manualValida(e) {
-  const c = e.manual && e.manual.c;
-  if (!Array.isArray(c) || !c.length || c.some(v => typeof v !== "number" || !isFinite(v))) return false;
-  return tramoHoriz(e, c.length + 1) === puertoHoriz(e.to.port);
-}
-// las líneas del medio no pueden hacer que el tramo pegado a un puerto salga para atrás
-function acotarLinea(e, c, j, k, A, B) {
-  const horiz = tramoHoriz(e, j + 1);             // la línea j+1 de la ruta (la 0 es la del puerto)
-  const eje = horiz ? "y" : "x";
-  const lado = (P, port) => {
-    const d = dirOf(port)[eje];
-    if (!d) return;
-    const min = P[eje] + d * TRAMO_MIN;
-    c = d > 0 ? Math.max(c, min) : Math.min(c, min);
-  };
-  if (j === 0) lado(A, e.from.port);
-  if (j === k - 1) lado(B, e.to.port);
-  return c;
-}
-function aplicarManual(e, A, B) {
-  if (!manualValida(e)) return null;
-  const k = e.manual.c.length;
-  const lineas = e.manual.c.map((v, j) => acotarLinea(e, v, j, k, A, B));
-  if (k === 1) {                                  // un solo tramo del medio: tiene que servir a los dos puertos
-    const eje = tramoHoriz(e, 1) ? "y" : "x";
-    const ok = (P, port) => (lineas[0] - P[eje]) * dirOf(port)[eje] >= TRAMO_MIN - .01;
-    if (!ok(A, e.from.port) || !ok(B, e.to.port)) return null;
-  }
-  const todas = [puertoHoriz(e.from.port) ? A.y : A.x].concat(lineas,
-    [tramoHoriz(e, k + 1) ? B.y : B.x]);
-  const pts = [{ x: A.x, y: A.y }];
-  for (let j = 1; j < todas.length; j++) {        // el punto j es donde se cruzan las líneas j-1 y j
-    pts.push(tramoHoriz(e, j) ? { x: todas[j - 1], y: todas[j] }    // la j horizontal aporta la y
-                              : { x: todas[j], y: todas[j - 1] });
-  }
-  pts.push({ x: B.x, y: B.y });
-  return pts;
-}
+/* La ruta de una flecha corrida a mano (e.manual.c, ver «ruta a mano» en comun/ortogonal.js),
+   o null si no tiene o ya no sirve para estos puertos */
+const aplicarManual = (e, A, B) => e.manual ? rutaPorLineas(e.manual.c, A, B, dirOf(e.from.port), dirOf(e.to.port)) : null;
 // vuelve a la ruta automática (también a la alternativa 0): lo que se hace cuando cambian los puertos o se reacomoda todo
 function rutaAuto(e) { e.variant = 0; delete e.manual; }
 /* ---- plan B: un rodeo cuando todos los candidatos chocan ----
@@ -133,13 +85,23 @@ function rodeo(a, dA, b, dB, cajasTodas, placed, keys) {
   // un punto está libre si no cae adentro de ningún obstáculo; como los bordes de los obstáculos
   // son líneas de la grilla, un tramo entre dos líneas vecinas está libre si lo está su punto medio
   const adentro = (x, y) => cajas.some(R => x > R.l && x < R.r && y > R.t && y < R.b);
-  const libreCache = new Map();
-  const libre = (x, y) => { const k = x + "," + y; let v = libreCache.get(k); if (v === undefined) libreCache.set(k, v = !adentro(x, y)); return v; };
+  // lo ya averiguado: 0 no se sabe, 1 libre, 2 ocupado. En medio, los puntos medios (0 a lo ancho, 1 a lo alto)
+  const NX = X.length, celdas = new Uint8Array(NX * NY), medios = [new Uint8Array(NX * NY), new Uint8Array(NX * NY)];
+  const libre = (i, j) => (celdas[i * NY + j] || (celdas[i * NY + j] = adentro(X[i], Y[j]) ? 2 : 1)) === 1;
+  const libreMedio = (i, j, alto) => {
+    const m = medios[alto], k = i * NY + j;
+    return (m[k] || (m[k] = adentro(alto ? X[i] : (X[i] + X[i + 1]) / 2, alto ? (Y[j] + Y[j + 1]) / 2 : Y[j]) ? 2 : 1)) === 1;
+  };
   /* estado: celda + dirección de llegada (0 der, 1 izq, 2 abajo, 3 arriba). El costo está en las
      mismas unidades que scorePath: largo, quiebres y correr pegado a otra flecha (no hermana) */
   const D = [[1, 0], [-1, 0], [0, 1], [0, -1]], DOBLAR = 16;
   const ajenas = (placed || []).filter(o => !sonHermanas(keys, o.keys) && segRect(o.seg, zona));
-  const pegado = (seg) => { let c = 0; for (const o of ajenas) { const q = overlapInfo(seg, o.seg); if (q && q.kind === "col") c += 140 + q.ov * 0.6; } return c; };
+  const indice = indiceDe(ajenas), costos = [new Float64Array(NX * NY).fill(-1), new Float64Array(NX * NY).fill(-1)];
+  const pegado = (i, j, alto) => {                    // de esa celda a la siguiente (a la derecha o abajo)
+    const m = costos[alto], k = i * NY + j;
+    if (m[k] < 0) { let c = 0; paralelosCerca([{ x: X[i], y: Y[j] }, alto ? { x: X[i], y: Y[j + 1] } : { x: X[i + 1], y: Y[j] }], indice, (o, q) => { c += 140 + q.ov * 0.6; }); m[k] = c; }
+    return m[k];
+  };
   const ix = new Map(X.map((v, i) => [v, i])), iy = new Map(Y.map((v, i) => [v, i]));
   const ini = [ix.get(a.x), iy.get(a.y)], fin = [ix.get(b.x), iy.get(b.y)];
   const dirIni = D.findIndex(d => d[0] === Math.sign(dA.x) && d[1] === Math.sign(dA.y));
@@ -151,28 +113,28 @@ function rodeo(a, dA, b, dB, cajasTodas, placed, keys) {
   const subir = (n) => { monton.push(n); let i = monton.length - 1; while (i > 0) { const p = (i - 1) >> 1; if (monton[p].f <= monton[i].f) break; [monton[p], monton[i]] = [monton[i], monton[p]]; i = p; } };
   const sacar = () => { const top = monton[0], ult = monton.pop(); if (monton.length) { monton[0] = ult; let i = 0; for (;;) { const a1 = 2 * i + 1, a2 = a1 + 1; let m = i;
     if (a1 < monton.length && monton[a1].f < monton[m].f) m = a1; if (a2 < monton.length && monton[a2].f < monton[m].f) m = a2; if (m === i) break; [monton[m], monton[i]] = [monton[i], monton[m]]; i = m; } } return top; };
-  const dist = new Map(), previo = new Map();
-  const k0 = clave(ini[0], ini[1], dirIni); dist.set(k0, 0); subir({ k: k0, g: 0, f: h(ini[0], ini[1]), i: ini[0], j: ini[1], d: dirIni });
+  const dist = new Float64Array(NX * NY * 4).fill(Infinity), previo = new Int32Array(NX * NY * 4).fill(-1);
+  const k0 = clave(ini[0], ini[1], dirIni); dist[k0] = 0; subir({ k: k0, g: 0, f: h(ini[0], ini[1]), i: ini[0], j: ini[1], d: dirIni });
   let llego = null, pasos = 0;
   while (monton.length && pasos++ < 30000) {           // tope fijo (no de tiempo): siempre el mismo resultado
     const c = sacar();
-    if (c.g > dist.get(c.k)) continue;
+    if (c.g > dist[c.k]) continue;
     if (c.i === fin[0] && c.j === fin[1] && c.d === dirFin) { llego = c; break; }
     for (let d = 0; d < 4; d++) {
       if (d === (c.d ^ 1)) continue;                  // no se da la vuelta en el lugar
       const ni = c.i + D[d][0], nj = c.j + D[d][1];
       if (ni < 0 || nj < 0 || ni >= X.length || nj >= NY) continue;
-      if (!libre(X[ni], Y[nj]) || !libre((X[c.i] + X[ni]) / 2, (Y[c.j] + Y[nj]) / 2)) continue;
-      const seg = [{ x: X[c.i], y: Y[c.j] }, { x: X[ni], y: Y[nj] }];
-      const g = c.g + (Math.abs(X[ni] - X[c.i]) + Math.abs(Y[nj] - Y[c.j])) * 0.012 + (d === c.d ? 0 : DOBLAR) + pegado(seg);
+      const alto = d > 1 ? 1 : 0, mi = Math.min(c.i, ni), mj = Math.min(c.j, nj);
+      if (!libre(ni, nj) || !libreMedio(mi, mj, alto)) continue;
+      const g = c.g + (Math.abs(X[ni] - X[c.i]) + Math.abs(Y[nj] - Y[c.j])) * 0.012 + (d === c.d ? 0 : DOBLAR) + pegado(mi, mj, alto);
       const k = clave(ni, nj, d);
-      if (dist.has(k) && dist.get(k) <= g) continue;
-      dist.set(k, g); previo.set(k, c.k); subir({ k, g, f: g + h(ni, nj), i: ni, j: nj, d });
+      if (dist[k] <= g) continue;
+      dist[k] = g; previo[k] = c.k; subir({ k, g, f: g + h(ni, nj), i: ni, j: nj, d });
     }
   }
   if (!llego) return null;
   const camino = [];
-  for (let k = llego.k; k !== undefined; k = previo.get(k)) {
+  for (let k = llego.k; k >= 0; k = previo[k]) {
     const celda = Math.floor(k / 4); camino.push({ x: X[Math.floor(celda / NY)], y: Y[celda % NY] });
   }
   return camino.reverse();

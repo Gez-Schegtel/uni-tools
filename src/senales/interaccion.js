@@ -9,23 +9,31 @@ function cerrarCurvaNueva() {
     commit();
   }
 }
+const PISTAS = { connect: "Arrastrá de un nodo a otro para dibujar la rama",
+  multi: "Cada clic suma o saca de la selección · arrastrá en el fondo para encerrar varios" };
+/* Lo que está activo (el modo, o el nodo por poner): lo dicen la pista y los atajos del pie */
+function pintarModo() {
+  document.querySelectorAll(".ptool").forEach(b => b.classList.toggle("on", b.dataset.add === pendiente));
+  document.querySelectorAll("#atajos [data-add]").forEach(b => b.classList.toggle("act", b.dataset.add === pendiente));
+  document.querySelectorAll("#atajos [data-modo]").forEach(b => b.classList.toggle("act", !pendiente && b.dataset.modo === modo));
+  $("#st-hint").textContent = pendiente ? "Hacé clic en la hoja para poner el nodo · Esc cancela" : PISTAS[modo] || "";
+}
 function setModo(m) {
   cerrarCurvaNueva();
+  pendiente = null;                                // elegir un modo suelta el nodo por poner
   modo = m;
   svg.classList.toggle("mode-connect", m === "connect");
   $("#m-select").classList.toggle("on", m === "select");
   $("#m-multi").classList.toggle("on", m === "multi");
   $("#m-connect").classList.toggle("on", m === "connect");
-  $("#st-hint").textContent = m === "connect" ? "Arrastrá de un nodo a otro para dibujar la rama"
-    : m === "multi" ? "Cada clic suma o saca de la selección · arrastrá en el fondo para encerrar varios" : "";
+  pintarModo();
 }
 /* En selección múltiple cada clic suma o saca, igual que si tuvieras Shift apretado */
 const sumandoALaSeleccion = (ev) => ev.shiftKey || modo === "multi";
 function setPendiente(t) {
   cerrarCurvaNueva();
   pendiente = t;
-  document.querySelectorAll(".ptool").forEach(b => b.classList.toggle("on", b.dataset.add === t));
-  $("#st-hint").textContent = t ? "Hacé clic en la hoja para poner el nodo · Esc cancela" : "";
+  pintarModo();
 }
 /* ---- doble clic: el nombre del nodo o la transmitancia de la rama, sobre la hoja ---- */
 svg.addEventListener("dblclick", ev => {
@@ -48,8 +56,14 @@ svg.addEventListener("dblclick", ev => {
 detectarDobleClic(enLaHoja, dobleClicSintetico);
 
 /* ---- puntero (mouse, lápiz y un dedo) ---- */
+/* Lo que cancelarDrag() (comun/tactil.js) no sabe deshacer: la curva que se estaba acomodando */
+function cancelarArrastrePropio(d) {
+  const r = d && d.kind === "curve" && getRama(d.rid);
+  if (r) { r.curva = d.curva0; if (d.fija0) r.curvaFija = true; else delete r.curvaFija; }
+  if (d && d.kind === "curve-new") commit();       // la rama ya estaba hecha: sólo faltaba soltarla
+}
 const esFondo = (t) => !(t && t.closest && t.closest("[data-id],[data-rid]"));
-svg.addEventListener("pointercancel", ev => { soltarDedo(ev); drag = null; render(); });
+svg.addEventListener("pointercancel", ev => { soltarDedo(ev); cancelarDrag(); render(); });
 
 svg.addEventListener("pointerdown", ev => {
   if (ev.pointerType === "touch") {
@@ -99,7 +113,8 @@ svg.addEventListener("pointerdown", ev => {
   if (rid) {
     if (sumandoALaSeleccion(ev)) S.selR = S.selR.includes(rid) ? S.selR.filter(x => x !== rid) : S.selR.concat(rid);
     else { S.selR = [rid]; S.sel = []; }
-    drag = { kind: "curve", rid, w0: w, curva0: getRama(rid).curva || 0 };
+    const r = getRama(rid);
+    drag = { kind: "curve", rid, w0: w, curva0: r.curva || 0, fija0: r.curvaFija };
     render(); return;
   }
   if (!sumandoALaSeleccion(ev)) { S.sel = []; S.selR = []; }
@@ -122,7 +137,7 @@ svg.addEventListener("pointermove", ev => {
   if (drag.kind === "move") {
     const dx = w.x - drag.w0.x, dy = w.y - drag.w0.y;
     drag.orig.forEach(o => { const n = getNodo(o.id); if (n) { n.x = snapV(o.x + dx); n.y = snapV(o.y + dy); } });
-    render(); return;
+    render("lienzo"); return;
   }
   if (drag.kind === "curve") {
     const r = getRama(drag.rid);
@@ -136,7 +151,7 @@ svg.addEventListener("pointermove", ev => {
       r.curva = drag.curva0 + ((w.x - drag.w0.x) * -dy / L + (w.y - drag.w0.y) * dx / L) * 2;
     }
     r.curvaFija = true;
-    render(); return;
+    render("lienzo"); return;
   }
   if (drag.kind === "curve-new") {
     const r = getRama(drag.rid);
@@ -148,15 +163,15 @@ svg.addEventListener("pointermove", ev => {
     const mx = (A.x + B.x) / 2, my = (A.y + B.y) / 2;
     r.curva = ((w.x - mx) * nx + (w.y - my) * ny) * 2;
     r.curvaFija = true;
-    render(); return;
+    render("lienzo"); return;
   }
   if (drag.kind === "connect") {
     drag.cur = w;
     const t = document.elementFromPoint(ev.clientX, ev.clientY);
     drag.dstId = t ? idDeNodo(t) : null;         // el mismo destino que toma soltar
-    render(); return;
+    render("lienzo"); return;
   }
-  if (drag.kind === "band") { drag.band.x2 = w.x; drag.band.y2 = w.y; render(); return; }
+  if (drag.kind === "band") { drag.band.x2 = w.x; drag.band.y2 = w.y; render("lienzo"); return; }
 });
 svg.addEventListener("pointerup", ev => {
   if (soltarDedo(ev)) { render(); return; }

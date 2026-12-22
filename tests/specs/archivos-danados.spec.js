@@ -17,6 +17,9 @@ const HERRAMIENTAS = [
   ["diagrama-bloque.html", "nodes"],
   ["simulador-logico.html", "nodes"],
   ["diagrama-señales.html", "nodos"],
+  ["uml-casos-de-uso.html", "nodes"],
+  ["uml-clases.html", "nodes"],
+  ["uml-secuencia.html", "nodes"],
 ];
 /* Los de MALOS que sí son un documento válido (mínimo) de esa herramienta: esos se abren */
 const VALIDOS = {

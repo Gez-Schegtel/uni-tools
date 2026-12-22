@@ -2,9 +2,10 @@
    sol, que se recuerde en todas las páginas, que ningún texto de la interfaz quede poco
    visible y que el dibujo y lo que se exporta no cambien. */
 const { test, expect } = require("@playwright/test");
+const { ARMADAS, DIAGRAMAS } = require("./ayudas");
 
-const PAGINAS = ["index.html", "diagrama-bloque.html", "simulador-logico.html", "diagrama-señales.html", "simulador-lgr.html"];
-const HERRAMIENTAS = PAGINAS.slice(1, 4);
+const PAGINAS = ["index.html", ...ARMADAS];
+const HERRAMIENTAS = DIAGRAMAS;
 const ir = (page, pag) => page.goto("/" + encodeURI(pag));
 function vigilar(page) {
   const errores = [];
@@ -19,6 +20,8 @@ const oscuroDesdeElArranque = (page) => page.addInitScript(() => {
 /* Todo texto visible fuera de los dibujos, con su contraste contra lo que tiene detrás (los
    fondos semitransparentes se componen). Lo atenuado a propósito (deshabilitado) no cuenta. */
 const textosConPocoContraste = (page, minimo) => page.evaluate((minimo) => {
+  // un botón que está cambiando de color se mide como queda, no a la mitad (con la máquina cargada se veía)
+  document.getAnimations().forEach((x) => { try { x.finish(); } catch (e) {} });
   const rgba = (c) => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return null; const v = m[1].split(/[\s,/]+/).filter(Boolean).map(Number); return [v[0], v[1], v[2], v.length > 3 ? v[3] : 1]; };
   const lum = (c) => { const f = (x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
   const mezclar = (a, b) => [0, 1, 2].map((i) => a[i] * a[3] + b[i] * (1 - a[3]));
@@ -124,6 +127,25 @@ test("simulador-lgr.html en oscuro: ningún texto de la barra, la entrada, los p
   malos.push(...(await textosConPocoContraste(page, 4.5)).map((m) => "error: " + m));
   expect(malos).toEqual([]);
 });
+
+for (const tema of ["claro", "oscuro"]) {
+  test(`respuesta-frecuencia.html en ${tema}: ningún texto de las tres secciones queda poco visible`, async ({ page }) => {
+    await page.addInitScript((t) => localStorage.setItem("uni-tools-tema", t), tema);
+    await page.setViewportSize({ width: 1200, height: 3000 });
+    await ir(page, "respuesta-frecuencia.html");
+    await page.click("#btn-k");
+    const malos = await textosConPocoContraste(page, 4.5);
+    await page.fill("#den", "x"); await page.click("#btn-calc");
+    malos.push(...await textosConPocoContraste(page, 4.5));
+    await page.click('[data-tab="aprender"]');
+    malos.push(...await textosConPocoContraste(page, 4.5));
+    await page.click('[data-tab="ejercitar"]'); await page.click("#ej-ver"); await page.click("#ej-sol");
+    malos.push(...await textosConPocoContraste(page, 4.5));
+    await page.click("#b-help");
+    malos.push(...await textosConPocoContraste(page, 4.5));
+    expect(malos).toEqual([]);
+  });
+}
 
 test("index.html en oscuro: ningún texto queda poco visible", async ({ page }) => {
   await oscuroDesdeElArranque(page);

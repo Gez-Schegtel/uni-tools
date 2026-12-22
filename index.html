@@ -55,14 +55,30 @@ p.bajada{
   font-size: 14px;
 }
 
+/* Los accesos, en dos columnas (una si la pantalla es angosta) */
+.grupos{
+  width: 100%;
+  max-width: 880px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+  gap: 20px 28px;
+}
+.grupos h2{
+  margin: 0 0 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--texto-suave);
+}
+.grupos .nota{ margin: 12px 2px 0; font-size: 12px; color: var(--texto-suave); }
+.grupos section{ min-width: 0; }
+
 /* Cada botón es un enlace <a> con esta clase */
 a.boton{
-  width: 100%;
-  max-width: 420px;
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 18px 20px;
+  padding: 14px 18px;
   background: var(--tarjeta);
   border: 1px solid var(--borde);
   border-radius: 12px;
@@ -70,6 +86,7 @@ a.boton{
   color: inherit;
   transition: border-color .15s, box-shadow .15s, transform .15s;
 }
+a.boton + a.boton{ margin-top: 12px; }
 
 a.boton:hover{
   border-color: var(--acento);
@@ -146,9 +163,13 @@ a.boton .flecha{
   <p class="bajada">Elegí con cuál querés trabajar</p>
 
   <!-- ==========================================================
-       BOTÓN 1 — Diagramas de bloques
-       El href es el archivo al que va cuando hacés clic.
+       LOS ACCESOS
+       Cada botón es un enlace: el href es el archivo al que va y data-auto, la clave con la que
+       esa herramienta guarda su diagrama en el navegador.
        ========================================================== -->
+  <div class="grupos">
+  <section aria-labelledby="g-control">
+  <h2 id="g-control">Sistemas de control y lógica</h2>
   <a class="boton" href="diagrama-bloque.html" data-auto="bloque">
     <svg class="icono" viewBox="0 0 48 48">
       <rect x="17" y="17" width="20" height="14"/>
@@ -162,9 +183,6 @@ a.boton .flecha{
     <span class="flecha">&rarr;</span>
   </a>
 
-  <!-- ==========================================================
-       BOTÓN 2 — Diagramas de señales de flujo
-       ========================================================== -->
   <a class="boton" href="diagrama-señales.html" data-auto="senales">
     <svg class="icono" viewBox="0 0 48 48">
       <path d="M4 30h6M38 30h6"/>
@@ -181,9 +199,6 @@ a.boton .flecha{
     <span class="flecha">&rarr;</span>
   </a>
 
-  <!-- ==========================================================
-       BOTÓN 3 — Circuitos lógicos
-       ========================================================== -->
   <a class="boton" href="simulador-logico.html" data-auto="simulador">
     <svg class="icono" viewBox="0 0 48 48">
       <path d="M16 14h12a10 10 0 010 20H16z"/>
@@ -196,9 +211,6 @@ a.boton .flecha{
     <span class="flecha">&rarr;</span>
   </a>
 
-  <!-- ==========================================================
-       BOTÓN 4 — Lugar geométrico de las raíces
-       ========================================================== -->
   <a class="boton" href="simulador-lgr.html" data-auto="lgr">
     <svg class="icono" viewBox="0 0 48 48">
       <path d="M4 24h40M24 6v36"/>
@@ -211,6 +223,67 @@ a.boton .flecha{
     </span>
     <span class="flecha">&rarr;</span>
   </a>
+
+  <a class="boton" href="respuesta-frecuencia.html" data-auto="frecuencia">
+    <svg class="icono" viewBox="0 0 48 48">
+      <path d="M7 6v35h36"/>
+      <path d="M7 15h12c8 0 10 8 13 14 2 4 5 6 9 7"/>
+      <path d="M7 27h36" stroke-dasharray="3 3"/>
+    </svg>
+    <span>
+      <span class="titulo">Respuesta en frecuencia</span>
+      <span class="desc">Bode y polar, márgenes y cálculo de K, con teoría y ejercicios</span>
+    </span>
+    <span class="flecha">&rarr;</span>
+  </a>
+  </section>
+
+  <section aria-labelledby="g-uml">
+  <h2 id="g-uml">UML</h2>
+  <a class="boton" href="uml-casos-de-uso.html" data-auto="casos">
+    <svg class="icono" viewBox="0 0 48 48">
+      <circle cx="9" cy="12" r="3.6"/>
+      <path d="M9 15.6v11M3.5 19.5h11M9 26.6l-5 8M9 26.6l5 8M14.5 23H20"/>
+      <ellipse cx="33" cy="23" rx="13" ry="8"/>
+    </svg>
+    <span>
+      <span class="titulo">Diagramas de casos de uso</span>
+      <span class="desc">Actores, casos y el sistema, con include y extend</span>
+    </span>
+    <span class="flecha">&rarr;</span>
+  </a>
+
+  <a class="boton" href="uml-clases.html" data-auto="clases">
+    <svg class="icono" viewBox="0 0 48 48">
+      <rect x="4" y="6" width="17" height="21"/>
+      <path d="M4 13h17M4 20h17"/>
+      <rect x="28" y="28" width="16" height="13"/>
+      <path d="M28 34h16M36 28v-5.5M36 14.5l4.5 8h-9zM36 14.5V11H21"/>
+    </svg>
+    <span>
+      <span class="titulo">Diagramas de clases</span>
+      <span class="desc">Atributos, operaciones y todas las relaciones</span>
+    </span>
+    <span class="flecha">&rarr;</span>
+  </a>
+
+  <a class="boton" href="uml-secuencia.html" data-auto="secuencia">
+    <svg class="icono" viewBox="0 0 48 48">
+      <rect x="4" y="5" width="14" height="8"/>
+      <rect x="30" y="5" width="14" height="8"/>
+      <path d="M11 13v30M37 13v30" stroke-dasharray="3 2.5"/>
+      <path d="M11 21h26M32 17.5l5 3.5-5 3.5"/>
+      <path d="M37 34H11M16 30.5L11 34l5 3.5" stroke-dasharray="3 2.5"/>
+    </svg>
+    <span>
+      <span class="titulo">Diagramas de secuencia</span>
+      <span class="desc">Líneas de vida, mensajes y fragmentos combinados</span>
+    </span>
+    <span class="flecha">&rarr;</span>
+  </a>
+  <p class="nota">Con la notación de UML 2.5.1, la última versión de la OMG</p>
+  </section>
+  </div>
 
   <script>
   /* Modo oscuro: la misma clave y el mismo comportamiento que src/comun/tema.js */
@@ -239,12 +312,13 @@ a.boton .flecha{
   document.querySelectorAll("[data-auto]").forEach(b => {
     try {
       const g = JSON.parse(localStorage.getItem("uni-tools-autoguardado-" + b.dataset.auto) || "null");
-      // los diagramas tienen una lista de elementos; el LGR, el ejercicio (se guarda recién al cambiarlo)
-      const lista = g && g.doc && (g.doc.nodes || g.doc.nodos || (g.doc.herramienta === "lgr" ? [g.doc] : null));
+      // los diagramas tienen una lista de elementos; el LGR y la respuesta en frecuencia, el ejercicio
+      const ejercicio = g && g.doc && ["lgr", "frecuencia"].includes(g.doc.herramienta);
+      const lista = g && g.doc && (g.doc.nodes || g.doc.nodos || (ejercicio ? [g.doc] : null));
       if (!lista || !lista.length) return;
       const d = b.querySelector(".desc"), aviso = document.createElement("span");
       aviso.className = "guardado";
-      aviso.textContent = b.dataset.auto === "lgr" ? "Tenés un ejercicio guardado: seguís donde lo dejaste"
+      aviso.textContent = ejercicio ? "Tenés un ejercicio guardado: seguís donde lo dejaste"
                                                     : "Tenés un diagrama guardado: seguís donde lo dejaste";
       d.after(aviso);
     } catch (e) {}

@@ -95,23 +95,6 @@ function renderHandles() {
   // el cuadrito de dibujo queda por fuera de la caja de selección punteada (salvo en recuadros)
   dibujarTiradores(n, rectOf(n), esMarco(n), esMarco(n) ? 0 : 4);
 }
-// una flecha seleccionada muestra un tirador en el medio de cada tramo
-function renderTiradoresTramo() {
-  for (const id of S.selEdges) {
-    const e = getEdge(id);
-    if (!e || !e.pts) continue;
-    for (let i = 0; i < e.pts.length - 1; i++) {
-      const a = e.pts[i], b = e.pts[i + 1];
-      if (Math.hypot(b.x - a.x, b.y - a.y) < 18) continue;   // muy cortito: sigue pudiéndose arrastrar la línea
-      const h = tramoHoriz(e, i), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
-      const g = el("g", { class: "seg-handle-wrap " + (h ? "h" : "v"),
-        "data-seg-eid": e.id, "data-seg": i }, gOv);
-      el("rect", { x: mx - 11, y: my - 11, width: 22, height: 22, fill: "transparent" }, g);
-      el("rect", { class: "seg-handle", x: mx - (h ? 8 : 3.5), y: my - (h ? 3.5 : 8),
-        width: h ? 16 : 7, height: h ? 7 : 16, rx: 3 }, g);
-    }
-  }
-}
 let hoverNode = null;
 /* La vista previa de la flecha que se está tirando. Sobre un destino válido es la ruta que va a
    tener (el mismo ruteo, con las demás flechas como ya puestas; se calcula una vez por destino);

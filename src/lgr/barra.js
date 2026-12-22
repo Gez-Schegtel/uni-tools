@@ -62,6 +62,7 @@ function leyendaSVG(W) {
 }
 /* El SVG exportado lleva el gráfico, la leyenda y el documento adentro (para volver a abrirlo) */
 function svgExportado() {
+  terminarTrazado();
   const W = stage.clientWidth, H = stage.clientHeight;
   return '<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '">' +
     '<metadata id="uni-tools-datos">' + esc(JSON.stringify(docDatos())) + '</metadata>' +

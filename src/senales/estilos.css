@@ -45,6 +45,7 @@ svg#canvas{--c-nodo:#101418;--c-rama:#101418;--c-texto:#101418;--c-fondo:#ffffff
 .n-rol{font-family:var(--mono);fill:#93a0ae;text-anchor:middle;dominant-baseline:central;
   pointer-events:none;user-select:none;font-size:8.5px;letter-spacing:.1em}
 .r-linea{fill:none;stroke:var(--c-rama);stroke-width:1.6;stroke-linecap:round}
+.r-punteada{stroke-dasharray:6 4}
 .r-hit{fill:none;stroke:transparent;stroke-width:16;cursor:pointer}
 .r-punta{fill:var(--c-rama);stroke:none}
 .r-lab{font-family:var(--draw);fill:var(--c-texto);text-anchor:middle;dominant-baseline:central;
@@ -54,5 +55,5 @@ svg#canvas{--c-nodo:#101418;--c-rama:#101418;--c-texto:#101418;--c-fondo:#ffffff
 .sel .n-dot,.sel .n-io{fill:var(--accent);stroke:var(--accent)}
 .sel .r-linea{stroke:var(--accent)}
 .sel .r-punta{fill:var(--accent)}
-.resalte .r-linea{stroke:var(--accent);stroke-width:3}
+.resalte .r-linea{stroke:var(--accent);stroke-width:3!important}
 .resalte .r-punta{fill:var(--accent)}

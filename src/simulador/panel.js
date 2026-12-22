@@ -6,9 +6,11 @@ function renderInspector() {
   let h = "";
   if (wsel.length) {
     h += `<div class="sec"><h3>Cable (${wsel.length})</h3>
-      <div class="iconbar"><button class="btn" id="w-alt">Ruta alternativa</button>
+      <div class="row"><label>Trazo</label><div class="fill"><select id="w-trazo">${opciones(TRAZOS, wsel[0].trazo || "solid")}</select></div></div>
+      <div class="row"><label>Grosor</label><div class="fill"><input type="number" id="w-grosor" step="0.2" min="0.6" max="6" value="${esc(wsel[0].grosor || GROSOR_CABLE)}"></div></div>
+      <div class="iconbar" style="margin-top:8px"><button class="btn" id="w-alt">Ruta alternativa</button>
       <button class="btn" id="w-reset">Ruta automática</button></div>
-      <div class="hint" style="margin-top:8px">Los cables se rutean solos esquivando compuertas; los que salen de la misma salida comparten tronco.</div></div>`;
+      <div class="hint" style="margin-top:8px">Los cables se rutean solos esquivando compuertas; los que salen de la misma salida comparten tronco. Tirá de los cuadraditos para correr un tramo a mano; «Ruta automática» lo suelta.</div></div>`;
     h += seccionColorPropio(wsel[0], "wc-", ["cable"]);
   }
   if (nsel.length) {
@@ -174,7 +176,13 @@ function wireInspector(nsel, wsel) {
     commit(); render();
   };
   alClic("n-toggle", () => nsel.forEach(n => { if (n.type === "in") n.on = !n.on; }));
-  alClic("w-alt", () => wsel.forEach(w => w.variant = (w.variant || 0) + 1));
+  alClic("w-alt", () => wsel.forEach(w => { w.variant = (w.variant || 0) + 1; delete w.manual; }));
+  live("w-grosor", v => wsel.forEach(w => w.grosor = grosorDeCable(v)));
+  const wt = document.getElementById("w-trazo");
+  if (wt) wt.onchange = () => {
+    wsel.forEach(w => { if (wt.value === "solid") delete w.trazo; else w.trazo = wt.value; });
+    commit(); render();
+  };
   alClic("w-reset", () => wsel.forEach(rutaAuto));
   document.querySelectorAll(".pin-name").forEach(inp => {
     inp.addEventListener("keydown", ev => ev.stopPropagation());

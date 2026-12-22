@@ -3,9 +3,13 @@ function renderRama(r) {
   const c = curvaDe(r); if (!c) return;
   const g = el("g", { class: "rama" + (S.selR.includes(r.id) ? " sel" : ""), "data-rid": r.id }, gRamas);
   el("path", { class: "r-hit", d: c.d }, g);
-  el("path", { class: "r-linea", d: c.d }, g);
-  el("path", { class: "r-punta", transform: `translate(${c.px},${c.py}) rotate(${c.ang})`,
-    d: "M -5.5 -4 L 5 0 L -5.5 4 Z" }, g);
+  const linea = el("path", { class: "r-linea" + (r.dashed ? " r-punteada" : ""), d: c.d }, g);
+  if (r.width) linea.style.strokeWidth = r.width;     // en línea: le gana a la clase, también al exportar
+  if (r.arrow !== false) {                            // la punta crece con el grosor, para que no la tape la línea
+    const k = Math.max(1, (r.width || GROSOR_RAMA) / 2.4);
+    el("path", { class: "r-punta", transform: `translate(${c.px},${c.py}) rotate(${c.ang})` + (k > 1 ? ` scale(${k})` : ""),
+      d: "M -5.5 -4 L 5 0 L -5.5 4 Z" }, g);
+  }
   if (r.g !== "" && r.g != null) {
     const an = anchoTexto(r.g);
     el("rect", { class: "r-lab-bg", x: c.lx - an / 2, y: c.ly - 9, width: an, height: 18, rx: 3 }, g);
@@ -26,7 +30,8 @@ function renderNodo(n) {
   }
   if (S.sel.includes(n.id)) el("rect", { class: "sel-box", x: -18, y: -30, width: 36, height: 48 }, g);
 }
-function render() {
+/* render() redibuja todo; render("lienzo"), todo menos el panel: es lo que se usa al arrastrar */
+function render(que) {
   acomodarRamas();
   gRamas.textContent = ""; gNodos.textContent = ""; gOv.textContent = "";
   moverVista();
@@ -60,5 +65,5 @@ function render() {
   if (!S.nodos.some(n => n.tipo === "salida")) falta.push("salida");
   $("#st-warn").innerHTML = S.nodos.length && falta.length
     ? `<span class="warn">falta marcar ${falta.join(" y ")}</span>` : "";
-  renderInspector();
+  if (que !== "lienzo") renderInspector();
 }

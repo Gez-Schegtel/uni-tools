@@ -94,31 +94,79 @@ function candidatos(A, dA, B, dB, near, all) {
   }
   return out;
 }
-function routeAll() {
-  const placed = [], all = bboxNodos();
+/* Lo que decide los recorridos: dónde está cada caja y de qué pata a qué pata va cada cable. Si no
+   cambió (un clic, un pulso del reloj, elegir algo), las rutas que hay siguen valiendo. */
+let _firmaCables = null;
+function firmaDeCables(cajas) {
+  let f = "";
+  for (const { n, R } of cajas) f += n.id + "," + n.type + "," + R.l + "," + R.r + "," + R.t + "," + R.b + "," + ROT(n) + ";";
   for (const w of S.wires) {
+    const a = getNode(w.from.id), b = getNode(w.to.id);
+    if (!a || !b) { f += w.id + "?;"; continue; }
+    const A = pinPoint(a, w.from.pin || "o"), B = pinPoint(b, w.to.pin);
+    f += w.id + "," + w.from.id + "," + w.from.pin + "," + A.x + "," + A.y + "," + w.to.id + "," + w.to.pin + "," + B.x + "," + B.y + "," +
+      (w.variant || 0) + "," + (w.manual ? JSON.stringify(w.manual) : "") + ";";
+  }
+  return f;
+}
+const cajasDeNodos = () => S.nodes.map(n => ({ n, R: rectOf(n) }));
+const claveDeCable = (w) => ({ from: w.from.id + ":" + (w.from.pin || "o"), to: w.to.id + ":" + w.to.pin });
+/* Rutea todos los cables, o sólo los de soloEstos (un Set de ids) dejando los demás como están */
+function rutearCables(cajas, soloEstos) {
+  const placed = [], all = bboxNodos();
+  const poner = (w) => { const keys = claveDeCable(w); for (const sg of segsOf(w.pts)) placed.push({ seg: sg, keys }); };
+  if (soloEstos) for (const w of S.wires) if (w.pts && !soloEstos.has(w.id)) poner(w);
+  for (const w of S.wires) {
+    if (soloEstos && !soloEstos.has(w.id)) continue;
     const from = getNode(w.from.id), to = getNode(w.to.id);
     if (!from || !to) { w.pts = null; continue; }
-    w.pts = rutaDeCable(w, from, to, placed, all);
-    const keys = { from: w.from.id + ":" + (w.from.pin || "o"), to: w.to.id + ":" + w.to.pin };
-    for (const sg of segsOf(w.pts)) placed.push({ seg: sg, keys });
+    w.pts = rutaDeCable(w, from, to, placed, all, cajas);
+    poner(w);
   }
 }
+function routeAll() {
+  const cajas = cajasDeNodos(), f = firmaDeCables(cajas);
+  if (f === _firmaCables && S.wires.every(w => w.pts !== undefined)) return;
+  rutearCables(cajas);
+  _firmaCables = f;
+}
+/* Mientras se arrastra: sólo los cables de lo que se mueve y los que pasan cerca (por donde estaba o
+   por donde está ahora), como en los diagramas de bloques. Al soltar, el render() completo los rutea
+   todos, así que el resultado final es el mismo. */
+function rutearAfectados(ids, cajasAntes) {
+  const cajas = cajasDeNodos();
+  const zona = cajasAntes.concat(cajas.filter(c => ids.has(c.n.id)).map(c => agrandar(c.R, 12)));
+  rutearCables(cajas, new Set(S.wires.filter(w => ids.has(w.from.id) || ids.has(w.to.id) || !w.pts ||
+    segsOf(w.pts).some(sg => zona.some(R => segRect(sg, R)))).map(w => w.id)));
+  _firmaCables = null;                              // la próxima vez, completo
+}
 /* La ruta de un cable, con los tramos ya puestos (placed) de los anteriores. La usa también la
-   vista previa, con todos los cables como ya puestos. */
-function rutaDeCable(w, from, to, placed, all) {
+   vista previa, con todos los cables como ya puestos. cajas es lo que da cajasDeNodos(). */
+function rutaDeCable(w, from, to, placed, all, cajas) {
   const A = pinPoint(from, w.from.pin || "o"), B = pinPoint(to, w.to.pin);
   const Rf = rectOf(from), Rt = rectOf(to);
   const near = { l: Math.min(Rf.l, Rt.l), r: Math.max(Rf.r, Rt.r), t: Math.min(Rf.t, Rt.t), b: Math.max(Rf.b, Rt.b) };
-  const obst = S.nodes.filter(n => n.id !== from.id && n.id !== to.id &&
-                              n.type !== "label" && !esMarco(n))
-    .map(n => agrandar(rectOf(n), 7));
-  const keys = { from: w.from.id + ":" + (w.from.pin || "o"), to: w.to.id + ":" + w.to.pin };
-  const cands = candidatos(A, pinDir(from, w.from.pin || "o0"), B, pinDir(to, w.to.pin), near, all);
-  return variante(rutasPorPuntaje(cands, obst, placed, keys, 10, [Rf, Rt]), w.variant);
+  const dA = pinDir(from, w.from.pin || "o0"), dB = pinDir(to, w.to.pin);
+  const manual = w.manual && rutaPorLineas(w.manual.c, A, B, dA, dB);
+  if (manual) return manual;                       // corrido a mano: no se busca otra
+  const cands = candidatos(A, dA, B, dB, near, all);
+  // lo que no toca la caja de todos los candidatos no puede tocar ningún tramo: se descarta antes
+  let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
+  for (const c of cands) for (const q of c) { x1 = Math.min(x1, q.x); x2 = Math.max(x2, q.x); y1 = Math.min(y1, q.y); y2 = Math.max(y2, q.y); }
+  const obst = [];
+  for (const { n, R } of cajas) {
+    if (n === from || n === to || n.type === "label" || esMarco(n)) continue;
+    if (x2 >= R.l - 7 && x1 <= R.r + 7 && y2 >= R.t - 7 && y1 <= R.b + 7) obst.push(agrandar(R, 7));
+  }
+  return variante(rutasPorPuntaje(cands, obst, placed, claveDeCable(w), 10, [Rf, Rt]), w.variant);
 }
-/* Vuelve a la ruta automática (la alternativa 0) */
-function rutaAuto(w) { w.variant = 0; }
+/* Vuelve a la ruta automática (la alternativa 0) y suelta los tramos corridos a mano */
+function rutaAuto(w) { w.variant = 0; delete w.manual; }
+/* Cómo se ve un cable: trazo (TRAZOS, los de los recuadros) y grosor, si no son los de siempre */
+const GROSOR_CABLE = 1.8;
+const grosorDeCable = (v) => Math.min(6, Math.max(0.6, +v || GROSOR_CABLE));
+const estiloDeCable = (w) => (w.grosor ? `stroke-width:${w.grosor};` : "") +
+  (w.trazo ? `stroke-dasharray:${guiones({ trazo: w.trazo, grosor: w.grosor || GROSOR_CABLE })};` : "");
 /* Los puntos de unión van donde se separan dos cables de la misma salida */
 const junctionDots = () => puntosDeUnion(S.wires,
   (a, b) => a.from.id === b.from.id && (a.from.pin || "o") === (b.from.pin || "o"),

@@ -40,7 +40,8 @@ const proximaLetra = () => proximaLetraLibre("in");
    Lo que se guarda en el JSON, viaja adentro del SVG y entra al historial. */
 /* El circuito entero, tal como se guarda en el JSON y como viaja adentro del SVG */
 const docDatos = () => ({ version: VERSION_DOC, herramienta: HERRAMIENTA.clave, nombre: limpiarNombre(S.nombre), nodes: S.nodes,
-  wires: S.wires.map(w => ({ id: w.id, from: w.from, to: w.to, variant: w.variant, color: w.color })),
+  wires: S.wires.map(w => ({ id: w.id, from: w.from, to: w.to, variant: w.variant, color: w.color,
+    trazo: w.trazo, grosor: w.grosor, manual: w.manual })),
   tema: S.tema, hoja: S.hoja });
 function restore(js) {
   const d = JSON.parse(js);
@@ -93,6 +94,9 @@ function cargarDoc(d, desdeArchivo) {
   S.wires = (Array.isArray(d.wires) ? d.wires : []).filter(esObj).map(w => {
     w = Object.assign({ variant: 0 }, w);
     if (w.color !== undefined) { w.color = soloColores(w.color); if (!w.color) delete w.color; }
+    if (w.trazo === "solid" || !Object.prototype.hasOwnProperty.call(TRAZOS, w.trazo)) delete w.trazo;
+    if (num(w.grosor, null) === null) delete w.grosor; else w.grosor = grosorDeCable(w.grosor);
+    if (esObj(w.manual) && sonLineas(w.manual.c)) w.manual = { c: w.manual.c.slice() }; else delete w.manual;
     return w;
   });
   S.tema = Object.assign({}, TEMA_DEF, soloColores(d.tema) || {});
@@ -119,6 +123,7 @@ function insertar(cop, desp) {
     const c = clonar(w);
     c.id = uid("w"); c.from.id = map[w.from.id]; c.to.id = map[w.to.id]; c.variant = 0;
     delete c.pts;
+    if (c.manual) c.manual.c = c.manual.c.map(v => v + desp);    // la ruta a mano va con las compuertas
     S.wires.push(c);
   });
   S.sel = nuevos; S.selW = [];

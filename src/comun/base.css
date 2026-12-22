@@ -108,6 +108,15 @@ input[type=text],input[type=number],select{width:100%;border:1px solid var(--lin
 #status{display:flex;align-items:center;gap:16px;padding:5px 14px;background:var(--paper);
   border-top:1px solid var(--line);font-family:var(--mono);font-size:10.5px;color:var(--muted)}
 #status .k{color:var(--ink-2)}
+/* la franja de atajos: lo que se puede clicar hace lo mismo que la tecla, y lo activo queda marcado */
+#status .atajos{display:flex;gap:6px;align-items:center;white-space:nowrap;color:var(--ink-2)}
+#status .atajos button{font:inherit;color:inherit;background:none;border:0;margin:0}
+#status .atajos button,#status .atajos [data-modo],#status .atajos [data-add]{cursor:pointer;padding:1px 5px;border-radius:5px}
+#status .atajos button:hover{background:var(--line-2)}
+#status .atajos .act,#status .atajos button.act:hover{background:var(--accent);color:var(--on-accent)}
+#status .atajos .act kbd{color:var(--ink)}
+@media (max-width:1280px){#status .atajos{display:none}}
+#st-hint{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 /* @incluir comun/avisos.css */
 textarea{width:100%;height:190px;font-family:var(--mono);font-size:11px;border:1px solid var(--line);
   border-radius:8px;padding:8px;resize:vertical}

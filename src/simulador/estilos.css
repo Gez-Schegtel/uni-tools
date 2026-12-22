@@ -73,6 +73,7 @@ svg#canvas{
 .wire{fill:none;stroke:var(--c-cable);stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
 .wire.hi{stroke:var(--c-activo);stroke-width:2.2}
 .wire.sel{stroke:var(--accent);stroke-dasharray:6 3}
+/* @incluir comun/tramos.css */
 .wire-hit{stroke:transparent;stroke-width:14;fill:none;cursor:pointer}
 .dot{fill:var(--c-cable)}.dot.hi{fill:var(--c-activo)}
 .sel .g-body{stroke:var(--accent)}

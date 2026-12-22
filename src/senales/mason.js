@@ -12,9 +12,10 @@ const salientesDe = (id) => S.ramas.filter(r => r.de === id);
    exacto y uno de 9 se corta en menos de un segundo, una sola vez (después queda en la caché).
    Las combinaciones disjuntas se calculan rápido (17 autolazos, 131 071 combinaciones, en
    unos 70 ms); la ventana de análisis las muestra resumidas (deltaParaMostrar en analisis.js).
-   Si se corta, no se da la función de transferencia. */
-const MAX_CAMINOS = 5000, MAX_LAZOS = 5000, MAX_COMB = 200000;
-let _truncadoMason = false;
+   MAX_COMB vale para Δ y para cada cofactor; MAX_COMB_TOTAL, para todos juntos.
+   Si se corta, no se da la función de transferencia ni se calculan los cofactores. */
+const MAX_CAMINOS = 5000, MAX_LAZOS = 5000, MAX_COMB = 200000, MAX_COMB_TOTAL = 1000000;
+let _truncadoMason = false, _combMason = 0;
 let _cacheMason = { clave: "", valor: null };
 
 function firmaMason() {
@@ -64,21 +65,35 @@ function lazos() {
   }
   return res;
 }
-const seTocan = (a, b) => { for (const n of a) if (b.has(n)) return true; return false; };
+/* Si dos lazos se tocan se pregunta millones de veces, así que cada uno lleva sus nodos como
+   máscara de bits (un entero de 32 cada 32 nodos): alcanza con un «y» en vez de recorrer conjuntos. */
+function mascaraDe(nodos, idx) {
+  const m = new Int32Array(Math.max(1, Math.ceil(idx.size / 32)));
+  for (const id of nodos) { const i = idx.get(id); m[i >> 5] |= 1 << (i & 31); }
+  return m;
+}
+const seTocan = (a, b) => { for (let i = 0; i < a.length; i++) if (a[i] & b[i]) return true; return false; };
 
 /* Todas las combinaciones de lazos que no se tocan, agrupadas por cuántos son */
 function combinacionesDisjuntas(ls) {
   const porTamano = {};
   let total = 0;
+  const lleno = () => total >= MAX_COMB || _combMason >= MAX_COMB_TOTAL;
+  // ocupados[k]: los nodos que tocan los k primeros lazos elegidos (un renglón por profundidad)
+  const W = ls.length ? ls[0].mascara.length : 1, ocupados = [new Int32Array(W)];
   const paso = (desde, actual) => {
-    if (total >= MAX_COMB) { _truncadoMason = true; return; }
-    if (actual.length >= 2) {
-      (porTamano[actual.length] = porTamano[actual.length] || []).push(actual.slice());
-      total++;
+    const k = actual.length, mios = ocupados[k];
+    if (k >= 2) {
+      (porTamano[k] = porTamano[k] || []).push(actual.slice());
+      total++; _combMason++;
     }
+    const abajo = ocupados[k + 1] || (ocupados[k + 1] = new Int32Array(W));
     for (let i = desde; i < ls.length; i++) {
-      if (total >= MAX_COMB) { _truncadoMason = true; return; }
-      if (actual.every(j => !seTocan(ls[j].nodos, ls[i].nodos))) { actual.push(i); paso(i + 1, actual); actual.pop(); }
+      const m = ls[i].mascara;
+      if (seTocan(mios, m)) continue;
+      if (lleno()) { _truncadoMason = true; return; }
+      for (let w = 0; w < W; w++) abajo[w] = mios[w] | m[w];
+      actual.push(i); paso(i + 1, actual); actual.pop();
     }
   };
   paso(0, []);
@@ -120,25 +135,34 @@ function analizar() {
       salida: S.nodos.find(n => n.tipo === "salida"),
     });
   }
-  _truncadoMason = false;
+  _truncadoMason = false; _combMason = 0;
+  const idx = new Map(S.nodos.map((n, i) => [n.id, i]));
   const entrada = S.nodos.find(n => n.tipo === "entrada");
   const salida = S.nodos.find(n => n.tipo === "salida");
   const P = trayectorias(entrada && entrada.id, salida && salida.id).map((ramas, i) => ({
-    simbolo: "P" + (i + 1), ramas, nodos: nodosDeRamas(ramas),
+    simbolo: "P" + (i + 1), ramas, mascara: mascaraDe(nodosDeRamas(ramas), idx),
     gan: producto(gananciaDe(ramas)), ruta: rutaDe(ramas)
   }));
   const L = lazos().map((ramas, i) => ({
-    simbolo: "L" + (i + 1), ramas, nodos: nodosDeRamas(ramas),
+    simbolo: "L" + (i + 1), ramas, mascara: mascaraDe(nodosDeRamas(ramas), idx),
     gan: producto(gananciaDe(ramas)), ruta: rutaDe(ramas)
   }));
   const det = determinante(L);
-  // cofactores: el mismo Δ pero sólo con los lazos que no tocan esa trayectoria
-  const cof = P.map(p => {
-    const libres = L.filter(l => !seTocan(l.nodos, p.nodos));
-    const d = determinante(libres);
-    return { p, libres, det: d };
-  });
+  // cofactores: el mismo Δ pero sólo con los lazos que no tocan esa trayectoria. Dependen sólo de
+  // por qué nodos pasa, así que las trayectorias que pasan por los mismos comparten el cálculo.
+  const cof = [], porNodos = new Map();
+  for (const p of P) {
+    if (_truncadoMason) break;                       // con una parte de los lazos saldrían mal
+    const k = p.mascara.join();
+    let c = porNodos.get(k);
+    if (!c) {
+      const libres = L.filter(l => !seTocan(l.mascara, p.mascara));
+      porNodos.set(k, c = { libres, det: determinante(libres) });
+    }
+    cof.push({ p, libres: c.libres, det: c.det });
+  }
   const res = { entrada, salida, P, L, det, cof, truncado: _truncadoMason };
+  if (_truncadoMason) res.cof = [];
   _cacheMason = { clave, valor: res };
   return res;
 }

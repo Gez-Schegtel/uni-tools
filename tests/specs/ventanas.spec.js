@@ -7,6 +7,9 @@ const CASOS = [
   ["diagrama-bloque.html", "nodes", "ov-help", "#ov-help .modal"],
   ["simulador-logico.html", "nodes", "ov-truth", "#tt-body"],
   ["diagrama-señales.html", "nodos", "ov-mason", "#mason-body"],
+  ["uml-casos-de-uso.html", "nodes", "ov-revision", "#ov-revision .modal"],
+  ["uml-clases.html", "nodes", "ov-revision", "#ov-revision .modal"],
+  ["uml-secuencia.html", "nodes", "ov-revision", "#ov-revision .modal"],
 ];
 
 for (const [archivo, clave, ventana, contenido] of CASOS) {
@@ -17,6 +20,7 @@ for (const [archivo, clave, ventana, contenido] of CASOS) {
         if (typeof cargarEjemplo === "function" && k === "nodes") cargarEjemplo("half");
         if (v === "ov-truth") mostrarTabla();
         else if (v === "ov-mason") mostrarMason();
+        else if (v === "ov-revision") mostrarRevision();
         else document.getElementById(v).classList.add("show");
       }, [clave, ventana]);
       await expect(page.locator("#" + ventana)).toHaveClass(/show/);

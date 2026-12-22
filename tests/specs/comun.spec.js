@@ -8,6 +8,9 @@ const HERRAMIENTAS = [
   { archivo: "diagrama-bloque.html", lista: "nodes", uniones: "edges", preparar: "loadExample()" },
   { archivo: "simulador-logico.html", lista: "nodes", uniones: "wires", preparar: "cargarEjemplo('half')" },
   { archivo: "diagrama-señales.html", lista: "nodos", uniones: "ramas", preparar: "cargarEjemplo('dos')" },
+  { archivo: "uml-casos-de-uso.html", lista: "nodes", uniones: "edges", preparar: "cargarEjemplo()" },
+  { archivo: "uml-clases.html", lista: "nodes", uniones: "edges", preparar: "cargarEjemplo()" },
+  { archivo: "uml-secuencia.html", lista: "nodes", uniones: "edges", preparar: "cargarEjemplo()" },
 ];
 
 /* Un punto del fondo de la hoja, lejos de todo lo dibujado */
@@ -105,13 +108,16 @@ for (const h of HERRAMIENTAS) {
       expect(nombres[3]).toBe(60);
     });
 
-    test("al encuadrar, la paleta flotante no tapa nada de lo dibujado", async ({ page }) => {
+    for (const ancho of [1400, 420]) test(`al encuadrar, la paleta flotante no tapa nada de lo dibujado (${ancho} px)`, async ({ page }) => {
+      await page.setViewportSize({ width: ancho, height: 850 });
+      // si la paleta ocupa buena parte de una pantalla angosta, se usa la hoja entera a propósito
+      test.skip(ancho < 500 && await page.evaluate(() => document.getElementById("palette").offsetWidth > 90), "paleta ancha");
       const tapados = await page.evaluate((h) => {
         const ejemplos = h.archivo.startsWith("simulador") ? ["half", "full", "latch", "mux", "cont", "regd"]
-          : h.archivo.startsWith("diagrama-se") ? ["simple", "dos", "disjuntos", "dostray"] : [null];
+          : h.archivo.startsWith("uml") ? [""] : h.archivo.startsWith("diagrama-se") ? ["simple", "dos", "disjuntos", "dostray"] : [null];
         const malos = [];
         for (const ej of ejemplos) {
-          if (ej) cargarEjemplo(ej); else loadExample();
+          if (ej !== null) cargarEjemplo(ej); else loadExample();
           fit();
           const p = document.getElementById("palette").getBoundingClientRect();
           document.querySelectorAll("#viewport [data-id]").forEach((g) => {

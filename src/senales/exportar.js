@@ -10,6 +10,7 @@ function buildExportSVG() {
     .n-name{font-family:Arial,Helvetica,sans-serif;fill:#101418;text-anchor:middle;dominant-baseline:central;font-size:13px}
     .n-rol{font-family:monospace;fill:#93a0ae;text-anchor:middle;dominant-baseline:central;font-size:8.5px}
     .r-linea{fill:none;stroke:#101418;stroke-width:1.6;stroke-linecap:round}
+    .r-punteada{stroke-dasharray:6 4}
     .r-punta{fill:#101418}.io-stub{stroke:#101418;stroke-width:1.6;fill:none}
     .r-lab{font-family:Arial,Helvetica,sans-serif;fill:#101418;text-anchor:middle;dominant-baseline:central;font-size:13px}
     .r-lab-bg{fill:#fff}`;

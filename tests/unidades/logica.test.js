@@ -175,3 +175,14 @@ test("truthTable: cada fila parte del estado original sin contaminar las filas s
   assert.deepEqual(tabla(clonar(s.truthTable())), ["00→1", "01→0", "10→0", "11→0"]);
   assert.equal(ff.q, 0);
 });
+
+test("simplify no depende del reloj: la misma tabla da la misma expresión en una computadora lenta", () => {
+  // antes cortaba la búsqueda a los 150 ms, y con la máquina ocupada salía una expresión más larga
+  const vm = require("node:vm");
+  let sem = 5; const azar = () => (sem = (sem * 16807) % 2147483647) / 2147483647;
+  const casos = [6, 7, 8].map(n => [[...Array(1 << n).keys()].filter(() => azar() < .7), n]);
+  const normal = casos.map(([mt, n]) => l.simplify(mt, n));
+  vm.runInContext("var _ahora = Date.now, _t = 0; Date.now = () => (_t += 1e6);", l);
+  try { assert.deepEqual(casos.map(([mt, n]) => l.simplify(mt, n)), normal); }
+  finally { vm.runInContext("Date.now = _ahora;", l); }
+});

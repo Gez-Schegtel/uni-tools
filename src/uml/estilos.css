@@ -1,0 +1,61 @@
+/* ======================= diagramas UML ======================= */
+button,select,input,textarea{font-family:var(--ui);font-size:12px;color:var(--ink)}
+#palette{gap:1px;max-height:calc(100% - 24px);overflow:auto;scrollbar-width:thin}
+#palette .ptitle{padding:6px 6px 3px}
+.ptool{width:192px;gap:10px;padding:4px 7px}
+.ptool span{white-space:nowrap}
+.ptool svg{width:34px;height:22px;flex:none;overflow:visible;stroke:var(--ink);stroke-width:1.3;fill:none;stroke-linejoin:round;stroke-linecap:round}
+.ptool svg .h{fill:var(--paper)}
+.ptool svg .l{fill:var(--ink)}
+.ptool svg .d{stroke-dasharray:3.5 2.5}
+.ptool svg text{font:600 7.5px var(--draw);fill:var(--ink);stroke:none;text-anchor:middle}
+@media (max-width:720px){.ptool{width:auto}.ptool span,.ptool kbd{display:none}#palette .ptitle{font-size:0;padding:3px}}
+#inspector{width:286px}
+.row label{width:84px}
+.grid4{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.grid4 .row{margin:0}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent-soft);border-color:var(--accent)}
+.casilla{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--ink-2);margin-bottom:8px;cursor:pointer}
+.casilla input{margin:0}
+.arriba{display:block;font-size:11.5px;color:var(--ink-2);margin:2px 0 4px}
+#insp textarea{height:auto;margin-bottom:8px;padding:6px 7px;font-size:11.5px;line-height:1.45;border-radius:6px;background:var(--paper)}
+#insp .sec > .btn{margin:0 4px 6px 0}
+.avisos{background:var(--warn-soft)}
+.avisos p{margin:0 0 6px;font-size:12px;line-height:1.45;color:var(--ink)}
+.avisos p:last-child{margin:0}
+.avisos span{color:var(--ink-2)}
+:root,svg#canvas{--warn-soft:#fff4ec;--ok:#166534}
+/* la revisión: en la barra de estado y en su ventana */
+#b-rev{font:inherit;color:var(--ink-2);background:none;border:0;border-radius:5px;padding:1px 6px;cursor:pointer;white-space:nowrap}
+#b-rev:hover{background:var(--line-2)}
+#b-rev.mal{color:var(--warn);font-weight:600}
+#b-rev.bien{color:var(--ok)}
+.obs{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line-2);padding:10px 6px;cursor:pointer;font-size:13px;line-height:1.45}
+.obs:hover{background:var(--line-2)}
+.obs .cl{display:block;font-family:var(--mono);font-size:10.5px;color:var(--ink-2);margin-bottom:2px}
+.obs.mal .cl{color:var(--warn)}
+.modal{max-width:620px;max-height:82vh}
+#ov-io .modal{max-width:560px}
+.modal table{width:100%;border-collapse:collapse;font-size:12.5px}
+.modal td{padding:6px 0;border-bottom:1px solid var(--line-2);vertical-align:top}
+.modal td:first-child{width:200px;padding-right:12px}
+/* ---------- el dibujo: colores en uml/estilo.js; acá, lo que es sólo de la pantalla ---------- */
+.uml text{user-select:none;pointer-events:none}
+.u-hit{fill:none;stroke:transparent;stroke-width:14;cursor:pointer}
+.u-hit.lleno{fill:transparent;stroke:none}
+.uml{cursor:pointer}
+.sin-agarre{pointer-events:none}                    /* adentro de un sistema o un paquete se puede elegir y dibujar */
+.uml.sel{cursor:move}
+.sel .u-caja,.sel .u-raya,.sel .u-grueso,.sel .u-rel,.sel .u-abierta,.sel .u-hueca,.sel .u-llena,.sel .u-vida,.sel .u-corte,.sel .u-marco,.sel .u-ceja{stroke:var(--accent)}
+.sel .u-llena{fill:var(--accent)}
+.destino{fill:rgba(13,91,214,.07);stroke:var(--accent);stroke-width:1.6;pointer-events:none}
+.tira-rel{cursor:crosshair}
+.tira-punto{fill:var(--paper);stroke:var(--accent);stroke-width:1.5}
+.tira-mas{stroke:var(--accent);stroke-width:1.4;fill:none;stroke-linecap:round;pointer-events:none}
+.tira-rel:hover .tira-punto{fill:var(--accent)}
+.tira-rel:hover .tira-mas{stroke:var(--paper)}
+svg#canvas.poniendo,svg#canvas.poniendo .uml{cursor:crosshair}
+/* @incluir comun/recuadros.css */
+/* @incluir comun/tramos.css */
+/* @incluir comun/hoja.css */
+/* @incluir comun/colores.css */

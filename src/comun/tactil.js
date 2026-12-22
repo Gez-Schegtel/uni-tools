@@ -14,6 +14,7 @@ function centroDedos() {
 function cancelarDrag() {
   if (drag && drag.kind === "move" && drag.orig)
     drag.orig.forEach(o => { const n = buscarNodo(o.id); if (n) { n.x = o.x; n.y = o.y; } });
+  if (drag && drag.manuales) correrManuales(drag.manuales, 0, 0);
   if (HERRAMIENTA.cancelarArrastre) HERRAMIENTA.cancelarArrastre(drag);
   drag = null;
   svg.classList.remove("panning");

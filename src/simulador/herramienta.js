@@ -7,7 +7,11 @@ const HERRAMIENTA = {
   // cómo se llaman las colecciones en S (y en el JSON)
   nodos: "nodes", conexiones: "wires", selConexiones: "selW", etiqueta: "label", tipo: "type",
   extremos: (w) => [w.from.id, w.to.id],           // las dos compuertas que une un cable
+  // hacia dónde salen las dos patas (comun/tramos.js); null si falta alguna compuerta
+  direcciones: (w) => { const a = getNode(w.from.id), b = getNode(w.to.id);
+    return a && b ? { dA: pinDir(a, w.from.pin || "o0"), dB: pinDir(b, w.to.pin) } : null; },
   fondoPNG: () => temaDe("fondo"),
+  cancelarArrastre: (d) => cancelarArrastrePropio(d),
   textos: {
     elementos: "elementos",                        // "Copiados 3 elementos"
     vacio: "El circuito está vacío",

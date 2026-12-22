@@ -122,6 +122,15 @@ input[type=text],input[type=number],select{width:100%;border:1px solid var(--lin
 #status{display:flex;align-items:center;gap:16px;padding:5px 14px;background:var(--paper);
   border-top:1px solid var(--line);font-family:var(--mono);font-size:10.5px;color:var(--muted)}
 #status .k{color:var(--ink-2)}
+/* la franja de atajos: lo que se puede clicar hace lo mismo que la tecla, y lo activo queda marcado */
+#status .atajos{display:flex;gap:6px;align-items:center;white-space:nowrap;color:var(--ink-2)}
+#status .atajos button{font:inherit;color:inherit;background:none;border:0;margin:0}
+#status .atajos button,#status .atajos [data-modo],#status .atajos [data-add]{cursor:pointer;padding:1px 5px;border-radius:5px}
+#status .atajos button:hover{background:var(--line-2)}
+#status .atajos .act,#status .atajos button.act:hover{background:var(--accent);color:var(--on-accent)}
+#status .atajos .act kbd{color:var(--ink)}
+@media (max-width:1280px){#status .atajos{display:none}}
+#st-hint{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 /* Avisos (toast), ventanas y teclas: lo usan las cuatro herramientas (el LGR sin base.css) */
 kbd{font-family:var(--mono);background:var(--line-2);border:1px solid var(--line);
   border-bottom-width:2px;border-radius:4px;padding:1px 4px;font-size:10px}
@@ -204,6 +213,7 @@ svg#canvas{--c-nodo:#101418;--c-rama:#101418;--c-texto:#101418;--c-fondo:#ffffff
 .n-rol{font-family:var(--mono);fill:#93a0ae;text-anchor:middle;dominant-baseline:central;
   pointer-events:none;user-select:none;font-size:8.5px;letter-spacing:.1em}
 .r-linea{fill:none;stroke:var(--c-rama);stroke-width:1.6;stroke-linecap:round}
+.r-punteada{stroke-dasharray:6 4}
 .r-hit{fill:none;stroke:transparent;stroke-width:16;cursor:pointer}
 .r-punta{fill:var(--c-rama);stroke:none}
 .r-lab{font-family:var(--draw);fill:var(--c-texto);text-anchor:middle;dominant-baseline:central;
@@ -213,7 +223,7 @@ svg#canvas{--c-nodo:#101418;--c-rama:#101418;--c-texto:#101418;--c-fondo:#ffffff
 .sel .n-dot,.sel .n-io{fill:var(--accent);stroke:var(--accent)}
 .sel .r-linea{stroke:var(--accent)}
 .sel .r-punta{fill:var(--accent)}
-.resalte .r-linea{stroke:var(--accent);stroke-width:3}
+.resalte .r-linea{stroke:var(--accent);stroke-width:3!important}
 .resalte .r-punta{fill:var(--accent)}
 /* ======================= modo oscuro =======================
    comun/tema.js pone data-tema="oscuro" o "claro" en <html> (botón de la luna y el sol).
@@ -393,12 +403,12 @@ svg#canvas{--c-nodo:#101418;--c-rama:#101418;--c-texto:#101418;--c-fondo:#ffffff
   <span><span class="k">Ramas</span> <span id="st-r">0</span></span>
   <span><span class="k">Selección</span> <span id="st-s">—</span></span>
   <span id="st-warn"></span>
-  <span style="display:flex; gap:8px; align-items:center; margin-left:8px; color:var(--ink-2);">
+  <span class="atajos" id="atajos">
     <span class="k">Atajos:</span>
-    <span><kbd>N</kbd> Nodo</span>
-    <span><kbd>C</kbd> Conectar</span>
-    <span><kbd>V</kbd> Selección</span>
-    <span><kbd>X</kbd> Múltiple</span>
+    <button type="button" data-add="nodo" title="Poner un nodo (tecla N)"><kbd>N</kbd> Nodo</button>
+    <button type="button" data-modo="connect" title="Conectar nodos (tecla C)"><kbd>C</kbd> Conectar</button>
+    <button type="button" data-modo="select" title="Seleccionar y mover (tecla V)"><kbd>V</kbd> Selección</button>
+    <button type="button" data-modo="multi" title="Selección múltiple (tecla X)"><kbd>X</kbd> Múltiple</button>
     <span><kbd>Ctrl+D</kbd> Duplicar</span>
     <span><kbd>A</kbd> Análisis</span>
     <span><kbd>Supr</kbd> Borrar</span>
@@ -486,12 +496,42 @@ document.getElementById("b-tema").addEventListener("click", () => {
   ponerTema(t);
 });
 window.addEventListener("storage", ev => { if (ev.key === CLAVE_TEMA) ponerTema(temaGuardado()); });
+/* ======================= utilidades sin lienzo =======================
+   Lo mínimo que usan todas las páginas, también las que no tienen un <svg> donde dibujar. */
+const $ = (s) => document.querySelector(s);
+/* Texto para meter adentro de HTML (también en atributos entre comillas dobles) */
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"]/g,
+    c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+}
+/* El aviso se puede cerrar con su cruz y se va solo pasado un rato: más tiempo
+   cuanto más haya que leer (y un tope), que un mensaje largo no da para dos segundos */
+function ocultarToast() {
+  clearTimeout(toast._t);
+  const t = $("#toast");
+  if (t) t.classList.remove("show");
+}
+function toast(m, ms) {
+  const t = $("#toast");
+  if (!t.firstChild) {                             // el texto y la cruz se arman una sola vez
+    const s = document.createElement("span"); s.className = "txt"; t.appendChild(s);
+    const x = document.createElement("button");
+    x.type = "button"; x.className = "x"; x.title = "Cerrar";
+    x.setAttribute("aria-label", "Cerrar aviso");
+    x.onclick = ocultarToast;
+    t.appendChild(x);
+  }
+  t.firstChild.textContent = m;
+  t.classList.add("show");
+  clearTimeout(toast._t);
+  toast._t = setTimeout(ocultarToast, ms || Math.min(7000, 1700 + 55 * String(m).length));
+}
 "use strict";
 /* ======================= lienzo =======================
    Lo primero de las tres herramientas: el <svg> de la hoja, la vista que se mueve
-   y se agranda adentro, y las utilidades de dibujo que usa todo lo demás. */
+   y se agranda adentro, y las utilidades de dibujo que usa todo lo demás.
+   Antes va comun/utiles.js ($, esc y toast). */
 const NS = "http://www.w3.org/2000/svg";
-const $ = (s) => document.querySelector(s);
 const svg = $("#canvas"), viewport = $("#viewport");
 
 /* Firefox: arrastrar sobre el SVG le arma al navegador una selección de texto y, al volver
@@ -541,33 +581,6 @@ function cerrarReusando(capa) {
   if (!c) return;
   for (const [id, v] of c) { if (v.vivo) v.vivo = false; else c.delete(id); }
 }
-/* Texto para meter adentro de HTML (también en atributos entre comillas dobles) */
-function esc(s) {
-  return String(s == null ? "" : s).replace(/[&<>"]/g,
-    c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-}
-/* El aviso se puede cerrar con su cruz y se va solo pasado un rato: más tiempo
-   cuanto más haya que leer (y un tope), que un mensaje largo no da para dos segundos */
-function ocultarToast() {
-  clearTimeout(toast._t);
-  const t = $("#toast");
-  if (t) t.classList.remove("show");
-}
-function toast(m, ms) {
-  const t = $("#toast");
-  if (!t.firstChild) {                             // el texto y la cruz se arman una sola vez
-    const s = document.createElement("span"); s.className = "txt"; t.appendChild(s);
-    const x = document.createElement("button");
-    x.type = "button"; x.className = "x"; x.title = "Cerrar";
-    x.setAttribute("aria-label", "Cerrar aviso");
-    x.onclick = ocultarToast;
-    t.appendChild(x);
-  }
-  t.firstChild.textContent = m;
-  t.classList.add("show");
-  clearTimeout(toast._t);
-  toast._t = setTimeout(ocultarToast, ms || Math.min(7000, 1700 + 55 * String(m).length));
-}
 /* ======================= diagrama de flujo de señales =======================
    Lo que el código común (src/comun) necesita saber de esta herramienta. */
 const HERRAMIENTA = {
@@ -578,6 +591,7 @@ const HERRAMIENTA = {
   nodos: "nodos", conexiones: "ramas", selConexiones: "selR", etiqueta: "nombre", tipo: "tipo",
   extremos: (r) => [r.de, r.a],                    // los dos nodos que une una rama
   fondoPNG: () => "#fff",
+  cancelarArrastre: (d) => cancelarArrastrePropio(d),
   textos: {
     elementos: "nodos",                            // "Copiados 3 nodos"
     vacio: "El diagrama está vacío",
@@ -903,10 +917,12 @@ function moverVista() {
 }
 /* Encuadra la caja b (l, t, r, b en coordenadas de la hoja) dejando un margen en pantalla.
    La paleta flota arriba a la izquierda: si queda lugar, lo dibujado se acomoda a su derecha
-   para que no tape nada (en una pantalla angosta no alcanza y se usa la hoja entera). */
+   para que no tape nada. Si no queda, se usa la hoja entera; en el celular la paleta es una tira
+   angosta y siempre queda. */
 function encuadrar(b, margen, zoomMax) {
   const r = svg.getBoundingClientRect(), p = $("#palette").getBoundingClientRect();
-  const izq = p.width && r.width - (p.right - r.left) > 500 ? p.right - r.left : 0;
+  const ocupa = p.right - r.left;
+  const izq = p.width && (r.width - ocupa > 500 || ocupa < r.width * .25) ? ocupa : 0;
   const ancho = r.width - izq;
   S.zoom = Math.max(.2, Math.min((ancho - margen * 2) / Math.max(1, b.r - b.l),
                                  (r.height - margen * 2) / Math.max(1, b.b - b.t), zoomMax));
@@ -962,6 +978,8 @@ const opciones = (tabla, val) => Object.keys(tabla).map(k =>
   `<option value="${k}"${k === val ? " selected" : ""}>${tabla[k]}</option>`).join("");
 const getNodo = (id) => S.nodos.find(n => n.id === id);
 const getRama = (id) => S.ramas.find(r => r.id === id);
+const GROSOR_RAMA = 1.6;                // el de siempre; a mano, entre 0.6 y 6
+const grosorDeRama = (v) => Math.min(6, Math.max(0.6, +v || GROSOR_RAMA));
 const R_NODO = 6;                       // radio del puntito del nodo
 
 /* Los nodos se llaman a, b, d… en minúscula, porque las mayúsculas son las
@@ -1008,6 +1026,24 @@ function nuevaRama(de, a, extra) {
   return Object.assign({ id: uid("r"), de, a, g: proximaGanancia(de, a),
                          curva: de === a ? 46 : 0 }, extra || {});
 }
+/* Insertar bifurcación: parte cada rama por su punto medio, con un nodo nuevo ahí. La primera
+   mitad conserva la transmitancia y la segunda queda en 1, para que la ganancia no se cuente
+   dos veces; trazo, grosor y punta pasan a las dos. Un autolazo no tiene dónde partirse. */
+function dividirRamas(ramas) {
+  const nuevos = [];
+  for (const r of ramas) {
+    const c = r.de === r.a ? null : curvaDe(r);
+    if (!c) continue;
+    const n = nuevoNodo(snapV(c.px), snapV(c.py)), destino = r.a, estilo = {};
+    for (const k of ["dashed", "width", "arrow"]) if (r[k] !== undefined) estilo[k] = r[k];
+    S.nodos.push(n);
+    r.a = n.id; r.curva = 0; delete r.curvaFija;
+    S.ramas.push(nuevaRama(n.id, destino, Object.assign(estilo, { g: "1" })));
+    nuevos.push(n.id);
+  }
+  if (!nuevos.length) return toast("Un autolazo no se puede dividir");
+  S.sel = nuevos; S.selR = [];
+}
 /* El nodo del que sale la rama nueva: el que tengas elegido, o el último puesto */
 function nodoDeSalida() {
   if (S.sel.length === 1) return getNodo(S.sel[0]);
@@ -1042,7 +1078,14 @@ function depurarNodos(lista) {
 function depurarRamas(lista, nodos) {
   const ids = new Set(nodos.map(n => n.id));
   return (Array.isArray(lista) ? lista : []).filter(r => esObj(r) && ids.has(r.de) && ids.has(r.a))
-    .map(r => { r.curva = num(r.curva, 0); return r; });
+    .map(r => {
+      r.curva = num(r.curva, 0);
+      // cómo se ve la línea: sólo se guarda lo que se aparta de lo común (continua, 1.6 y con punta)
+      if (r.dashed !== true) delete r.dashed;
+      if (r.arrow !== false) delete r.arrow;
+      if (num(r.width, null) === null) delete r.width; else r.width = grosorDeRama(r.width);
+      return r;
+    });
 }
 function cargarDoc(d, desdeArchivo) {
   S.nodos = depurarNodos(d.nodos); S.ramas = Array.isArray(d.ramas) ? d.ramas.filter(esObj) : [];
@@ -1287,9 +1330,13 @@ function renderRama(r) {
   const c = curvaDe(r); if (!c) return;
   const g = el("g", { class: "rama" + (S.selR.includes(r.id) ? " sel" : ""), "data-rid": r.id }, gRamas);
   el("path", { class: "r-hit", d: c.d }, g);
-  el("path", { class: "r-linea", d: c.d }, g);
-  el("path", { class: "r-punta", transform: `translate(${c.px},${c.py}) rotate(${c.ang})`,
-    d: "M -5.5 -4 L 5 0 L -5.5 4 Z" }, g);
+  const linea = el("path", { class: "r-linea" + (r.dashed ? " r-punteada" : ""), d: c.d }, g);
+  if (r.width) linea.style.strokeWidth = r.width;     // en línea: le gana a la clase, también al exportar
+  if (r.arrow !== false) {                            // la punta crece con el grosor, para que no la tape la línea
+    const k = Math.max(1, (r.width || GROSOR_RAMA) / 2.4);
+    el("path", { class: "r-punta", transform: `translate(${c.px},${c.py}) rotate(${c.ang})` + (k > 1 ? ` scale(${k})` : ""),
+      d: "M -5.5 -4 L 5 0 L -5.5 4 Z" }, g);
+  }
   if (r.g !== "" && r.g != null) {
     const an = anchoTexto(r.g);
     el("rect", { class: "r-lab-bg", x: c.lx - an / 2, y: c.ly - 9, width: an, height: 18, rx: 3 }, g);
@@ -1310,7 +1357,8 @@ function renderNodo(n) {
   }
   if (S.sel.includes(n.id)) el("rect", { class: "sel-box", x: -18, y: -30, width: 36, height: 48 }, g);
 }
-function render() {
+/* render() redibuja todo; render("lienzo"), todo menos el panel: es lo que se usa al arrastrar */
+function render(que) {
   acomodarRamas();
   gRamas.textContent = ""; gNodos.textContent = ""; gOv.textContent = "";
   moverVista();
@@ -1344,7 +1392,7 @@ function render() {
   if (!S.nodos.some(n => n.tipo === "salida")) falta.push("salida");
   $("#st-warn").innerHTML = S.nodos.length && falta.length
     ? `<span class="warn">falta marcar ${falta.join(" y ")}</span>` : "";
-  renderInspector();
+  if (que !== "lienzo") renderInspector();
 }
 /* ======================= Mason =======================
    Todo el análisis sale de recorrer el grafo: caminos simples de la entrada a la
@@ -1360,9 +1408,10 @@ const salientesDe = (id) => S.ramas.filter(r => r.de === id);
    exacto y uno de 9 se corta en menos de un segundo, una sola vez (después queda en la caché).
    Las combinaciones disjuntas se calculan rápido (17 autolazos, 131 071 combinaciones, en
    unos 70 ms); la ventana de análisis las muestra resumidas (deltaParaMostrar en analisis.js).
-   Si se corta, no se da la función de transferencia. */
-const MAX_CAMINOS = 5000, MAX_LAZOS = 5000, MAX_COMB = 200000;
-let _truncadoMason = false;
+   MAX_COMB vale para Δ y para cada cofactor; MAX_COMB_TOTAL, para todos juntos.
+   Si se corta, no se da la función de transferencia ni se calculan los cofactores. */
+const MAX_CAMINOS = 5000, MAX_LAZOS = 5000, MAX_COMB = 200000, MAX_COMB_TOTAL = 1000000;
+let _truncadoMason = false, _combMason = 0;
 let _cacheMason = { clave: "", valor: null };
 
 function firmaMason() {
@@ -1412,21 +1461,35 @@ function lazos() {
   }
   return res;
 }
-const seTocan = (a, b) => { for (const n of a) if (b.has(n)) return true; return false; };
+/* Si dos lazos se tocan se pregunta millones de veces, así que cada uno lleva sus nodos como
+   máscara de bits (un entero de 32 cada 32 nodos): alcanza con un «y» en vez de recorrer conjuntos. */
+function mascaraDe(nodos, idx) {
+  const m = new Int32Array(Math.max(1, Math.ceil(idx.size / 32)));
+  for (const id of nodos) { const i = idx.get(id); m[i >> 5] |= 1 << (i & 31); }
+  return m;
+}
+const seTocan = (a, b) => { for (let i = 0; i < a.length; i++) if (a[i] & b[i]) return true; return false; };
 
 /* Todas las combinaciones de lazos que no se tocan, agrupadas por cuántos son */
 function combinacionesDisjuntas(ls) {
   const porTamano = {};
   let total = 0;
+  const lleno = () => total >= MAX_COMB || _combMason >= MAX_COMB_TOTAL;
+  // ocupados[k]: los nodos que tocan los k primeros lazos elegidos (un renglón por profundidad)
+  const W = ls.length ? ls[0].mascara.length : 1, ocupados = [new Int32Array(W)];
   const paso = (desde, actual) => {
-    if (total >= MAX_COMB) { _truncadoMason = true; return; }
-    if (actual.length >= 2) {
-      (porTamano[actual.length] = porTamano[actual.length] || []).push(actual.slice());
-      total++;
+    const k = actual.length, mios = ocupados[k];
+    if (k >= 2) {
+      (porTamano[k] = porTamano[k] || []).push(actual.slice());
+      total++; _combMason++;
     }
+    const abajo = ocupados[k + 1] || (ocupados[k + 1] = new Int32Array(W));
     for (let i = desde; i < ls.length; i++) {
-      if (total >= MAX_COMB) { _truncadoMason = true; return; }
-      if (actual.every(j => !seTocan(ls[j].nodos, ls[i].nodos))) { actual.push(i); paso(i + 1, actual); actual.pop(); }
+      const m = ls[i].mascara;
+      if (seTocan(mios, m)) continue;
+      if (lleno()) { _truncadoMason = true; return; }
+      for (let w = 0; w < W; w++) abajo[w] = mios[w] | m[w];
+      actual.push(i); paso(i + 1, actual); actual.pop();
     }
   };
   paso(0, []);
@@ -1468,25 +1531,34 @@ function analizar() {
       salida: S.nodos.find(n => n.tipo === "salida"),
     });
   }
-  _truncadoMason = false;
+  _truncadoMason = false; _combMason = 0;
+  const idx = new Map(S.nodos.map((n, i) => [n.id, i]));
   const entrada = S.nodos.find(n => n.tipo === "entrada");
   const salida = S.nodos.find(n => n.tipo === "salida");
   const P = trayectorias(entrada && entrada.id, salida && salida.id).map((ramas, i) => ({
-    simbolo: "P" + (i + 1), ramas, nodos: nodosDeRamas(ramas),
+    simbolo: "P" + (i + 1), ramas, mascara: mascaraDe(nodosDeRamas(ramas), idx),
     gan: producto(gananciaDe(ramas)), ruta: rutaDe(ramas)
   }));
   const L = lazos().map((ramas, i) => ({
-    simbolo: "L" + (i + 1), ramas, nodos: nodosDeRamas(ramas),
+    simbolo: "L" + (i + 1), ramas, mascara: mascaraDe(nodosDeRamas(ramas), idx),
     gan: producto(gananciaDe(ramas)), ruta: rutaDe(ramas)
   }));
   const det = determinante(L);
-  // cofactores: el mismo Δ pero sólo con los lazos que no tocan esa trayectoria
-  const cof = P.map(p => {
-    const libres = L.filter(l => !seTocan(l.nodos, p.nodos));
-    const d = determinante(libres);
-    return { p, libres, det: d };
-  });
+  // cofactores: el mismo Δ pero sólo con los lazos que no tocan esa trayectoria. Dependen sólo de
+  // por qué nodos pasa, así que las trayectorias que pasan por los mismos comparten el cálculo.
+  const cof = [], porNodos = new Map();
+  for (const p of P) {
+    if (_truncadoMason) break;                       // con una parte de los lazos saldrían mal
+    const k = p.mascara.join();
+    let c = porNodos.get(k);
+    if (!c) {
+      const libres = L.filter(l => !seTocan(l.mascara, p.mascara));
+      porNodos.set(k, c = { libres, det: determinante(libres) });
+    }
+    cof.push({ p, libres: c.libres, det: c.det });
+  }
   const res = { entrada, salida, P, L, det, cof, truncado: _truncadoMason };
+  if (_truncadoMason) res.cof = [];
   _cacheMason = { clave, valor: res };
   return res;
 }
@@ -1609,27 +1681,52 @@ function entraEn(seg, R) {
   const y1 = Math.min(seg[0].y, seg[1].y), y2 = Math.max(seg[0].y, seg[1].y);
   return x2 > R.l + 1 && x1 < R.r - 1 && y2 > R.t + 1 && y1 < R.b - 1;
 }
+/* Lo ya ruteado (placed, que sólo crece), agrupado para no comparar cada tramo con todos los demás:
+   los horizontales por franja de altura, los verticales por franja de ancho, y cuántos hay de cada
+   uno. Dos paralelos sólo se estorban si están a menos de 7 (overlapInfo), así que alcanza con mirar
+   la franja propia y las dos vecinas. */
+const FRANJA = 7, _indices = new WeakMap();
+function indiceDe(placed) {
+  let x = _indices.get(placed);
+  if (!x || x.n > placed.length) _indices.set(placed, x = { n: 0, h: new Map(), v: new Map(), cuantosH: 0, cuantosV: 0, puntos: 0 });
+  for (; x.n < placed.length; x.n++) {
+    const o = placed[x.n], [a, b] = o.seg, pon = (m, c) => { const k = Math.floor(c / FRANJA), l = m.get(k); if (l) l.push(o); else m.set(k, [o]); };
+    const h = Math.abs(a.y - b.y) < .5, v = Math.abs(a.x - b.x) < .5;
+    if (h) { x.cuantosH++; pon(x.h, a.y); }
+    if (v) { x.cuantosV++; pon(x.v, a.x); }
+    if (h && v) x.puntos++;                         // un tramo de largo cero está en los dos
+  }
+  return x;
+}
+/* Llama a ver(o, r) con cada tramo ya puesto que corre pegado a seg (r es lo que dice overlapInfo) */
+function paralelosCerca(seg, x, ver) {
+  const h = Math.abs(seg[0].y - seg[1].y) < .5, m = h ? x.h : x.v, k = Math.floor((h ? seg[0].y : seg[0].x) / FRANJA);
+  for (let i = k - 1; i <= k + 1; i++) for (const o of m.get(i) || []) {
+    const r = overlapInfo(seg, o.seg);
+    if (r && r.kind === "col") ver(o, r);
+  }
+}
 /* Dos conexiones hermanas (sonHermanas() de la herramienta: las que comparten tronco)
    se premian por viajar juntas en vez de abrirse en canales paralelos. Los propios son
    el origen y el destino de la conexión: puede salir de su borde, pero no pasarles por
    encima (un cable que sale de una compuerta y vuelve cruzándola se lee mal). */
 function scorePath(pts, obstacles, placed, keys, propios) {
   let s = 0;
-  const segs = segsOf(pts);
+  const segs = segsOf(pts), x = indiceDe(placed);
   s += (segs.length - 1) * 16;
   for (const seg of segs) {
     s += (Math.abs(seg[0].x - seg[1].x) + Math.abs(seg[0].y - seg[1].y)) * 0.012;
     for (const R of obstacles) if (segRect(seg, R)) s += 500;
     for (const R of propios) if (entraEn(seg, R)) s += 500;
-    for (const o of placed) {
-      const r = overlapInfo(seg, o.seg);
-      if (!r) continue;
-      if (r.kind === "cross") { s += 3; continue; }
+    // cruzar otra cuesta poco (se cuentan las perpendiculares); correr pegado a ella, mucho
+    const h = Math.abs(seg[0].y - seg[1].y) < .5, v = Math.abs(seg[0].x - seg[1].x) < .5;
+    s += 3 * (h && v ? x.cuantosH + x.cuantosV - x.puntos : h ? x.cuantosV : x.cuantosH);
+    paralelosCerca(seg, x, (o, r) => {
       if (sonHermanas(keys, o.keys)) s -= r.exact ? Math.min(r.ov, 260) * 0.7 : 0;
       else s += 140 + r.ov * 0.6;
-    }
+    });
   }
-  return s;
+  return Math.round(s * 1e6) / 1e6;                 // sin el ruido de la coma flotante: dos iguales tienen que empatar
 }
 /* Los candidatos ordenados por puntaje, sin repetidos y a lo sumo cuantos+1. El orden es
    estable: ante igual puntaje gana el que vino primero. La variante elegida a mano
@@ -1692,6 +1789,51 @@ function ptsPrevia(A, dA, B, R) {
     ? cleanPts([A, a1, { x: a1.x, y: B.y }, B])
     : cleanPts([A, a1, { x: B.x, y: a1.y }, B]);
 }
+/* ---- ruta a mano ----
+   Una ruta ortogonal es una sucesión de tramos que alternan horizontal y vertical. Cada tramo
+   vive sobre una "línea": la y de uno horizontal, la x de uno vertical. La primera línea la fija
+   el puerto de salida, la última el de llegada, y las del medio se pueden elegir a mano.
+   Una conexión corrida a mano guarda sólo esas líneas del medio en manual.c (coordenadas
+   absolutas, de afuera hacia adentro); el resto sale de dónde estén los puertos. Así la ruta
+   sigue siendo válida aunque se muevan los elementos. dA y dB son hacia dónde salen los puertos. */
+const TRAMO_MIN = 12;                           // lo que tiene que sobresalir el tramo pegado a un puerto
+const TRAMO_PUNTA = 20;                         // lo que sale un tramo nuevo antes de doblar
+// ¿el tramo i de la ruta es horizontal? Se deduce por la paridad y no de los puntos, que pueden coincidir
+const tramoHoriz = (dA, i) => (dA.x !== 0) === (i % 2 === 0);
+const sonLineas = (c) => Array.isArray(c) && c.length > 0 && c.every(v => typeof v === "number" && isFinite(v));
+// las líneas del medio no pueden hacer que el tramo pegado a un puerto salga para atrás
+function acotarLinea(v, j, k, A, B, dA, dB) {
+  const eje = tramoHoriz(dA, j + 1) ? "y" : "x";  // la línea j+1 de la ruta (la 0 es la del puerto)
+  const lado = (P, d) => {
+    if (!d[eje]) return;
+    const min = P[eje] + d[eje] * TRAMO_MIN;
+    v = d[eje] > 0 ? Math.max(v, min) : Math.min(v, min);
+  };
+  if (j === 0) lado(A, dA);
+  if (j === k - 1) lado(B, dB);
+  return v;
+}
+function rutaPorLineas(c, A, B, dA, dB) {
+  // tiene que terminar con el tramo del puerto de llegada en la orientación que corresponde
+  if (!sonLineas(c) || tramoHoriz(dA, c.length + 1) !== (dB.x !== 0)) return null;
+  const k = c.length;
+  const lineas = c.map((v, j) => acotarLinea(v, j, k, A, B, dA, dB));
+  if (k === 1) {                                  // un solo tramo del medio: tiene que servir a los dos puertos
+    const eje = tramoHoriz(dA, 1) ? "y" : "x";
+    const ok = (P, d) => (lineas[0] - P[eje]) * d[eje] >= TRAMO_MIN - .01;
+    if (!ok(A, dA) || !ok(B, dB)) return null;
+  }
+  const todas = [dA.x !== 0 ? A.y : A.x].concat(lineas, [tramoHoriz(dA, k + 1) ? B.y : B.x]);
+  const pts = [{ x: A.x, y: A.y }];
+  for (let j = 1; j < todas.length; j++) {        // el punto j es donde se cruzan las líneas j-1 y j
+    pts.push(tramoHoriz(dA, j) ? { x: todas[j - 1], y: todas[j] }    // la j horizontal aporta la y
+                               : { x: todas[j], y: todas[j - 1] });
+  }
+  pts.push({ x: B.x, y: B.y });
+  return pts;                                     // sin cleanPts: la cuenta de tramos tiene que quedar fija
+}
+// las mismas líneas con todo corrido (dx, dy): las horizontales se corren en y, las verticales en x
+function correrLineas(c, dx, dy, dA) { return c.map((v, j) => v + (tramoHoriz(dA, j + 1) ? dy : dx)); }
 /* Donde una conexión se desprende del tronco que comparte con su hermana va un punto de
    unión. hermanas(a, b) dice qué pares cuentan; dato(a, p) es lo que se devuelve por punto. */
 function puntosDeUnion(conexiones, hermanas, dato) {
@@ -1736,7 +1878,7 @@ function puntoEnMarco(p, n) {
   const R = rectOf(n);
   return p.x >= R.l && p.x <= R.r && p.y >= R.t && p.y <= R.b;
 }
-const dirOf = (p) => DIRS[p];
+const dirOf = (p) => DIRS[p[0]];                     // en las clases el puerto dice además en qué parte del lado va: "r@12"
 
 /* ======================= flechas ======================= */
 // Dos flechas que salen del mismo punto (o entran al mismo) comparten tronco: se premia
@@ -1783,57 +1925,9 @@ function candidates(A, dA, B, dB, near, all) {
   }
   return out;
 }
-/* ---- ruta manual ----
-   Una ruta ortogonal es una sucesión de tramos que alternan horizontal y vertical. Cada tramo
-   vive sobre una "línea": la y de uno horizontal, la x de uno vertical. La primera línea la fija
-   el puerto de salida, la última el de llegada, y las del medio se pueden elegir a mano.
-   Una flecha corrida a mano guarda sólo esas líneas del medio en e.manual.c (coordenadas
-   absolutas, de afuera hacia adentro); el resto sale de dónde estén los puertos. Así la ruta
-   sigue siendo válida aunque se muevan los bloques. */
-const TRAMO_MIN = 12;                           // lo que tiene que sobresalir el tramo pegado a un puerto
-const TRAMO_PUNTA = 20;                         // lo que sale un tramo nuevo antes de doblar
-const puertoHoriz = (port) => dirOf(port).x !== 0;     // ¿el tramo pegado a este puerto es horizontal?
-// ¿el tramo i de la ruta es horizontal? Se deduce por la paridad y no de los puntos, que pueden coincidir
-const tramoHoriz = (e, i) => puertoHoriz(e.from.port) === (i % 2 === 0);
-// una flecha corrida a mano tiene que terminar con el tramo del puerto de llegada en la orientación que corresponde
-function manualValida(e) {
-  const c = e.manual && e.manual.c;
-  if (!Array.isArray(c) || !c.length || c.some(v => typeof v !== "number" || !isFinite(v))) return false;
-  return tramoHoriz(e, c.length + 1) === puertoHoriz(e.to.port);
-}
-// las líneas del medio no pueden hacer que el tramo pegado a un puerto salga para atrás
-function acotarLinea(e, c, j, k, A, B) {
-  const horiz = tramoHoriz(e, j + 1);             // la línea j+1 de la ruta (la 0 es la del puerto)
-  const eje = horiz ? "y" : "x";
-  const lado = (P, port) => {
-    const d = dirOf(port)[eje];
-    if (!d) return;
-    const min = P[eje] + d * TRAMO_MIN;
-    c = d > 0 ? Math.max(c, min) : Math.min(c, min);
-  };
-  if (j === 0) lado(A, e.from.port);
-  if (j === k - 1) lado(B, e.to.port);
-  return c;
-}
-function aplicarManual(e, A, B) {
-  if (!manualValida(e)) return null;
-  const k = e.manual.c.length;
-  const lineas = e.manual.c.map((v, j) => acotarLinea(e, v, j, k, A, B));
-  if (k === 1) {                                  // un solo tramo del medio: tiene que servir a los dos puertos
-    const eje = tramoHoriz(e, 1) ? "y" : "x";
-    const ok = (P, port) => (lineas[0] - P[eje]) * dirOf(port)[eje] >= TRAMO_MIN - .01;
-    if (!ok(A, e.from.port) || !ok(B, e.to.port)) return null;
-  }
-  const todas = [puertoHoriz(e.from.port) ? A.y : A.x].concat(lineas,
-    [tramoHoriz(e, k + 1) ? B.y : B.x]);
-  const pts = [{ x: A.x, y: A.y }];
-  for (let j = 1; j < todas.length; j++) {        // el punto j es donde se cruzan las líneas j-1 y j
-    pts.push(tramoHoriz(e, j) ? { x: todas[j - 1], y: todas[j] }    // la j horizontal aporta la y
-                              : { x: todas[j], y: todas[j - 1] });
-  }
-  pts.push({ x: B.x, y: B.y });
-  return pts;
-}
+/* La ruta de una flecha corrida a mano (e.manual.c, ver «ruta a mano» en comun/ortogonal.js),
+   o null si no tiene o ya no sirve para estos puertos */
+const aplicarManual = (e, A, B) => e.manual ? rutaPorLineas(e.manual.c, A, B, dirOf(e.from.port), dirOf(e.to.port)) : null;
 // vuelve a la ruta automática (también a la alternativa 0): lo que se hace cuando cambian los puertos o se reacomoda todo
 function rutaAuto(e) { e.variant = 0; delete e.manual; }
 /* ---- plan B: un rodeo cuando todos los candidatos chocan ----
@@ -1859,13 +1953,23 @@ function rodeo(a, dA, b, dB, cajasTodas, placed, keys) {
   // un punto está libre si no cae adentro de ningún obstáculo; como los bordes de los obstáculos
   // son líneas de la grilla, un tramo entre dos líneas vecinas está libre si lo está su punto medio
   const adentro = (x, y) => cajas.some(R => x > R.l && x < R.r && y > R.t && y < R.b);
-  const libreCache = new Map();
-  const libre = (x, y) => { const k = x + "," + y; let v = libreCache.get(k); if (v === undefined) libreCache.set(k, v = !adentro(x, y)); return v; };
+  // lo ya averiguado: 0 no se sabe, 1 libre, 2 ocupado. En medio, los puntos medios (0 a lo ancho, 1 a lo alto)
+  const NX = X.length, celdas = new Uint8Array(NX * NY), medios = [new Uint8Array(NX * NY), new Uint8Array(NX * NY)];
+  const libre = (i, j) => (celdas[i * NY + j] || (celdas[i * NY + j] = adentro(X[i], Y[j]) ? 2 : 1)) === 1;
+  const libreMedio = (i, j, alto) => {
+    const m = medios[alto], k = i * NY + j;
+    return (m[k] || (m[k] = adentro(alto ? X[i] : (X[i] + X[i + 1]) / 2, alto ? (Y[j] + Y[j + 1]) / 2 : Y[j]) ? 2 : 1)) === 1;
+  };
   /* estado: celda + dirección de llegada (0 der, 1 izq, 2 abajo, 3 arriba). El costo está en las
      mismas unidades que scorePath: largo, quiebres y correr pegado a otra flecha (no hermana) */
   const D = [[1, 0], [-1, 0], [0, 1], [0, -1]], DOBLAR = 16;
   const ajenas = (placed || []).filter(o => !sonHermanas(keys, o.keys) && segRect(o.seg, zona));
-  const pegado = (seg) => { let c = 0; for (const o of ajenas) { const q = overlapInfo(seg, o.seg); if (q && q.kind === "col") c += 140 + q.ov * 0.6; } return c; };
+  const indice = indiceDe(ajenas), costos = [new Float64Array(NX * NY).fill(-1), new Float64Array(NX * NY).fill(-1)];
+  const pegado = (i, j, alto) => {                    // de esa celda a la siguiente (a la derecha o abajo)
+    const m = costos[alto], k = i * NY + j;
+    if (m[k] < 0) { let c = 0; paralelosCerca([{ x: X[i], y: Y[j] }, alto ? { x: X[i], y: Y[j + 1] } : { x: X[i + 1], y: Y[j] }], indice, (o, q) => { c += 140 + q.ov * 0.6; }); m[k] = c; }
+    return m[k];
+  };
   const ix = new Map(X.map((v, i) => [v, i])), iy = new Map(Y.map((v, i) => [v, i]));
   const ini = [ix.get(a.x), iy.get(a.y)], fin = [ix.get(b.x), iy.get(b.y)];
   const dirIni = D.findIndex(d => d[0] === Math.sign(dA.x) && d[1] === Math.sign(dA.y));
@@ -1877,28 +1981,28 @@ function rodeo(a, dA, b, dB, cajasTodas, placed, keys) {
   const subir = (n) => { monton.push(n); let i = monton.length - 1; while (i > 0) { const p = (i - 1) >> 1; if (monton[p].f <= monton[i].f) break; [monton[p], monton[i]] = [monton[i], monton[p]]; i = p; } };
   const sacar = () => { const top = monton[0], ult = monton.pop(); if (monton.length) { monton[0] = ult; let i = 0; for (;;) { const a1 = 2 * i + 1, a2 = a1 + 1; let m = i;
     if (a1 < monton.length && monton[a1].f < monton[m].f) m = a1; if (a2 < monton.length && monton[a2].f < monton[m].f) m = a2; if (m === i) break; [monton[m], monton[i]] = [monton[i], monton[m]]; i = m; } } return top; };
-  const dist = new Map(), previo = new Map();
-  const k0 = clave(ini[0], ini[1], dirIni); dist.set(k0, 0); subir({ k: k0, g: 0, f: h(ini[0], ini[1]), i: ini[0], j: ini[1], d: dirIni });
+  const dist = new Float64Array(NX * NY * 4).fill(Infinity), previo = new Int32Array(NX * NY * 4).fill(-1);
+  const k0 = clave(ini[0], ini[1], dirIni); dist[k0] = 0; subir({ k: k0, g: 0, f: h(ini[0], ini[1]), i: ini[0], j: ini[1], d: dirIni });
   let llego = null, pasos = 0;
   while (monton.length && pasos++ < 30000) {           // tope fijo (no de tiempo): siempre el mismo resultado
     const c = sacar();
-    if (c.g > dist.get(c.k)) continue;
+    if (c.g > dist[c.k]) continue;
     if (c.i === fin[0] && c.j === fin[1] && c.d === dirFin) { llego = c; break; }
     for (let d = 0; d < 4; d++) {
       if (d === (c.d ^ 1)) continue;                  // no se da la vuelta en el lugar
       const ni = c.i + D[d][0], nj = c.j + D[d][1];
       if (ni < 0 || nj < 0 || ni >= X.length || nj >= NY) continue;
-      if (!libre(X[ni], Y[nj]) || !libre((X[c.i] + X[ni]) / 2, (Y[c.j] + Y[nj]) / 2)) continue;
-      const seg = [{ x: X[c.i], y: Y[c.j] }, { x: X[ni], y: Y[nj] }];
-      const g = c.g + (Math.abs(X[ni] - X[c.i]) + Math.abs(Y[nj] - Y[c.j])) * 0.012 + (d === c.d ? 0 : DOBLAR) + pegado(seg);
+      const alto = d > 1 ? 1 : 0, mi = Math.min(c.i, ni), mj = Math.min(c.j, nj);
+      if (!libre(ni, nj) || !libreMedio(mi, mj, alto)) continue;
+      const g = c.g + (Math.abs(X[ni] - X[c.i]) + Math.abs(Y[nj] - Y[c.j])) * 0.012 + (d === c.d ? 0 : DOBLAR) + pegado(mi, mj, alto);
       const k = clave(ni, nj, d);
-      if (dist.has(k) && dist.get(k) <= g) continue;
-      dist.set(k, g); previo.set(k, c.k); subir({ k, g, f: g + h(ni, nj), i: ni, j: nj, d });
+      if (dist[k] <= g) continue;
+      dist[k] = g; previo[k] = c.k; subir({ k, g, f: g + h(ni, nj), i: ni, j: nj, d });
     }
   }
   if (!llego) return null;
   const camino = [];
-  for (let k = llego.k; k !== undefined; k = previo.get(k)) {
+  for (let k = llego.k; k >= 0; k = previo[k]) {
     const celda = Math.floor(k / 4); camino.push({ x: X[Math.floor(celda / NY)], y: Y[celda % NY] });
   }
   return camino.reverse();
@@ -2306,15 +2410,15 @@ function mostrarMason() {
       de transmitancia 1 hasta ${conSub(A.entrada.nombre)}.</div>` + h;
 
   h += `<h4>1 · Trayectorias directas</h4>`;
-  h += A.P.length ? tabla(["", "Ganancia", "Recorrido"],
-    A.P.map(p => [`<td class="simb">${conSub(p.simbolo)}</td>`, `<td class="exp">${conSub(p.gan)}</td>`,
-                  `<td class="ruta">${conSub(p.ruta)}</td>`]))
+  h += A.P.length ? tablaRecortada(["", "Ganancia", "Recorrido"], A.P,
+    p => [`<td class="simb">${conSub(p.simbolo)}</td>`, `<td class="exp">${conSub(p.gan)}</td>`,
+          `<td class="ruta">${conSub(p.ruta)}</td>`], TOPE_FILAS_LAZOS)
     : `<div class="nada">No hay ningún camino de ${conSub(A.entrada.nombre)} a ${conSub(A.salida.nombre)}.</div>`;
 
   h += `<h4>2 · Lazos individuales</h4>`;
-  h += A.L.length ? tabla(["", "Ganancia", "Recorrido"],
-    A.L.map(l => [`<td class="simb">${conSub(l.simbolo)}</td>`, `<td class="exp">${conSub(l.gan)}</td>`,
-                  `<td class="ruta">${conSub(l.ruta)}</td>`]))
+  h += A.L.length ? tablaRecortada(["", "Ganancia", "Recorrido"], A.L,
+    l => [`<td class="simb">${conSub(l.simbolo)}</td>`, `<td class="exp">${conSub(l.gan)}</td>`,
+          `<td class="ruta">${conSub(l.ruta)}</td>`], TOPE_FILAS_LAZOS)
     : `<div class="nada">El diagrama no tiene lazos: Δ = 1.</div>`;
 
   h += `<h4>3 · Lazos disjuntos tomados de a dos</h4>`;
@@ -2339,7 +2443,8 @@ function mostrarMason() {
     && (A.L.length + A.P.length) > 0;
   const dTexto = deltaParaMostrar(A.L, A.det);
   const dValor = todoNumerico ? valorDelta(A.L, A.det) : null;
-  h += `<div class="caja">Δ = ${conSub(dTexto)}${dValor === null ? "" : `<br>Δ = ${redondear(dValor)}`}` +
+  if (A.truncado) h += `<div class="nada">Con una parte de los lazos, Δ y los cofactores saldrían mal, así que no se muestran.</div>`;
+  else h += `<div class="caja">Δ = ${conSub(dTexto)}${dValor === null ? "" : `<br>Δ = ${redondear(dValor)}`}` +
     (esLargo(A.det) ? `<br><button class="btn" id="b-copiar-delta">Copiar Δ completo (${A.det.terminos.length} términos)</button>` : "") + `</div>`;
   if (A.cof.length) {
     h += tabla(["", "Cofactor", "Lazos que no la tocan"], A.cof.map((c, i) => {
@@ -2430,7 +2535,7 @@ function htmlEcuaciones() {
    ventana se trababa armando su texto. Pasado este tope, Δ y los cofactores se muestran
    resumidos (cuántos productos de cada orden) y las tablas, recortadas; el valor numérico y
    la transferencia se siguen dando, y el texto completo se puede copiar. */
-const TOPE_TERMINOS = 200, TOPE_FILAS = 100;
+const TOPE_TERMINOS = 200, TOPE_FILAS = 100, TOPE_FILAS_LAZOS = 500;
 const esLargo = (det) => det.terminos.length > TOPE_TERMINOS;
 function deltaParaMostrar(ls, det) {
   if (!esLargo(det)) return textoDelta(ls, det);
@@ -2440,10 +2545,10 @@ function deltaParaMostrar(ls, det) {
     (k % 2 ? " − " : " + ") + `Σ[${porOrden[k]} ${k === 1 ? "lazos" : "productos de a " + k}]`).join("");
 }
 /* fila(x) arma las celdas; se arman sólo las que se muestran */
-function tablaRecortada(cabeceras, lista, fila) {
-  const t = tabla(cabeceras, lista.slice(0, TOPE_FILAS).map(fila));
-  return lista.length <= TOPE_FILAS ? t
-    : t + `<div class="nada">… y ${lista.length - TOPE_FILAS} más (se muestran los primeros ${TOPE_FILAS}).</div>`;
+function tablaRecortada(cabeceras, lista, fila, tope = TOPE_FILAS) {
+  const t = tabla(cabeceras, lista.slice(0, tope).map(fila));
+  return lista.length <= tope ? t
+    : t + `<div class="nada">… y ${lista.length - tope} más (se muestran los primeros ${tope}).</div>`;
 }
 function tabla(cabeceras, filas) {
   return `<table><thead><tr>${cabeceras.map(c => `<th>${c}</th>`).join("")}</tr></thead><tbody>` +
@@ -2475,10 +2580,17 @@ function renderInspector() {
         <select id="r-de">${opcionesNodo(r.de)}</select></div></div>
       <div class="row"><label>Hasta</label><div class="fill">
         <select id="r-a">${opcionesNodo(r.a)}</select></div></div>
+      <div class="row"><label>Trazo</label><div class="fill">
+        <select id="r-trazo">${opciones({ solid: "Continuo", dashed: "Rayado" }, r.dashed ? "dashed" : "solid")}</select></div></div>
+      <div class="row"><label>Punta</label><div class="fill">
+        <select id="r-punta">${opciones({ si: "Con flecha", no: "Sin flecha" }, r.arrow === false ? "no" : "si")}</select></div></div>
+      <div class="row"><label>Grosor</label><div class="fill">
+        <input type="number" id="r-grosor" step="0.2" min="0.6" max="6" value="${esc(r.width || GROSOR_RAMA)}"></div></div>
       <div class="iconbar" style="margin-top:10px">
         <button class="btn" id="r-invertir">Invertir sentido</button>
         <button class="btn" id="r-espejo">Arquear al otro lado</button>
-        <button class="btn" id="r-auto">Acomodar sola</button></div>
+        <button class="btn" id="r-auto">Acomodar sola</button>
+        <button class="btn" id="r-split" title="Parte la rama en dos con un nodo en el medio">Insertar bifurcación</button></div>
       <div class="hint" style="margin-top:8px">La transmitancia multiplica a la variable del nodo del
         que sale. Con <b>_</b> escribís subíndices: <b>G_1</b> se dibuja G₁.</div></div>`;
   }
@@ -2536,6 +2648,7 @@ function wireInspector(nsel, rsel) {
   const live = (id, fn) => enVivo(id, fn, true);
   live("r-g", v => rsel.forEach(r => r.g = v));
   live("r-curva", v => rsel.forEach(r => { r.curva = +v || 0; r.curvaFija = true; }));
+  live("r-grosor", v => rsel.forEach(r => r.width = grosorDeRama(v)));
   live("n-nombre", v => nsel.forEach(n => n.nombre = v));
   live("n-x", v => nsel.forEach(n => n.x = +v));
   live("n-y", v => nsel.forEach(n => n.y = +v));
@@ -2550,6 +2663,13 @@ function wireInspector(nsel, rsel) {
   const de = document.getElementById("r-de"), a = document.getElementById("r-a");
   if (de) de.onchange = () => { rsel.forEach(r => r.de = de.value); commit(); render(); };
   if (a) a.onchange = () => { rsel.forEach(r => r.a = a.value); commit(); render(); };
+
+  const trazo = document.getElementById("r-trazo"), punta = document.getElementById("r-punta");
+  if (trazo) trazo.onchange = () => {
+    rsel.forEach(r => { if (trazo.value === "dashed") r.dashed = true; else delete r.dashed; }); commit(); render(); };
+  if (punta) punta.onchange = () => {
+    rsel.forEach(r => { if (punta.value === "no") r.arrow = false; else delete r.arrow; }); commit(); render(); };
+  alClic("r-split", () => dividirRamas(rsel));
 
   alClic("r-invertir", () => rsel.forEach(r => { const t = r.de; r.de = r.a; r.a = t; r.curva = -r.curva; }));
   alClic("r-espejo", () => rsel.forEach(r => { r.curva = -r.curva || -ARCO_BASE; r.curvaFija = true; }));
@@ -2570,6 +2690,7 @@ function buildExportSVG() {
     .n-name{font-family:Arial,Helvetica,sans-serif;fill:#101418;text-anchor:middle;dominant-baseline:central;font-size:13px}
     .n-rol{font-family:monospace;fill:#93a0ae;text-anchor:middle;dominant-baseline:central;font-size:8.5px}
     .r-linea{fill:none;stroke:#101418;stroke-width:1.6;stroke-linecap:round}
+    .r-punteada{stroke-dasharray:6 4}
     .r-punta{fill:#101418}.io-stub{stroke:#101418;stroke-width:1.6;fill:none}
     .r-lab{font-family:Arial,Helvetica,sans-serif;fill:#101418;text-anchor:middle;dominant-baseline:central;font-size:13px}
     .r-lab-bg{fill:#fff}`;
@@ -2668,6 +2789,7 @@ function centroDedos() {
 function cancelarDrag() {
   if (drag && drag.kind === "move" && drag.orig)
     drag.orig.forEach(o => { const n = buscarNodo(o.id); if (n) { n.x = o.x; n.y = o.y; } });
+  if (drag && drag.manuales) correrManuales(drag.manuales, 0, 0);
   if (HERRAMIENTA.cancelarArrastre) HERRAMIENTA.cancelarArrastre(drag);
   drag = null;
   svg.classList.remove("panning");
@@ -2708,23 +2830,31 @@ function cerrarCurvaNueva() {
     commit();
   }
 }
+const PISTAS = { connect: "Arrastrá de un nodo a otro para dibujar la rama",
+  multi: "Cada clic suma o saca de la selección · arrastrá en el fondo para encerrar varios" };
+/* Lo que está activo (el modo, o el nodo por poner): lo dicen la pista y los atajos del pie */
+function pintarModo() {
+  document.querySelectorAll(".ptool").forEach(b => b.classList.toggle("on", b.dataset.add === pendiente));
+  document.querySelectorAll("#atajos [data-add]").forEach(b => b.classList.toggle("act", b.dataset.add === pendiente));
+  document.querySelectorAll("#atajos [data-modo]").forEach(b => b.classList.toggle("act", !pendiente && b.dataset.modo === modo));
+  $("#st-hint").textContent = pendiente ? "Hacé clic en la hoja para poner el nodo · Esc cancela" : PISTAS[modo] || "";
+}
 function setModo(m) {
   cerrarCurvaNueva();
+  pendiente = null;                                // elegir un modo suelta el nodo por poner
   modo = m;
   svg.classList.toggle("mode-connect", m === "connect");
   $("#m-select").classList.toggle("on", m === "select");
   $("#m-multi").classList.toggle("on", m === "multi");
   $("#m-connect").classList.toggle("on", m === "connect");
-  $("#st-hint").textContent = m === "connect" ? "Arrastrá de un nodo a otro para dibujar la rama"
-    : m === "multi" ? "Cada clic suma o saca de la selección · arrastrá en el fondo para encerrar varios" : "";
+  pintarModo();
 }
 /* En selección múltiple cada clic suma o saca, igual que si tuvieras Shift apretado */
 const sumandoALaSeleccion = (ev) => ev.shiftKey || modo === "multi";
 function setPendiente(t) {
   cerrarCurvaNueva();
   pendiente = t;
-  document.querySelectorAll(".ptool").forEach(b => b.classList.toggle("on", b.dataset.add === t));
-  $("#st-hint").textContent = t ? "Hacé clic en la hoja para poner el nodo · Esc cancela" : "";
+  pintarModo();
 }
 /* ---- doble clic: el nombre del nodo o la transmitancia de la rama, sobre la hoja ---- */
 svg.addEventListener("dblclick", ev => {
@@ -2747,8 +2877,14 @@ svg.addEventListener("dblclick", ev => {
 detectarDobleClic(enLaHoja, dobleClicSintetico);
 
 /* ---- puntero (mouse, lápiz y un dedo) ---- */
+/* Lo que cancelarDrag() (comun/tactil.js) no sabe deshacer: la curva que se estaba acomodando */
+function cancelarArrastrePropio(d) {
+  const r = d && d.kind === "curve" && getRama(d.rid);
+  if (r) { r.curva = d.curva0; if (d.fija0) r.curvaFija = true; else delete r.curvaFija; }
+  if (d && d.kind === "curve-new") commit();       // la rama ya estaba hecha: sólo faltaba soltarla
+}
 const esFondo = (t) => !(t && t.closest && t.closest("[data-id],[data-rid]"));
-svg.addEventListener("pointercancel", ev => { soltarDedo(ev); drag = null; render(); });
+svg.addEventListener("pointercancel", ev => { soltarDedo(ev); cancelarDrag(); render(); });
 
 svg.addEventListener("pointerdown", ev => {
   if (ev.pointerType === "touch") {
@@ -2798,7 +2934,8 @@ svg.addEventListener("pointerdown", ev => {
   if (rid) {
     if (sumandoALaSeleccion(ev)) S.selR = S.selR.includes(rid) ? S.selR.filter(x => x !== rid) : S.selR.concat(rid);
     else { S.selR = [rid]; S.sel = []; }
-    drag = { kind: "curve", rid, w0: w, curva0: getRama(rid).curva || 0 };
+    const r = getRama(rid);
+    drag = { kind: "curve", rid, w0: w, curva0: r.curva || 0, fija0: r.curvaFija };
     render(); return;
   }
   if (!sumandoALaSeleccion(ev)) { S.sel = []; S.selR = []; }
@@ -2821,7 +2958,7 @@ svg.addEventListener("pointermove", ev => {
   if (drag.kind === "move") {
     const dx = w.x - drag.w0.x, dy = w.y - drag.w0.y;
     drag.orig.forEach(o => { const n = getNodo(o.id); if (n) { n.x = snapV(o.x + dx); n.y = snapV(o.y + dy); } });
-    render(); return;
+    render("lienzo"); return;
   }
   if (drag.kind === "curve") {
     const r = getRama(drag.rid);
@@ -2835,7 +2972,7 @@ svg.addEventListener("pointermove", ev => {
       r.curva = drag.curva0 + ((w.x - drag.w0.x) * -dy / L + (w.y - drag.w0.y) * dx / L) * 2;
     }
     r.curvaFija = true;
-    render(); return;
+    render("lienzo"); return;
   }
   if (drag.kind === "curve-new") {
     const r = getRama(drag.rid);
@@ -2847,15 +2984,15 @@ svg.addEventListener("pointermove", ev => {
     const mx = (A.x + B.x) / 2, my = (A.y + B.y) / 2;
     r.curva = ((w.x - mx) * nx + (w.y - my) * ny) * 2;
     r.curvaFija = true;
-    render(); return;
+    render("lienzo"); return;
   }
   if (drag.kind === "connect") {
     drag.cur = w;
     const t = document.elementFromPoint(ev.clientX, ev.clientY);
     drag.dstId = t ? idDeNodo(t) : null;         // el mismo destino que toma soltar
-    render(); return;
+    render("lienzo"); return;
   }
-  if (drag.kind === "band") { drag.band.x2 = w.x; drag.band.y2 = w.y; render(); return; }
+  if (drag.kind === "band") { drag.band.x2 = w.x; drag.band.y2 = w.y; render("lienzo"); return; }
 });
 svg.addEventListener("pointerup", ev => {
   if (soltarDedo(ev)) { render(); return; }
@@ -2930,6 +3067,7 @@ window.addEventListener("keydown", ev => {
     const d = ev.shiftKey ? 1 : S.grid;
     const dx = ev.key === "ArrowLeft" ? -d : ev.key === "ArrowRight" ? d : 0;
     const dy = ev.key === "ArrowUp" ? -d : ev.key === "ArrowDown" ? d : 0;
+    if (HERRAMIENTA.direcciones) correrManuales(manualesEntre(new Set(S.sel)), dx, dy);
     S.sel.map(buscarNodo).forEach(n => { if (n) { n.x += dx; n.y += dy; } });
     render(); clearTimeout(window._kt); window._kt = setTimeout(commit, 400);
   }
@@ -2975,6 +3113,11 @@ $("#b-clear").onclick = () => {
 };
 document.querySelectorAll(".ptool").forEach(b =>
   b.onclick = () => setPendiente(pendiente === b.dataset.add ? null : b.dataset.add));
+// los atajos del pie hacen lo mismo que la tecla
+document.querySelectorAll("#atajos [data-modo]").forEach(b =>
+  b.onclick = () => setModo(b.dataset.modo === "multi" && modo === "multi" ? "select" : b.dataset.modo));
+document.querySelectorAll("#atajos [data-add]").forEach(b =>
+  b.onclick = () => setPendiente(pendiente === b.dataset.add ? null : b.dataset.add));
 /* Los atajos de una letra de esta herramienta (los comunes están en comun/teclado.js) */
 function teclaPropia(k) {
   if (k === "n") setPendiente("nodo");
@@ -2986,7 +3129,7 @@ function teclaPropia(k) {
   return true;
 }
 function alEscape() {
-  cerrarCurvaNueva();
+  if (drag) cancelarDrag();                        // lo que se estaba arrastrando vuelve a su lugar
   setPendiente(null); S.sel = []; S.selR = [];
   setModo("select"); render();
 }

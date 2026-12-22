@@ -9,6 +9,12 @@ const HERRAMIENTAS = [
     agregar: () => { S.nodes.push(makeNode("and", 900, 600, { label: "Nuevo" })); commit(); render(); } },
   { archivo: "diagrama-señales.html", lista: "nodos", clave: "senales",
     agregar: () => { S.nodos.push(nuevoNodo(900, 600, { nombre: "Nuevo" })); commit(); render(); } },
+  { archivo: "uml-casos-de-uso.html", lista: "nodes", clave: "casos",
+    agregar: () => { S.nodes.push(nuevoNodo("nota", 900, 600, { label: "Nuevo" })); commit(); render(); } },
+  { archivo: "uml-clases.html", lista: "nodes", clave: "clases",
+    agregar: () => { S.nodes.push(nuevoNodo("nota", 900, 600, { label: "Nuevo" })); commit(); render(); } },
+  { archivo: "uml-secuencia.html", lista: "nodes", clave: "secuencia",
+    agregar: () => { S.nodes.push(nuevoNodo("nota", 900, 600, { label: "Nuevo" })); commit(); render(); } },
 ];
 const etiquetas = (page) => page.evaluate(() => nodosDe().map(etiquetaDe));
 

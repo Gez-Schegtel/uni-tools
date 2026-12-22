@@ -10,6 +10,13 @@ const HERRAMIENTAS = [
     preparar: "cargarEjemplo('half')", nombre: (n) => n.label },
   { archivo: "diagrama-señales.html", lista: "nodos", uniones: "ramas", desde: (r) => r.de, hasta: (r) => r.a,
     preparar: "cargarEjemplo('dos')", nombre: (n) => n.nombre },
+  { archivo: "uml-casos-de-uso.html", lista: "nodes", uniones: "edges", desde: (e) => e.from.id, hasta: (e) => e.to.id,
+    preparar: "cargarEjemplo()", nombre: (n) => n.label },
+  { archivo: "uml-clases.html", lista: "nodes", uniones: "edges", desde: (e) => e.from.id, hasta: (e) => e.to.id,
+    preparar: "cargarEjemplo()", nombre: (n) => n.label },
+  // sin la creación: al cortar a quien crea, la línea creada vuelve arriba, y está bien que lo haga
+  { archivo: "uml-secuencia.html", lista: "nodes", uniones: "edges", desde: (e) => e.from.id, hasta: (e) => e.to.id,
+    preparar: "cargarEjemplo(); S.edges = S.edges.filter((e) => e.type !== 'crear'); alDia(); commit(); render()", nombre: (n) => n.label },
 ];
 
 for (const h of HERRAMIENTAS) {

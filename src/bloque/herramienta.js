@@ -7,6 +7,7 @@ const HERRAMIENTA = {
   // cómo se llaman las colecciones en S (y en el JSON)
   nodos: "nodes", conexiones: "edges", selConexiones: "selEdges", etiqueta: "label", tipo: "type",
   extremos: (e) => [e.from.id, e.to.id],           // los dos elementos que une una flecha
+  direcciones: (e) => ({ dA: dirOf(e.from.port), dB: dirOf(e.to.port) }),   // hacia dónde salen (comun/tramos.js)
   fondoPNG: () => temaDe("fondo"),
   cancelarArrastre: (d) => cancelarArrastrePropio(d),
   // lo que el documento guarda y depende de otra cosa: el tamaño de un bloque sale de su

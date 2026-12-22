@@ -30,6 +30,10 @@ const PAGINAS = {
   "simulador-logico.html": "simulador/pagina.html",
   "diagrama-señales.html": "senales/pagina.html",
   "simulador-lgr.html": "lgr/pagina.html",
+  "respuesta-frecuencia.html": "frecuencia/pagina.html",
+  "uml-casos-de-uso.html": "casos/pagina.html",
+  "uml-clases.html": "clases/pagina.html",
+  "uml-secuencia.html": "secuencia/pagina.html",
 };
 
 const DIRECTIVA = /^[ \t]*(?:<!--|\/\*|\/\/)[ \t]*@incluir[ \t]+(\S+)((?:[ \t]+[\w-]+="[^"]*")*)[ \t]*(?:-->|\*\/)?[ \t]*$/;

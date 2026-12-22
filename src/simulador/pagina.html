@@ -103,13 +103,19 @@
   <span><span class="k">Cables</span> <span id="st-e">0</span></span>
   <span><span class="k">Selección</span> <span id="st-s">—</span></span>
   <span id="st-warn"></span>
-  <span style="display:flex;gap:8px;align-items:center;margin-left:8px;color:var(--ink-2)">
+  <span class="atajos" id="atajos">
     <span class="k">Atajos:</span>
-    <span><kbd>Ctrl+D</kbd> Duplicar</span>
-    <span><kbd>R</kbd> Girar</span>
-    <span><kbd>Supr</kbd> Borrar</span>
-    <span><kbd>F</kbd> Encuadrar</span>
-    <span><kbd>?</kbd> Ayuda</span>
+    <button type="button" data-add="and" title="Compuerta AND (tecla 1)"><kbd>1</kbd> AND</button>
+    <button type="button" data-add="or" title="Compuerta OR (tecla 2)"><kbd>2</kbd> OR</button>
+    <button type="button" data-add="not" title="Compuerta NOT (tecla 3)"><kbd>3</kbd> NOT</button>
+    <button type="button" data-add="in" title="Entrada (tecla I)"><kbd>I</kbd> Entrada</button>
+    <button type="button" data-add="out" title="Salida (tecla O)"><kbd>O</kbd> Salida</button>
+    <button type="button" data-accion="dup" title="Duplicar lo seleccionado (Ctrl+D)"><kbd>Ctrl+D</kbd> Duplicar</button>
+    <button type="button" data-accion="rot" title="Girar 90° la compuerta seleccionada (tecla R)"><kbd>R</kbd> Girar</button>
+    <button type="button" data-accion="del" title="Borrar lo seleccionado (Supr)"><kbd>Supr</kbd> Borrar</button>
+    <button type="button" data-accion="fit" title="Encuadrar todo (tecla F)"><kbd>F</kbd> Encuadrar</button>
+    <button type="button" data-accion="tabla" title="Tabla de verdad (tecla T)"><kbd>T</kbd> Tabla</button>
+    <button type="button" data-accion="ayuda" title="Ayuda (tecla ?)"><kbd>?</kbd> Ayuda</button>
   </span>
   <span id="st-hint" style="margin-left:auto"></span>
 </div>
@@ -130,6 +136,7 @@
     <tr><td><kbd>I</kbd> / <kbd>O</kbd> / <kbd>L</kbd> / <kbd>P</kbd> / <kbd>M</kbd></td><td>Entrada, salida, texto, pulso de reloj, recuadro</td></tr>
     <tr><td><kbd>8</kbd> <kbd>9</kbd> <kbd>0</kbd></td><td>Biestable RS, JK, D</td></tr>
     <tr><td><kbd>H</kbd> / <kbd>S</kbd></td><td>Semisumador y sumador completo. Son bloques cerrados, dibujados como en los esquemas en cascada: los bits entran por abajo, el acarreo anterior por la derecha, la suma sale para arriba y el acarreo R por la izquierda</td></tr>
+    <tr><td>Cable seleccionado</td><td>Tirá de los cuadraditos (o del cable mismo) para correr un tramo a mano; «Ruta automática» lo suelta. El trazo y el grosor se eligen en el panel</td></tr>
     <tr><td>Biestables</td><td>Cambian de estado en el flanco de subida del reloj. Seleccioná uno y en el panel derecho tenés su tabla de verdad y su tabla de excitación; en el Custom las dos son editables</td></tr>
     <tr><td><kbd>T</kbd> / <kbd>F</kbd> / <kbd>?</kbd></td><td>Tabla de verdad con la expresión simplificada / encuadrar todo / esta ayuda</td></tr>
     <tr><td><kbd>Supr</kbd> / <kbd>Retroceso</kbd></td><td>Borrar lo seleccionado</td></tr>
@@ -149,6 +156,7 @@
 
 <script>
 // @incluir comun/tema.js
+// @incluir comun/utiles.js
 // @incluir comun/lienzo.js
 // @incluir simulador/herramienta.js
 // @incluir comun/ids.js
@@ -171,6 +179,7 @@
 // @incluir simulador/exportar.js
 // @incluir comun/doble-clic.js
 // @incluir comun/tactil.js
+// @incluir comun/tramos.js
 // @incluir simulador/interaccion.js
 // @incluir simulador/paleta.js
 // @incluir simulador/comandos.js
