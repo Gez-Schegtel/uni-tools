@@ -46,7 +46,7 @@ Cómo:
 
 ## 4. Queda anotado
 
-- Varias pruebas miden milisegundos (`bloque.spec.js`, `lgr.spec.js`, `mason.test.js`): con la máquina muy cargada pueden fallar sin que haya un error. En GitHub Actions hay un reintento.
+- Algunas pruebas miden milisegundos. Las que fallaban con la máquina cargada toman ahora el mejor de tres intentos y, en el simulador, cuentan además cuántos cables se rutean. En una máquina muy exigida todavía puede fallar alguna; en GitHub Actions hay un reintento.
 - En un diagrama de clases muy apretado (clases chicas, un calificador y varias líneas en el mismo lado) los rótulos se pueden encimar: se resuelve separando las clases.
 
 ## 5. Pruebas de regresión

@@ -421,13 +421,22 @@ test("con 100 compuertas, arrastrar una es fluido y al soltar quedan las mismas 
   const r = await page.evaluate(() => {
     const rutas = () => JSON.stringify(S.wires.map((w) => w.pts)), a = rutas();
     _firmaCables = null; render(); const iguales = a === rutas();
-    const n = getNode("g55"), pasos = []; S.sel = [n.id];
+    // cuántos cables se rutean por paso (no depende de la máquina) y cuánto tarda (el mejor de tres intentos)
+    let ruteados = 0; const orig = rutaDeCable; rutaDeCable = function () { ruteados++; return orig.apply(this, arguments); };
+    const n = getNode("g55"), medianas = []; S.sel = [n.id];
     drag = { kind: "move", orig: [], moved: true, movidos: new Set([n.id]), cajasAntes: [agrandar(rectOf(n), 12)] };
-    for (let k = 0; k < 40; k++) { n.x += k % 2 ? 10 : -5; n.y += 5; const t = performance.now(); render("arrastre"); pasos.push(performance.now() - t); }
-    drag = null; render(); pasos.sort((x, y) => x - y);
-    return { iguales, x: getNode("g55").x !== 950, mediana: pasos[20] };
+    for (let v = 0; v < 3; v++) {
+      const pasos = [];
+      for (let k = 0; k < 20; k++) { n.x += k % 2 ? 10 : -5; n.y += v % 2 ? -5 : 5; const t = performance.now(); render("arrastre"); pasos.push(performance.now() - t); }
+      medianas.push(pasos.sort((x, y) => x - y)[10]);
+    }
+    const porPaso = ruteados / 60; rutaDeCable = orig;
+    drag = null; render();
+    return { iguales, x: getNode("g55").x !== 950, porPaso, mediana: Math.min(...medianas) };
   });
   expect([r.iguales, r.x]).toEqual([true, true]);
+  expect(r.porPaso).toBeGreaterThan(0);
+  expect(r.porPaso).toBeLessThan(45);              // de 180: antes se ruteaban todos en cada paso
   expect(r.mediana).toBeLessThan(45);              // eran 44 ms en una máquina libre; ahora 8
 });
 test("elegir algo o un pulso del reloj no vuelve a rutear; girar, deshacer y cambiar las patas sí", async ({ page }) => {
