@@ -52,7 +52,7 @@ jobs:
 
   # La suite de Playwright, repartida: cada navegador en dos partes que corren a la vez.
   navegador:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04              # fijo: Playwright 1.56 no instala navegadores en Ubuntu 26.04 (el «latest» de hoy)
     timeout-minutes: 20
     strategy:
       fail-fast: false                 # si una parte falla, las otras igual terminan e informan
