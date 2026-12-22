@@ -1,6 +1,6 @@
 ---
 name: uni-tools
-description: Arquitectura compartida y flujo de trabajo de las herramientas de uni-tools (diagrama-bloque.html, simulador-logico.html, diagrama-señales.html) y de sus fuentes en src/ (src/comun, src/bloque, src/simulador, src/senales, src/construir.js). Usar siempre que se toque cualquiera de esos archivos o index.html — agregar o cambiar elementos, compuertas, nodos, ramas, opciones del panel lateral, exportación, colores, área de impresión, atajos, gestos táctiles, o el análisis de Mason — y también al depurar algo raro en el lienzo, en el ruteo de flechas o en la exportación a SVG/PNG/JSON.
+description: Arquitectura compartida y flujo de trabajo de las herramientas de uni-tools (diagrama-bloque.html, simulador-logico.html, diagrama-señales.html, los diagramas UML, el LGR y la respuesta en frecuencia) y de sus fuentes en src/ (src/comun, src/bloque, src/simulador, src/senales, src/uml, src/casos, src/clases, src/secuencia, src/lgr, src/frecuencia, src/construir.js). Usar siempre que se toque cualquiera de esos archivos o index.html — agregar o cambiar elementos, compuertas, nodos, ramas, opciones del panel lateral, exportación, colores, área de impresión, atajos, gestos táctiles, o el análisis de Mason — y también al depurar algo raro en el lienzo, en el ruteo de flechas o en la exportación a SVG/PNG/JSON.
 ---
 
 # Trabajar en las herramientas de uni-tools
@@ -31,15 +31,35 @@ mano (ver `CLAUDE.md`). Lo que comparten las tres herramientas está una sola ve
 | `autoguardado.js` | autoguardado, «Inicio» y `arrancar()` |
 | `colores.js`, `hoja.js`, `recuadros.js`, `cajas.js` | sólo bloques y simulador: paleta y colores, área de impresión, recuadros, encuadre y alineación (`bboxAll`, `alinear`) |
 | `ortogonal.js` | bloques, simulador y señales: ruteo ortogonal que no lee `S` (`scorePath`, `rutasPorPuntaje`, `pathD`, `puntosDeUnion`, `segsOf`) |
-| `ruteo-bloques.js` | bloques y señales: `rectOf`, las rutas candidatas, las rutas a mano y `rutearFlechas(nodes, edges)`; `routeAll()` es eso con `S`. La vista previa del equivalente en bloques usa el mismo ruteo que el editor |
+| `tramos.js`, `tramos.css` | bloques, simulador y clases: correr a mano los tramos de una conexión (`empezarTramo`, `moverTramo`, `cancelarTramo`) y llevarlos al mover el grupo (`manualesEntre`, `correrManuales`). Necesita `HERRAMIENTA.direcciones(c)` |
+| `polinomios.js` | LGR y respuesta en frecuencia: complejos, polinomios y raíces, sin DOM |
+| `utiles.js` | funciones chicas sin DOM que usan varias |
+| `ruteo-bloques.js` | bloques, señales y clases: `rectOf`, las rutas candidatas, las rutas a mano y `rutearFlechas(nodes, edges)`; `routeAll()` es eso con `S`. La vista previa del equivalente en bloques usa el mismo ruteo que el editor |
 | `puertos.js` | sólo bloques y señales: `DIRS` y `portPoint()` (el editor de bloques y el equivalente de señales usan los mismos) |
 | `base.css` (incluye `avisos.css`), `colores.css`, `hoja.css`, `recuadros.css` y los `*.html` | estilos y pedazos de marcado compartidos; el LGR usa `avisos.css`, `inicio.html`, `lienzo.js` y el modo oscuro |
-| `tema.css`, `tema.html`, `tema.js` | modo oscuro de las cuatro herramientas (el botón va en `marca-y-panel.html` y en la barra del LGR; `tema.js` es el primer módulo). La portada tiene su copia, vigilada por `fuentes.spec.js` |
+| `tema.css`, `tema.html`, `tema.js` | modo oscuro de todas las herramientas (el botón va en `marca-y-panel.html` y en la barra del LGR; `tema.js` es el primer módulo). La portada tiene su copia, vigilada por `fuentes.spec.js` |
 
 Cada herramienta (`src/bloque/`, `src/simulador/`, `src/senales/`) tiene su `pagina.html` (marcado y
 **el orden** en que se pegan CSS y JS), `estilos.css` (después de `base.css`, así que manda),
 `herramienta.js` y sus propios módulos (modelo, geometría/ruteo, dibujo, panel, interacción,
 exportar, barra, ejemplos, arranque).
+
+### Los diagramas UML (`src/uml/` + `src/casos/`, `src/clases/`, `src/secuencia/`)
+
+`src/uml/` tiene todo lo común: `sintaxis.js` y `grafos.js` (sin DOM), `estilo.js` (`ESTILO_UML`, la
+**única** tabla de estilos: de ahí salen el CSS de la página y los atributos del SVG exportado),
+`trazos.js` (texto medido, puntas, notas, marco), `modelo.js`, `dibujo.js`, `panel.js` (campos
+declarados, no HTML a mano), `paleta.js`, `interaccion.js`, `revision.js`, `exportar.js` y `barra.js`.
+
+Cada página define un objeto `UML`: `tipos` (nombre, tecla, valores nuevos, ícono), `relaciones`,
+`sirve(tipo, a, b)` (si la norma la permite), `medir`, `trazar`, `dibujarNodo`, `rayada`, `puntas`,
+`rotulos`, `panel`, `revisar` y ganchos opcionales (`alApretar`, `alMover`, `alSoltar`, `alPegar`…).
+
+- **Lo que se calcula no se guarda**: tamaños, rutas, ejecuciones y la altura de una línea creada salen
+  de `alDia()`. Un dato derivado nuevo va ahí, no en el JSON.
+- **Una regla de la norma** va en `reglas.js` con su cláusula, en la tabla de la spec y en
+  `tests/unidades/uml.test.js`. Si la norma no lo prohíbe, no se marca como error (a lo sumo, sugerencia).
+- **El ejemplo de cada página no puede tener observaciones** ni líneas sobre los elementos: hay prueba.
 
 ### El contrato con el código común
 
@@ -108,6 +128,10 @@ Dos consecuencias que importan:
   empieza a depender de otra cosa (el zoom, el modo, otro elemento), esa cosa tiene que entrar en la
   firma o el elemento queda viejo. En el simulador no se reusan: cada compuerta muestra los valores
   de la simulación.
+- **Ruteo del simulador sin trabajo de más** (`simulador/geometria.js`): lo mismo que en bloques, con
+  `firmaDeCables()` y `rutearAfectados()`. Lo que decida un recorrido nuevo tiene que entrar en esa firma.
+- **El puntaje de una ruta** (`comun/ortogonal.js`) mira sólo los tramos cercanos (`indiceDe`) y se
+  redondea: sin eso, dos rutas que empatan se alternan al arrastrar y la línea salta.
 - **Ruteo de bloques sin trabajo de más** (`comun/ruteo-bloques.js`): `routeAll()` no hace nada si
   no cambió `firmaDeRuteo()` (posición, tamaño y tipo de cada elemento; puertos, variante y ruta a
   mano de cada flecha) y todas las flechas tienen `pts`. Si se agrega algo que cambie las rutas,
@@ -351,9 +375,10 @@ dos. Si se pide alguna, el camino corto es portarla:
 | diagrama-bloque | sí | sí | sí | sí | sí |
 | simulador-logico | sí | sí | sí | sí | sí (por banda, `Shift+clic` y `Ctrl+A`; sin botón Modo en la barra) |
 | diagrama-señales | no | no | no | no | sí |
+| los tres UML | sí | sí | no (tienen sistema, paquete y fragmento) | sí | sí |
 
 Doble clic para editar el texto y los gestos táctiles (un dedo mueve la hoja, un dedo sobre un
-elemento lo selecciona, dos dedos hacen zoom) están en las tres.
+elemento lo selecciona, dos dedos hacen zoom) están en todas las de diagramas.
 
 ## Verificar antes de dar algo por hecho
 

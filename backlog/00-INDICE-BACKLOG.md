@@ -1,6 +1,6 @@
 # Backlog Ordenado de Especificaciones e Historias de Usuario — `uni-tools`
 
-Este directorio contiene el backlog completo derivado de [`INFORME_ANALISIS.md`](../INFORME_ANALISIS.md) más los requerimientos adicionales de UX y dominio solicitados, desglosado en **56 especificaciones técnicas e historias de usuario autocontenidas** (las `34` a `39` salen de la auditoría del 2026-11-03, hecha al integrar el simulador del LGR del proyecto original, las `40` a `46` de la revisión de estructura y estilo del mismo día, las `47` a `52` de la auditoría de seguridad y de la suite de pruebas, y las `53` en adelante del pedido del dueño sobre rendimiento, flechas, vista previa de conexión y modo oscuro) para poder trabajarlas una por una de forma ordenada, incremental y verificable.
+Este directorio contiene el backlog completo derivado de [`INFORME_ANALISIS.md`](../INFORME_ANALISIS.md) más los requerimientos adicionales de UX y dominio solicitados, desglosado en **62 especificaciones técnicas e historias de usuario autocontenidas** (las `34` a `39` salen de la auditoría del 2026-11-03, hecha al integrar el simulador del LGR del proyecto original, las `40` a `46` de la revisión de estructura y estilo del mismo día, las `47` a `52` de la auditoría de seguridad y de la suite de pruebas, y las `53` en adelante del pedido del dueño sobre rendimiento, flechas, vista previa de conexión y modo oscuro) para poder trabajarlas una por una de forma ordenada, incremental y verificable.
 
 ## Criterio de Priorización y Ordenamiento
 
@@ -136,6 +136,19 @@ El orden (`01` a `33`; las `34` a `46` se agregaron después y tienen su propio 
 | **54** | ✅ Hecho | [`54-flechas-que-esquivan-cuando-el-menu-fijo-choca.md`](./54-flechas-que-esquivan-cuando-el-menu-fijo-choca.md) | Pedido del dueño | Bug / Ruteo | Medio (1,5 h) | Las flechas se elegían de un menú fijo de rutas; si todas atravesaban algún bloque, quedaba la menos mala y la flecha pasaba por encima. Ahora, en ese caso, un A* sobre los bordes de los obstáculos busca un rodeo: en 25 diagramas en grilla, 0 flechas atraviesan un bloque (antes, el 2,9 %). |
 | **55** | ✅ Hecho | [`55-vista-previa-de-conexion-que-sigue-al-cursor.md`](./55-vista-previa-de-conexion-que-sigue-al-cursor.md) | Pedido del dueño | Mejora de UX | Medio (1 h) | La línea de trazos al tirar una conexión volvía por encima del elemento de origen con el cursor detrás del puerto, y no mostraba por dónde iba a ir la flecha. Ahora rodea el origen, sobre un destino muestra la ruta real (bloques y simulador) y en señales se engancha al borde de los nodos. |
 | **56** | ✅ Hecho | [`56-modo-oscuro.md`](./56-modo-oscuro.md) | Pedido del dueño | Funcionalidad / UX | Alto (2 h) | Modo oscuro en las cinco páginas con un botón que pasa de la luna al sol; se recuerda para todas. La interfaz cambia por tokens (el claro quedó idéntico píxel por píxel salvo el ícono nuevo) y el dibujo se ve invertido sólo en pantalla: lo exportado no cambia. Una prueba mide el contraste de todo texto visible. |
+
+### Bloque 11 — UML, sincronización con el original y auditoría (pedido del dueño, 2026-12-22)
+
+Cada spec de este bloque detalla la **norma** que sigue y cómo la cumple: es un pedido expreso del dueño para toda funcionalidad nueva.
+
+| # | Estado | Archivo | Origen | Tipo | Esfuerzo | Resumen |
+| :-: | :-: | :--- | :---: | :---: | :---: | :--- |
+| **57** | ✅ Hecho | [`57-seccion-uml-y-base-comun.md`](./57-seccion-uml-y-base-comun.md) | Pedido del dueño | Funcionalidad | Alto | Apartado «UML» en la portada y la base común de los tres diagramas, según UML 2.5.1 de la OMG. |
+| **58** | ✅ Hecho | [`58-uml-diagrama-de-casos-de-uso.md`](./58-uml-diagrama-de-casos-de-uso.md) | Pedido del dueño | Funcionalidad | Alto | Actores, casos, sistema, include, extend con su nota y generalización (cláusula 18). |
+| **59** | ✅ Hecho | [`59-uml-diagrama-de-clases.md`](./59-uml-diagrama-de-clases.md) | Pedido del dueño | Funcionalidad | Alto | Clasificadores, sintaxis de atributos y operaciones, y todas las relaciones (cláusulas 7, 9, 10 y 11). |
+| **60** | ✅ Hecho | [`60-uml-diagrama-de-secuencia.md`](./60-uml-diagrama-de-secuencia.md) | Pedido del dueño | Funcionalidad | Alto | Líneas de vida, mensajes, ejecuciones que se arman solas y fragmentos combinados (cláusula 17). |
+| **61** | ✅ Hecho | [`61-sincronizar-con-el-proyecto-original.md`](./61-sincronizar-con-el-proyecto-original.md) | Pedido del dueño | Funcionalidad | Alto | Lo nuevo de `juli-sz/uni-tools`: respuesta en frecuencia, cables que se corren a mano, trazo y grosor, atajos del pie. |
+| **62** | ✅ Hecho | [`62-auditoria-de-errores-graficos-y-rendimiento.md`](./62-auditoria-de-errores-graficos-y-rendimiento.md) | Pedido del dueño | Bugs / Rendimiento | Alto | Simulador de 44 a 8 ms por paso, flechas que ya no saltan al arrastrar, SVG que se ven en cualquier programa y pruebas de contrato para lo que se agregue. |
 
 ---
 

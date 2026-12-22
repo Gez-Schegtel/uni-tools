@@ -2,8 +2,8 @@
 
 # uni-tools
 
-Herramientas para la cursada: dibujar diagramas de control y circuitos lógicos, simularlos y
-exportarlos. Todo corre en el navegador, sin instalar nada ni necesitar un servidor.
+Herramientas para la cursada: dibujar diagramas de control, circuitos lógicos y diagramas UML,
+simularlos y exportarlos. Todo corre en el navegador, sin instalar nada ni necesitar un servidor.
 
 **Probalo online:** https://gez-schegtel.github.io/uni-tools/
 
@@ -15,8 +15,19 @@ exportarlos. Todo corre en el navegador, sin instalar nada ni necesitar un servi
 | **Circuitos lógicos** (`simulador-logico.html`) | Compuertas, biestables (con uno *Custom* editable), semisumadores y sumadores. Simulación en vivo, reloj con 3 modos, tabla de verdad con la expresión mínima (Quine–McCluskey) y tabla de excitación. Cables que se rutean solos, compuertas giratorias, recuadros, colores y área de impresión. |
 | **Diagrama de señales** (`diagrama-señales.html`) | Nodos y transmitancias, con análisis completo por la regla de Mason: ecuaciones, trayectorias, lazos, Δ, cofactores y función de transferencia (simbólica y numérica). Genera el diagrama de bloques equivalente, que se abre en la otra herramienta. |
 | **Lugar de las raíces** (`simulador-lgr.html`) | Calculadora del lugar geométrico de las raíces desde la ecuación (N(s) y D(s)) o desde los ceros y polos: gráfico con asíntotas, puntos de ruptura, cruces con el eje imaginario y ángulos de salida y llegada, más todos los cálculos paso a paso y los comandos equivalentes de MatLab y SciLab. Simplifica los polos y ceros cancelados (y lo explica), funciona igual con constantes de tiempo de milisegundos o de miles de segundos, trae los ejercicios de la Guía 3 y exporta a SVG y PNG. Viene del proyecto original ([juli-sz/uni-tools](https://github.com/juli-sz/uni-tools)). |
+| **Respuesta en frecuencia** (`respuesta-frecuencia.html`) | Diagramas de Bode y polar desde N(s) y D(s) o desde polos y ceros, con cruces, márgenes de ganancia y de fase, estabilidad, cálculo de K para un margen de fase pedido, un apunte de teoría y ejercicios que se corrigen solos. También viene del proyecto original. |
 
-Lo que tienen en común las tres primeras (el LGR es una calculadora: no tiene elementos para editar, pero también tiene Inicio, la ayuda con **?**, autoguardado, Guardar y Abrir en JSON o SVG, y exportación a SVG y PNG):
+### UML
+
+Con la notación de **UML 2.5.1**, la última versión publicada por la OMG. Una **revisión** señala lo que no cumple la norma y nombra la cláusula.
+
+| Herramienta | Para qué sirve |
+|---|---|
+| **Casos de uso** (`uml-casos-de-uso.html`) | Actores, casos con puntos de extensión, el sistema, asociaciones con multiplicidad, «include», «extend» con su condición y generalización. No deja crear las relaciones que la norma prohíbe. |
+| **Clases** (`uml-clases.html`) | Clases, interfaces, enumeraciones, tipos de dato y paquetes; atributos y operaciones con la sintaxis de la norma; asociación, agregación, composición, herencia, realización y dependencia; roles, multiplicidades, navegabilidad, calificadores, clase asociación y n-arias. Las líneas esquivan las clases y se pueden correr a mano. |
+| **Secuencia** (`uml-secuencia.html`) | Líneas de vida, mensajes sincrónicos, asincrónicos, de respuesta, creación y destrucción, perdidos y encontrados; las barras de ejecución se arman solas; fragmentos combinados (`alt`, `opt`, `loop`, `par`…) con sus operandos y guardas. |
+
+Lo que tienen en común las herramientas de diagramas (el LGR y la respuesta en frecuencia son calculadoras: no tienen elementos para editar. El LGR también tiene Inicio, la ayuda con **?**, autoguardado, Guardar y Abrir en JSON o SVG, y exportación a SVG y PNG):
 
 - Atajos de teclado y una leyenda en la barra de estado (el botón **?** los explica todos).
 - Deshacer y rehacer, copiar, cortar, pegar y duplicar, ajuste a la grilla (se puede apagar) y edición del tamaño y las opciones de cada elemento.
@@ -36,11 +47,15 @@ Lo que tienen en común las tres primeras (el LGR es una calculadora: no tiene e
 ```
 index.html                  portada
 diagrama-bloque.html        ┐
-simulador-logico.html       ├ las cuatro herramientas, ARMADAS: no se editan a mano
+simulador-logico.html       │
 diagrama-señales.html       │
-simulador-lgr.html          ┘
+simulador-lgr.html          ├ las ocho herramientas, ARMADAS: no se editan a mano
+respuesta-frecuencia.html   │
+uml-casos-de-uso.html       │
+uml-clases.html             │
+uml-secuencia.html          ┘
 src/
-  construir.js              arma los cuatro HTML de arriba (Node pelado, sin npm)
+  construir.js              arma los ocho HTML de arriba (Node pelado, sin npm)
   sitio.js                  junta lo que se publica en GitHub Pages
   comun/                    lo compartido: historial, ids, copiar/pegar, teclado, zoom,
                             gestos táctiles, abrir/exportar, autoguardado, colores, área
@@ -50,7 +65,11 @@ src/
                             lo propio de cada una: pagina.html (plantilla), estilos.css,
                             herramienta.js (lo que el código común necesita saber de ella)
                             y sus módulos (modelo, dibujo, panel, interacción, exportar…)
-  lgr/                      el LGR: polinomios, entrada, formato, análisis, trazado y modelo
+  uml/                      lo común a los tres diagramas UML: sintaxis de la norma, trazos,
+                            dibujo, panel, paleta, interacción, revisión y exportación
+  casos/ clases/ secuencia/ lo propio de cada diagrama UML, con sus reglas (sin DOM)
+  frecuencia/               Bode y polar: cálculo (sin DOM), gráficos y ejercicios
+  lgr/                      el LGR: entrada, formato, análisis, trazado y modelo
                             (sin DOM) + estado, dibujo, puntero, detalles, barra y arranque
 tests/                      suite de Playwright (Chromium y Firefox) y unidades de los
                             cálculos puros; es lo único con npm
@@ -60,7 +79,7 @@ tests/                      suite de Playwright (Chromium y Firefox) y unidades 
 
 Cada herramienta que se publica es **un solo archivo HTML autocontenido**: el CSS, el JavaScript y los íconos viven adentro. No hay frameworks, ni CDN, ni dependencias. Por eso funcionan sin internet y se pueden mandar por mail o llevar en un pendrive.
 
-Esos HTML se **arman** a partir de las fuentes de [`src/`](src/): lo que comparten las tres (deshacer, copiar y pegar, teclado, zoom, gestos táctiles, abrir y exportar, autoguardado, colores, área de impresión…) vive una sola vez en `src/comun/`, y lo propio de cada una en `src/bloque/`, `src/simulador/` y `src/senales/`. Después de tocar una fuente:
+Esos HTML se **arman** a partir de las fuentes de [`src/`](src/): lo que comparten (deshacer, copiar y pegar, teclado, zoom, gestos táctiles, abrir y exportar, autoguardado, colores, área de impresión…) vive una sola vez en `src/comun/`, y lo propio de cada una en su carpeta. Después de tocar una fuente:
 
 ```bash
 node src/construir.js          # vuelve a armar las páginas de la raíz (Node pelado, sin npm)
@@ -78,7 +97,7 @@ cd tests && npm install && npx playwright install chromium firefox && npm test
 
 Las pruebas corren sobre las páginas armadas, así que primero hay que correr `node src/construir.js`. Si alguna página quedó desactualizada respecto de `src/`, lo avisan tanto las pruebas como el workflow de GitHub.
 
-Los cálculos puros (la regla de Mason, la lógica de las compuertas y el analizador de ecuaciones de los bloques) tienen además pruebas unitarias que corren sin navegador ni dependencias: `node --test "tests/unidades/*.test.js"`.
+Los cálculos puros (la regla de Mason, la lógica de las compuertas, las ecuaciones de los bloques, el ruteo, el LGR, la respuesta en frecuencia y la sintaxis y las reglas de UML) tienen además pruebas unitarias que corren sin navegador ni dependencias: `node --test "tests/unidades/*.test.js"`.
 
 `npm` se usa **sólo** para las pruebas; las herramientas siguen siendo HTML sueltos. Detalles en [`tests/README.md`](tests/README.md).
 
