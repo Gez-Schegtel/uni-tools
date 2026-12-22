@@ -18,9 +18,10 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  pruebas:
+  # Lo que no necesita navegador: tarda segundos y avisa primero.
+  rapidas:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -31,8 +32,6 @@ jobs:
         uses: actions/setup-node@v6
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: tests/package-lock.json
 
       - name: Las páginas están al día con src/
         run: node src/construir.js --comprobar
@@ -51,24 +50,56 @@ jobs:
       - name: Pruebas unitarias de los cálculos puros (sin navegador)
         run: node --test "tests/unidades/*.test.js"
 
+  # La suite de Playwright, repartida: cada navegador en dos partes que corren a la vez.
+  navegador:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false                 # si una parte falla, las otras igual terminan e informan
+      matrix:
+        navegador: [chromium, firefox]
+        parte: [1, 2]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: tests/package-lock.json
+
       - name: Instalar dependencias de las pruebas
         working-directory: tests
         run: npm ci
 
-      - name: Instalar Chromium y Firefox
+      - name: Instalar el navegador
         working-directory: tests
-        run: npx playwright install --with-deps chromium firefox
+        run: npx playwright install --with-deps ${{ matrix.navegador }}
 
       - name: Correr las pruebas
         working-directory: tests
-        run: npx playwright test
+        run: npx playwright test --project=${{ matrix.navegador }} --shard=${{ matrix.parte }}/2
 
       - name: Subir el reporte (si algo falló)
         if: failure()
         uses: actions/upload-artifact@v6
         with:
-          name: reporte-playwright
+          name: reporte-playwright-${{ matrix.navegador }}-${{ matrix.parte }}
           path: |
             tests/playwright-report/
             tests/test-results/
           retention-days: 14
+
+  # Un solo resultado con el nombre de siempre (sirve para exigirlo en la protección de la rama).
+  pruebas:
+    needs: [rapidas, navegador]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Pasó todo
+        run: test "${{ needs.rapidas.result }}" = success && test "${{ needs.navegador.result }}" = success
