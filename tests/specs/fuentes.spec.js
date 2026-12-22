@@ -74,6 +74,16 @@ test("los workflows declaran permisos, tienen tope de tiempo y no dejan el token
   }
 });
 
+test("las acciones de los workflows están fijadas por el SHA del commit, con la versión al lado", () => {
+  // una etiqueta (@v6) la puede mover su dueño; al actualizar, cambiar las dos cosas: el SHA y la versión
+  const dir = path.join(RAIZ, ".github", "workflows");
+  for (const f of fs.readdirSync(dir).filter((x) => /\.ya?ml$/.test(x))) {
+    const usos = fs.readFileSync(path.join(dir, f), "utf8").split(/\r?\n/).filter((l) => /^\s*(- )?uses:/.test(l));
+    expect(usos.length, f).toBeGreaterThan(0);
+    for (const l of usos) expect(l.trim(), f).toMatch(/uses: [\w.-]+\/[\w./-]+@[0-9a-f]{40}  # v\d+\.\d+\.\d+$/);
+  }
+});
+
 test("src/sitio.js falla si una página pide un archivo que no existe (un logo renombrado no llega roto a Pages)", () => {
   const { archivosDelSitio } = require(path.join(RAIZ, "src", "sitio.js"));
   const tmp = fs.mkdtempSync(path.join(require("os").tmpdir(), "sitio-"));
