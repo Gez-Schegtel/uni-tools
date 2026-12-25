@@ -8,15 +8,17 @@ circuitos lógicos y diagramas UML, se simulan y se exportan. Publicado con GitH
 
 | archivo | qué es |
 |---|---|
-| `index.html` | portada con el logo y los accesos, en dos grupos: «Sistemas de control y lógica» y «UML» |
+| `index.html` | portada con el logo y los accesos, en tres grupos: «Sistemas de control y lógica», «UML» y «Diseño de salidas y entradas» |
 | `diagrama-bloque.html` | diagramas de bloques: bloques con ecuaciones, sumadores, flechas ruteadas solas |
 | `simulador-logico.html` | circuitos lógicos: compuertas, biestables, sumadores, simulación en vivo y tabla de verdad |
 | `diagrama-señales.html` | flujo de señales: nodos, transmitancias y análisis por la regla de Mason |
 | `simulador-lgr.html` | lugar geométrico de las raíces: desde la ecuación o desde ceros y polos, gráfico y cálculos paso a paso (viene del proyecto original, `juli-sz/uni-tools`) |
 | `respuesta-frecuencia.html` | Bode, polar, márgenes de ganancia y de fase, K para un margen, teoría y ejercicios (viene del proyecto original) |
-| `uml-casos-de-uso.html` | UML: actores, casos de uso, sistema, include, extend, generalización |
-| `uml-clases.html` | UML: clases, interfaces, enumeraciones, paquetes y todas las relaciones |
-| `uml-secuencia.html` | UML: líneas de vida, mensajes, ejecuciones y fragmentos combinados |
+| `uml-casos-de-uso.html` | UML: actores, casos de uso, sistema, include, extend, generalización y la descripción de cada caso |
+| `uml-clases.html` | UML: clases, interfaces, enumeraciones, paquetes y todas las relaciones; tarjetas CRC, patrones y código |
+| `uml-secuencia.html` | UML: líneas de vida, mensajes, ejecuciones y fragmentos combinados; se compara con las clases |
+| `uml-estados.html` | UML: máquina de estados, que se puede hacer andar, y su tabla de estados y eventos |
+| `informes-y-pantallas.html` | layout de informes con su Warnier-Orr, y pantallas con sus decisiones numeradas (no es UML) |
 
 **Toda spec nueva detalla la norma que sigue** y cómo se cumple (pedido del dueño): para UML, la última
 publicada por la OMG (hoy **UML 2.5.1**, formal/2017-12-05). La revisión de cada diagrama nombra la
@@ -37,8 +39,8 @@ Las únicas dependencias externas son las dos imágenes del logo (`uni-tools-log
 `uni-tools-marca.png`), y sólo para mostrarse.
 
 Cada página trae una **política de seguridad del contenido** (`src/comun/seguridad.html`, y la misma
-copiada en `index.html`): no se puede cargar ni mandar nada afuera, ni ejecutar manejadores escritos en
-el HTML que no sean el único `<script>`. Por eso no se usan `onclick="…"` en las plantillas (los botones
+copiada en `index.html`): no se puede cargar ni mandar nada afuera. No frena un manejador escrito en
+el HTML (permite `'unsafe-inline'`, que el único `<script>` necesita): por eso no se usan `onclick="…"` en las plantillas (los botones
 «Cerrar» llevan `data-cerrar="id"`), y lo que se interpola en un `innerHTML` pasa siempre por `esc()`,
 también los números.
 
@@ -50,14 +52,15 @@ dependencias. El script pega los pedazos en un solo HTML; no transforma ni minif
 
 | carpeta | qué tiene |
 |---|---|
-| `src/comun/` | lo compartido: `base.css` (que incluye `avisos.css`: avisos, ventanas y teclas), el modo oscuro (`tema.css`, `tema.html` y `tema.js`, en todas las herramientas; la portada tiene su copia), pedazos de HTML (barra, ventana Abrir) y los módulos de JS (historial, ids, copiar/pegar, teclado, zoom, gestos táctiles, doble clic, abrir/exportar, autoguardado, panel; y para bloques y simulador también colores, área de impresión, recuadros y cajas; el ruteo ortogonal, y para bloques y señales, los puertos y el ruteo de flechas de bloques; `tramos.*`, correr a mano los tramos de una conexión en ángulo recto (bloques, simulador y clases); `polinomios.js`, complejos, polinomios y raíces (LGR y respuesta en frecuencia); y `utiles.js`) |
+| `src/comun/` | lo compartido: `base.css` (que incluye `avisos.css`: avisos, ventanas y teclas), el modo oscuro (`tema.css`, `tema.html` y `tema.js`, en todas las herramientas; la portada tiene su copia), pedazos de HTML (barra, ventana Abrir) y los módulos de JS (historial, ids, copiar/pegar, teclado, zoom, gestos táctiles, doble clic, abrir/exportar, autoguardado, `mis-diagramas.js` (varios guardados con nombre), panel; y para bloques y simulador también colores, área de impresión, recuadros y cajas; el ruteo ortogonal, y para bloques y señales, los puertos y el ruteo de flechas de bloques; `tramos.*`, correr a mano los tramos de una conexión en ángulo recto (bloques, simulador y clases); `polinomios.js`, complejos, polinomios y raíces (LGR y respuesta en frecuencia); y `utiles.js`) |
 | `src/bloque/`, `src/simulador/`, `src/senales/` | lo propio de cada una: `pagina.html` (la plantilla, que dice qué se incluye y en qué orden), `estilos.css`, `herramienta.js` (lo que el código común necesita saber de ella) y sus módulos |
 | `src/lgr/` | el simulador del LGR: `pagina.html`, `estilos.css`; sin DOM (lo prueba `tests/unidades/lgr.test.js`): `entrada.js` (lo que se escribe), `formato.js`, `analisis.js` (los pasos de la teoría), `trazado.js` (las ramas) y `modelo.js` (ejemplos y armado); con DOM: `estado.js`, `dibujo.js`, `puntero.js`, `detalles.js`, `documento.js` (autoguardado, Abrir, Guardar, Inicio, ayuda y atajos), `barra.js` y `arranque.js`. De `src/comun/` usa `lienzo.js` (`$`, `svg`, `el`, `esc`, `toast`), `avisos.css`, `inicio.html` y el modo oscuro (`tema.*`); el resto de lo común supone un diagrama con nodos e historial |
 
-- `src/uml/` es lo común a los tres diagramas UML; `src/casos/`, `src/clases/` y `src/secuencia/`, lo de cada
-  uno. Cada página define un objeto `UML` (tipos, relaciones, trazado, panel, revisión y ganchos de
-  interacción) que lee el código común. `sintaxis.js`, `grafos.js` y los `reglas.js` no tocan el DOM: los
-  prueba `tests/unidades/uml.test.js` con los ejemplos de la norma.
+- `src/uml/` es lo común a los diagramas UML (y lo usa `src/pantallas/`, que no es UML); `src/casos/`,
+  `src/clases/`, `src/secuencia/` y `src/estados/`, lo de cada uno. Cada página define un objeto `UML` (tipos, relaciones, trazado, panel, revisión y ganchos de
+  interacción) que lee el código común. `sintaxis.js`, `grafos.js`, `cruce.js` y los `reglas.js` no tocan el DOM: los
+  prueba `tests/unidades/` con los ejemplos de la norma. Tampoco `casos/descripcion.js`, `clases/crc.js`,
+  `clases/codigo.js`, `clases/patrones.js`, `estados/maquina.js` ni `pantallas/warnier.js`.
 - `src/frecuencia/`: `calculo.js` y `ejercicios.js` no tocan el DOM (`tests/unidades/frecuencia.test.js`);
   `graficos.js`, `herramienta.js` y `arranque.js`, sí.
 - Una herramienta nueva se agrega a `PAGINAS` (`src/construir.js`) y a la portada. Con eso ya la cubren
@@ -128,7 +131,7 @@ ecuaciones) contra referencias independientes: si se toca un cálculo, tiene que
 corren solas con `.github/workflows/tests.yml` en cada push a `main` o `features/**` y en cada pull
 request. Detalle de qué cubre cada spec y cómo agregar pruebas: `tests/README.md`.
 
-Los cálculos puros (Mason, la lógica del simulador, las ecuaciones de los bloques, el ruteo, el LGR, la respuesta en frecuencia y la sintaxis y las reglas de UML) también tienen pruebas unitarias que corren sin navegador ni dependencias: `node --test "tests/unidades/*.test.js"` (Node ≥ 20). Cargan esos archivos de `src/` en un contexto de Node, así que no pueden empezar a tocar el DOM al cargarse.
+Los cálculos puros (Mason, la lógica del simulador, las ecuaciones de los bloques, el ruteo, el LGR, la respuesta en frecuencia, la sintaxis y las reglas de UML, las máquinas de estados, el código desde las clases y el Warnier-Orr) también tienen pruebas unitarias que corren sin navegador ni dependencias: `node --test "tests/unidades/*.test.js"` (Node ≥ 20). Cargan esos archivos de `src/` en un contexto de Node, así que no pueden empezar a tocar el DOM al cargarse.
 
 **Esto no rompe la regla de arriba:** `npm` existe únicamente dentro de `tests/`, es sólo para
 desarrollo, y las herramientas siguen siendo HTML sueltos sin dependencias. La raíz del repo no

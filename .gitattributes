@@ -1,5 +1,12 @@
-# Las tres herramientas de la raíz las arma src/construir.js: que GitHub las
+# Las herramientas de la raíz las arma src/construir.js: que GitHub las
 # muestre plegadas, como archivos generados, y no invite a editarlas a mano.
 diagrama-bloque.html linguist-generated=true
 simulador-logico.html linguist-generated=true
 diagrama-señales.html linguist-generated=true
+simulador-lgr.html linguist-generated=true
+respuesta-frecuencia.html linguist-generated=true
+uml-casos-de-uso.html linguist-generated=true
+uml-clases.html linguist-generated=true
+uml-secuencia.html linguist-generated=true
+uml-estados.html linguist-generated=true
+informes-y-pantallas.html linguist-generated=true

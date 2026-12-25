@@ -1,11 +1,11 @@
 ---
 name: uni-tools
-description: Arquitectura compartida y flujo de trabajo de las herramientas de uni-tools (diagrama-bloque.html, simulador-logico.html, diagrama-señales.html, los diagramas UML, el LGR y la respuesta en frecuencia) y de sus fuentes en src/ (src/comun, src/bloque, src/simulador, src/senales, src/uml, src/casos, src/clases, src/secuencia, src/lgr, src/frecuencia, src/construir.js). Usar siempre que se toque cualquiera de esos archivos o index.html — agregar o cambiar elementos, compuertas, nodos, ramas, opciones del panel lateral, exportación, colores, área de impresión, atajos, gestos táctiles, o el análisis de Mason — y también al depurar algo raro en el lienzo, en el ruteo de flechas o en la exportación a SVG/PNG/JSON.
+description: Arquitectura compartida y flujo de trabajo de las herramientas de uni-tools (diagrama-bloque.html, simulador-logico.html, diagrama-señales.html, los diagramas UML, informes-y-pantallas.html, el LGR y la respuesta en frecuencia) y de sus fuentes en src/ (src/comun, src/bloque, src/simulador, src/senales, src/uml, src/casos, src/clases, src/secuencia, src/estados, src/pantallas, src/lgr, src/frecuencia, src/construir.js). Usar siempre que se toque cualquiera de esos archivos o index.html — agregar o cambiar elementos, compuertas, nodos, ramas, opciones del panel lateral, exportación, colores, área de impresión, atajos, gestos táctiles, o el análisis de Mason — y también al depurar algo raro en el lienzo, en el ruteo de flechas o en la exportación a SVG/PNG/JSON.
 ---
 
 # Trabajar en las herramientas de uni-tools
 
-Las tres herramientas nacieron una de la otra, así que comparten arquitectura casi entera. Conviene
+Las herramientas de dibujo nacieron una de la otra, así que comparten arquitectura casi entera. Conviene
 leer cómo resuelve el problema la herramienta vecina antes de inventar algo nuevo: si en el
 simulador ya existe un panel de colores que anda, en el diagrama de señales conviene portarlo, no
 rediseñarlo.
@@ -13,7 +13,7 @@ rediseñarlo.
 ## Dónde está el código: `src/`, no la raíz
 
 Los HTML de la raíz **se arman** con `node src/construir.js` a partir de `src/` y no se editan a
-mano (ver `CLAUDE.md`). Lo que comparten las tres herramientas está una sola vez en `src/comun/`:
+mano (ver `CLAUDE.md`). Lo que comparten las herramientas está una sola vez en `src/comun/`:
 
 | archivo | qué tiene |
 |---|---|
@@ -25,10 +25,11 @@ mano (ver `CLAUDE.md`). Lo que comparten las tres herramientas está una sola ve
 | `vista.js` | `drag`, `spaceDown`, `toWorld`, `snapV`, `moverVista`, `encuadrar`, `instalarRueda`, botones de zoom |
 | `tactil.js` | dedos, pellizco, `cancelarDrag`, `soltarDedo` |
 | `doble-clic.js` | el editor sobre la hoja (`editarEnLaHoja`, `cerrarEditor`) y `detectarDobleClic` |
-| `teclado.js` | el `keydown` común (ventana abierta, Ctrl+Z/Y/C/X/V/D/A, Supr, F, ?, flechas) |
+| `teclado.js` | el `keydown` común (ventana abierta, Ctrl+S/O/Z/Y/C/X/V/D/A, Supr, F, ?, flechas). Ctrl+S y Ctrl+O van en captura: los campos no dejan pasar sus teclas |
 | `panel.js` | `lock`, `enVivo`, `alClic`, `opciones` |
-| `barra.js` | deshacer/rehacer/borrar/duplicar, grupos plegables, panel lateral, cerrar ventanas con clic afuera |
+| `barra.js` | deshacer/rehacer/borrar/duplicar, grupos plegables, panel lateral (`plegarPanel`, `enfocarEnPanel(sel)`, que lo abre si hace falta), cerrar ventanas con clic afuera |
 | `autoguardado.js` | autoguardado, «Inicio» y `arrancar()` |
+| `mis-diagramas.js`, `ventana-mios.html` | varios guardados con nombre, cada uno en su clave de `localStorage`; `mio` es el que está abierto. Todo lo que ponga **otra cosa** en la hoja (un ejemplo, un archivo) tiene que llamar a `soltarMio()`, o pisa el guardado |
 | `colores.js`, `hoja.js`, `recuadros.js`, `cajas.js` | sólo bloques y simulador: paleta y colores, área de impresión, recuadros, encuadre y alineación (`bboxAll`, `alinear`) |
 | `ortogonal.js` | bloques, simulador y señales: ruteo ortogonal que no lee `S` (`scorePath`, `rutasPorPuntaje`, `pathD`, `puntosDeUnion`, `segsOf`) |
 | `tramos.js`, `tramos.css` | bloques, simulador y clases: correr a mano los tramos de una conexión (`empezarTramo`, `moverTramo`, `cancelarTramo`) y llevarlos al mover el grupo (`manualesEntre`, `correrManuales`). Necesita `HERRAMIENTA.direcciones(c)` |
@@ -44,12 +45,14 @@ Cada herramienta (`src/bloque/`, `src/simulador/`, `src/senales/`) tiene su `pag
 `herramienta.js` y sus propios módulos (modelo, geometría/ruteo, dibujo, panel, interacción,
 exportar, barra, ejemplos, arranque).
 
-### Los diagramas UML (`src/uml/` + `src/casos/`, `src/clases/`, `src/secuencia/`)
+### Los diagramas UML (`src/uml/` + `src/casos/`, `src/clases/`, `src/secuencia/`, `src/estados/`) y `src/pantallas/`
 
 `src/uml/` tiene todo lo común: `sintaxis.js` y `grafos.js` (sin DOM), `estilo.js` (`ESTILO_UML`, la
 **única** tabla de estilos: de ahí salen el CSS de la página y los atributos del SVG exportado),
 `trazos.js` (texto medido, puntas, notas, marco), `modelo.js`, `dibujo.js`, `panel.js` (campos
-declarados, no HTML a mano), `paleta.js`, `interaccion.js`, `revision.js`, `exportar.js` y `barra.js`.
+declarados, no HTML a mano), `paleta.js`, `interaccion.js`, `revision.js`, `exportar.js` y `barra.js`. Además, `ruteo.js` y `puertos.js`
+(clases y estados), `ventana.js` (la ventana `#ov-mas` de las acciones propias), `otros.js` (leer el
+diagrama de otra herramienta) y `cruce.js` (secuencia contra clases, sin DOM).
 
 Cada página define un objeto `UML`: `tipos` (nombre, tecla, valores nuevos, ícono), `relaciones`,
 `sirve(tipo, a, b)` (si la norma la permite), `medir`, `trazar`, `dibujarNodo`, `rayada`, `puntas`,
@@ -257,6 +260,10 @@ elemento suelto va por `style`, que sí le gana a la clase.
 
 ## Trampas conocidas
 
+- **Las clases CSS también son globales.** `construir.js` avisa si se repite un nombre de JS, no uno de CSS:
+  `.cgrid` de las tarjetas CRC pisó la del panel de colores y los desacomodó. Antes de nombrar una, buscarla
+  en `src/comun/` y `src/uml/`.
+
 - **Seguridad:** lo que se interpola en un `innerHTML` va con `esc()`, aunque sea un número (que hoy
   llegue saneado no quiere decir que mañana también). Nada de `onclick="…"` en las plantillas: la CSP
   de `comun/seguridad.html` es la red si algo se cuela, y para cerrar una ventana está `data-cerrar`.
@@ -375,7 +382,7 @@ dos. Si se pide alguna, el camino corto es portarla:
 | diagrama-bloque | sí | sí | sí | sí | sí |
 | simulador-logico | sí | sí | sí | sí | sí (por banda, `Shift+clic` y `Ctrl+A`; sin botón Modo en la barra) |
 | diagrama-señales | no | no | no | no | sí |
-| los tres UML | sí | sí | no (tienen sistema, paquete y fragmento) | sí | sí |
+| los UML e informes y pantallas | sí | sí | no (tienen sistema, paquete y fragmento) | sí | sí |
 
 Doble clic para editar el texto y los gestos táctiles (un dedo mueve la hoja, un dedo sobre un
 elemento lo selecciona, dos dedos hacen zoom) están en todas las de diagramas.

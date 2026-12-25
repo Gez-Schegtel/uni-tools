@@ -8,6 +8,22 @@
 | [02 · Técnica](02-tecnica-errores-y-rendimiento.md) | 16 errores, cada uno con sus pasos, su causa y el arreglo propuesto, y las mediciones de rendimiento |
 | [03 · Accesibilidad, uso y publicación](03-accesibilidad-uso-y-publicacion.md) | Lo que agregué por mi cuenta: teclado, contraste, celular, el archivo suelto y cómo se publica el sitio |
 
+## Qué se hizo después
+
+El 25 de diciembre de 2026 se pasó a specs y se programó casi todo lo que pide la materia. Los tres documentos quedan como estaban ese día.
+
+| Spec | Qué | Códigos |
+|---|---|---|
+| [63](../backlog/63-errores-de-la-auditoria-de-diciembre.md) | Los errores | T-1 a T-6, T-9 a T-14 y T-16 |
+| [64](../backlog/64-uml-imagen-imprimir-y-revision.md) y [65](../backlog/65-uml-comparar-secuencia-y-clases.md) | Copiar, imprimir, revisión más fina y secuencia contra clases | F-1, F-2, F-16 y F-12 |
+| [66](../backlog/66-uml-descripcion-y-tarjetas-crc.md), [67](../backlog/67-uml-de-las-clases-al-codigo.md) y [68](../backlog/68-uml-patrones-de-diseno.md) | Descripción de casos, tarjetas CRC, código y patrones | F-13, F-10 y F-3 |
+| [69](../backlog/69-uml-maquina-de-estados.md) | Máquina de estados | F-7 |
+| [70](../backlog/70-informes-y-pantallas.md) | Informes con Warnier-Orr, y también pantallas, que el documento 01 dejaba afuera: el final las pide | F-17 |
+| [71](../backlog/71-mis-diagramas.md) | Varios diagramas guardados | F-11, primer paso |
+| [72](../backlog/72-teclado-contraste-y-nombres.md) | Teclado, contraste y nombres | U-1, U-2, U-4 a U-6 y parte de U-7; U-11 |
+
+**Falta:** T-7, T-8, T-15; F-4, F-5, F-6, F-8, F-9, F-14, F-15 y F-18, y el resto de F-11; U-3, U-8, U-9 y U-10.
+
 ## Lo más importante
 
 1. **Dos pestañas de la misma herramienta se pisan y se pierde trabajo** ([T-1](02-tecnica-errores-y-rendimiento.md#t-1)). Arreglo chico, ya probado en una copia.

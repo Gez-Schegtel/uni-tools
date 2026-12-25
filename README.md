@@ -23,9 +23,16 @@ Con la notación de **UML 2.5.1**, la última versión publicada por la OMG. Una
 
 | Herramienta | Para qué sirve |
 |---|---|
-| **Casos de uso** (`uml-casos-de-uso.html`) | Actores, casos con puntos de extensión, el sistema, asociaciones con multiplicidad, «include», «extend» con su condición y generalización. No deja crear las relaciones que la norma prohíbe. |
-| **Clases** (`uml-clases.html`) | Clases, interfaces, enumeraciones, tipos de dato y paquetes; atributos y operaciones con la sintaxis de la norma; asociación, agregación, composición, herencia, realización y dependencia; roles, multiplicidades, navegabilidad, calificadores, clase asociación y n-arias. Las líneas esquivan las clases y se pueden correr a mano. |
-| **Secuencia** (`uml-secuencia.html`) | Líneas de vida, mensajes sincrónicos, asincrónicos, de respuesta, creación y destrucción, perdidos y encontrados; las barras de ejecución se arman solas; fragmentos combinados (`alt`, `opt`, `loop`, `par`…) con sus operandos y guardas. |
+| **Casos de uso** (`uml-casos-de-uso.html`) | Actores, casos con puntos de extensión, el sistema, asociaciones con multiplicidad, «include», «extend» con su condición y generalización. No deja crear las relaciones que la norma prohíbe. Cada caso puede llevar su descripción, con el camino básico y los alternativos. |
+| **Clases** (`uml-clases.html`) | Clases, interfaces, enumeraciones, tipos de dato y paquetes; atributos y operaciones con la sintaxis de la norma; asociación, agregación, composición, herencia, realización y dependencia; roles, multiplicidades, navegabilidad, calificadores, clase asociación y n-arias. Las líneas esquivan las clases y se pueden correr a mano. Además: tarjetas CRC, once patrones de diseño para insertar y el código que sale del diagrama. |
+| **Secuencia** (`uml-secuencia.html`) | Líneas de vida, mensajes sincrónicos, asincrónicos, de respuesta, creación y destrucción, perdidos y encontrados; las barras de ejecución se arman solas; fragmentos combinados (`alt`, `opt`, `loop`, `par`…) con sus operandos y guardas. Compara los mensajes con el diagrama de clases y dice qué operaciones faltan. |
+| **Máquina de estados** (`uml-estados.html`) | Estados simples y compuestos, transiciones con evento, guarda y efecto, decisión e historia. Se puede **hacer andar** evento por evento y ver la tabla de estados y eventos. |
+
+### Diseño de salidas y entradas
+
+| Herramienta | Para qué sirve |
+|---|---|
+| **Informes y pantallas** (`informes-y-pantallas.html`) | El layout de un informe y su estructura en Warnier-Orr, que se escribe con sangría y se compara con el layout; y pantallas con sus decisiones de diseño numeradas. |
 
 Lo que tienen en común las herramientas de diagramas (el LGR y la respuesta en frecuencia son calculadoras: no tienen elementos para editar. El LGR también tiene Inicio, la ayuda con **?**, autoguardado, Guardar y Abrir en JSON o SVG, y exportación a SVG y PNG):
 
@@ -33,6 +40,8 @@ Lo que tienen en común las herramientas de diagramas (el LGR y la respuesta en 
 - Deshacer y rehacer, copiar, cortar, pegar y duplicar, ajuste a la grilla (se puede apagar) y edición del tamaño y las opciones de cada elemento.
 - Zoom y desplazamiento con mouse, trackpad o pantalla táctil (un dedo mueve, dos hacen zoom).
 - Ejemplos para arrancar.
+- **Mis diagramas**, en «Archivo»: varios guardados con nombre en el navegador, que se actualizan solos. «Descargar todos» los junta en un archivo para llevarlos a otra compu.
+- **Ctrl+S** guarda en un archivo y **Ctrl+O** abre uno.
 - Botón **Inicio** para volver a la portada, y **autoguardado**: lo que vas haciendo queda guardado en el navegador y al volver a abrir la herramienta seguís donde lo dejaste (no reemplaza a «Guardar»: no viaja a otra compu).
 - Exportación a **SVG, PNG y JSON**; se puede volver a abrir un **JSON** o un **SVG** exportado desde acá (el SVG lleva los datos adentro).
 - **Modo oscuro** con el botón de la luna (en oscuro, el sol vuelve a claro), también en el LGR y en la portada. Se recuerda en el navegador para todas las páginas. El dibujo se ve invertido sólo en pantalla: lo que se guarda y se exporta sale igual que en claro.
@@ -49,13 +58,15 @@ index.html                  portada
 diagrama-bloque.html        ┐
 simulador-logico.html       │
 diagrama-señales.html       │
-simulador-lgr.html          ├ las ocho herramientas, ARMADAS: no se editan a mano
+simulador-lgr.html          ├ las diez herramientas, ARMADAS: no se editan a mano
 respuesta-frecuencia.html   │
 uml-casos-de-uso.html       │
 uml-clases.html             │
-uml-secuencia.html          ┘
+uml-secuencia.html          │
+uml-estados.html            │
+informes-y-pantallas.html   ┘
 src/
-  construir.js              arma los ocho HTML de arriba (Node pelado, sin npm)
+  construir.js              arma los diez HTML de arriba (Node pelado, sin npm)
   sitio.js                  junta lo que se publica en GitHub Pages
   comun/                    lo compartido: historial, ids, copiar/pegar, teclado, zoom,
                             gestos táctiles, abrir/exportar, autoguardado, colores, área
@@ -65,9 +76,11 @@ src/
                             lo propio de cada una: pagina.html (plantilla), estilos.css,
                             herramienta.js (lo que el código común necesita saber de ella)
                             y sus módulos (modelo, dibujo, panel, interacción, exportar…)
-  uml/                      lo común a los tres diagramas UML: sintaxis de la norma, trazos,
+  uml/                      lo común a los diagramas UML: sintaxis de la norma, trazos,
                             dibujo, panel, paleta, interacción, revisión y exportación
-  casos/ clases/ secuencia/ lo propio de cada diagrama UML, con sus reglas (sin DOM)
+  casos/ clases/ secuencia/ estados/
+                            lo propio de cada diagrama UML, con sus reglas (sin DOM)
+  pantallas/                informes y pantallas: usa lo común de uml/, con sus propias reglas
   frecuencia/               Bode y polar: cálculo (sin DOM), gráficos y ejercicios
   lgr/                      el LGR: entrada, formato, análisis, trazado y modelo
                             (sin DOM) + estado, dibujo, puntero, detalles, barra y arranque
@@ -107,4 +120,4 @@ Los cambios van a una rama `features/*` (el flujo de trabajo y las convenciones 
 
 ## Licencia
 
-Software libre bajo la **GNU GPL v3 o posterior** (`GPL-3.0-or-later`). Podés usarlo, estudiarlo, modificarlo y redistribuirlo; si distribuís una versión modificada, tiene que seguir siendo libre bajo la misma licencia. Texto completo en [`LICENSE`](LICENSE). Las imágenes del logo (`logo.png` y `uni-tools-logo.png`) quedan afuera de esta licencia.
+Software libre bajo la **GNU GPL v3 o posterior** (`GPL-3.0-or-later`). Podés usarlo, estudiarlo, modificarlo y redistribuirlo; si distribuís una versión modificada, tiene que seguir siendo libre bajo la misma licencia. Texto completo en [`LICENSE`](LICENSE). Las imágenes del logo (`uni-tools-marca.png` y `uni-tools-logo.png`) quedan afuera de esta licencia.
