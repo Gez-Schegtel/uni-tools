@@ -54,7 +54,7 @@ function abrirTexto(txt, nombreDelArchivo) {
   if (!d || docAjeno(d) || !Array.isArray(d[HERRAMIENTA.nodos])) return toast(HERRAMIENTA.textos.noEsDoc);
   // si todo lo que traía se descarta por inválido, no era un documento de esta herramienta:
   // se vuelve al diagrama de antes sin tocar el historial ni el autoguardado
-  const previo = snapshot();
+  const previo = snapshot(), traia = cuantosTiene(d);
   cargarDoc(d, nombreDelArchivo && nombreDelArchivo.replace(/\.(json|svg)$/i, ""));
   if (d[HERRAMIENTA.nodos].length > 0 && S[HERRAMIENTA.nodos].length === 0) {
     restore(previo); render();
@@ -62,7 +62,17 @@ function abrirTexto(txt, nombreDelArchivo) {
   }
   commit(); fit();
   $("#ov-io").classList.remove("show");
-  toast(HERRAMIENTA.textos.cargado);
+  toast(avisoDeCarga(d, traia, cuantosTiene(S)));
+}
+/* Un archivo hecho con una versión más nueva puede traer cosas que ésta no conoce: se descartan
+   (no habría cómo dibujarlas), pero se dice, porque al guardarlo desde acá se pierden. */
+const cuantosTiene = (d) => [HERRAMIENTA.nodos, HERRAMIENTA.conexiones].map(k => Array.isArray(d[k]) ? d[k].length : 0);
+function avisoDeCarga(d, traia, quedaron) {
+  const n = traia[0] - quedaron[0], c = traia[1] - quedaron[1], hay = (k, uno, varios) => k > 0 ? [k === 1 ? "1 " + uno : k + " " + varios] : [];
+  const faltan = hay(n, "elemento", "elementos").concat(hay(c, "conexión", "conexiones")).join(" y ");
+  const nuevo = num(d.version, 0) > VERSION_DOC ? "Este archivo es de una versión más nueva de uni-tools" : "";
+  if (!faltan) return nuevo ? nuevo + ": puede faltar algo" : HERRAMIENTA.textos.cargado;
+  return (nuevo || HERRAMIENTA.textos.cargado) + ", pero " + (n + c === 1 ? "quedó" : "quedaron") + " afuera " + faltan + " que no se " + (n + c === 1 ? "pudo" : "pudieron") + " dibujar";
 }
 
 function download(name, blob) {
@@ -79,19 +89,32 @@ function aBase64(s) {
   for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
   return btoa(bin);
 }
-/* El PNG sale de dibujar el SVG en un canvas, al triple de tamaño */
+/* El PNG sale de dibujar el SVG en un canvas, al triple de tamaño. Un dibujo enorme va a menos:
+   pasado cierto tamaño el navegador devuelve una imagen vacía. */
+const escalaPNG = (W, H) => Math.min(3, Math.sqrt(1.2e8 / (W * H)), 30000 / Math.max(W, H));
+const FALLO_PNG = "No se pudo generar el PNG: probá con el SVG";
+/* Promesa de { blob, escala } */
+function armarPNG(s, W, H, fondo) {
+  return new Promise((listo, mal) => {
+    const img = new Image();
+    img.onload = () => {
+      const escala = escalaPNG(W, H), c = document.createElement("canvas");
+      c.width = Math.round(W * escala); c.height = Math.round(H * escala);
+      const ctx = c.getContext("2d");
+      if (!ctx) return mal(new Error(FALLO_PNG));
+      ctx.fillStyle = fondo; ctx.fillRect(0, 0, c.width, c.height);
+      ctx.drawImage(img, 0, 0, c.width, c.height);
+      c.toBlob(blob => blob ? listo({ blob, escala }) : mal(new Error(FALLO_PNG)), "image/png");
+    };
+    img.onerror = () => mal(new Error(FALLO_PNG));
+    img.src = "data:image/svg+xml;base64," + aBase64(new XMLSerializer().serializeToString(s));
+  });
+}
 function descargarPNG(s, W, H, fondo, nombre) {
-  const img = new Image();
-  img.onload = () => {
-    const sc = 3, c = document.createElement("canvas");
-    c.width = W * sc; c.height = H * sc;
-    const ctx = c.getContext("2d");
-    ctx.fillStyle = fondo; ctx.fillRect(0, 0, c.width, c.height);
-    ctx.drawImage(img, 0, 0, c.width, c.height);
-    c.toBlob(bl => { download(nombre, bl); toast("PNG descargado (3×)"); });
-  };
-  img.onerror = () => toast("No se pudo generar el PNG");
-  img.src = "data:image/svg+xml;base64," + aBase64(new XMLSerializer().serializeToString(s));
+  return armarPNG(s, W, H, fondo).then(({ blob, escala }) => {
+    download(nombre, blob);
+    toast(`PNG descargado (${String(Math.round(escala * 10) / 10).replace(".", ",")}×)` + (escala < 3 ? ": el dibujo es muy grande para el triple" : ""));
+  }, (e) => toast(e.message));
 }
 
 /* ---- armado del SVG exportado ----

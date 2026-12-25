@@ -11,8 +11,10 @@ function bboxContenido() {
   const suma = (R) => { b.l = Math.min(b.l, R.l); b.t = Math.min(b.t, R.t); b.r = Math.max(b.r, R.r); b.b = Math.max(b.b, R.b); };
   for (const n of S.nodes) suma(rectOf(n));
   for (const e of S.edges) if (e.pts) {
-    for (const p of e.pts) suma({ l: p.x - 9, r: p.x + 9, t: p.y - 9, b: p.y + 9 });
-    for (const r of UML.rotulos(e)) suma(cajaRotulo(r));
+    // un punto con lado (una puerta de secuencia) está justo sobre el marco: ni él ni su rótulo lo corren
+    const p = e.pts.find(q => q.lado), x = p && p.x - p.lado * MARGEN_MARCO;
+    for (const q of e.pts) suma(q === p ? { l: x, r: x, t: q.y - 9, b: q.y + 9 } : { l: q.x - 9, r: q.x + 9, t: q.y - 9, b: q.y + 9 });
+    for (const r of UML.rotulos(e)) { const c = cajaRotulo(r); suma(p ? { l: x, r: x, t: c.t, b: c.b } : c); }
   }
   if (UML.extender) UML.extender(suma);
   return b;
@@ -56,7 +58,7 @@ function render(que) {
   if (document.activeElement !== $("#b-nombre")) $("#b-nombre").value = S.nombre || "";
   $("#b-undo").disabled = !undoStack.length; $("#b-redo").disabled = !redoStack.length;
   if (que === "lienzo") return;
-  renderInspector(); pintarRevision();
+  pintarRevision(); renderInspector();
 }
 function dibujarNodo(g, n) {
   if (n.type === "nota") dibujarNota(g, n.x, n.y, n.w, n.h, n._renglones);

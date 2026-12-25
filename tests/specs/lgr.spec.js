@@ -169,3 +169,9 @@ test("exportar con el trazado por la mitad lo termina antes: el SVG sale entero"
   expect(r.sigue).toBe(false);
   expect(r.iguales).toBe(true);
 });
+
+test("hacer zoom sin parar no cuelga la página, y lo exportado no depende de paint-order", async ({ page }) => {
+  await page.goto(URL);
+  const r = await page.evaluate(() => { const t = performance.now(); for (let i = 0; i < 400; i++) zoomEn(1.3, 200, 200); for (let i = 0; i < 800; i++) zoomEn(1 / 1.3, 200, 200); return { k: vista.k, ms: performance.now() - t, po: svg.innerHTML.includes("paint-order") }; });
+  expect(Number.isFinite(r.k) && r.k > 0).toBe(true); expect(r.po).toBe(false);
+});

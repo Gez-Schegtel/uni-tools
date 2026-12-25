@@ -31,11 +31,13 @@ function alinear(kind) {
     return;
   }
   if (ns.length < 2) { toast("Elegí al menos dos elementos"); return; }
-  const rs = ns.map(rectOf);
-  if (kind === "left") { const v = Math.min(...rs.map(r => r.l)); ns.forEach((n, i) => n.x = snapV(n.x + v - rs[i].l)); }
-  if (kind === "right") { const v = Math.max(...rs.map(r => r.r)); ns.forEach((n, i) => n.x = snapV(n.x + v - rs[i].r)); }
-  if (kind === "top") { const v = Math.min(...rs.map(r => r.t)); ns.forEach((n, i) => n.y = snapV(n.y + v - rs[i].t)); }
-  if (kind === "bottom") { const v = Math.max(...rs.map(r => r.b)); ns.forEach((n, i) => n.y = snapV(n.y + v - rs[i].b)); }
+  const rs = ns.map(rectOf), antes = ns.map(n => [n.x, n.y]);
+  // con elementos de distinto tamaño (UML) va a la grilla el borde común; si no, el centro de cada uno
+  const exacto = HERRAMIENTA.bordesExactos, borde = (v) => exacto ? snapV(v) : v, centro = (v) => exacto ? v : snapV(v);
+  if (kind === "left") { const v = borde(Math.min(...rs.map(r => r.l))); ns.forEach((n, i) => n.x = centro(n.x + v - rs[i].l)); }
+  if (kind === "right") { const v = borde(Math.max(...rs.map(r => r.r))); ns.forEach((n, i) => n.x = centro(n.x + v - rs[i].r)); }
+  if (kind === "top") { const v = borde(Math.min(...rs.map(r => r.t))); ns.forEach((n, i) => n.y = centro(n.y + v - rs[i].t)); }
+  if (kind === "bottom") { const v = borde(Math.max(...rs.map(r => r.b))); ns.forEach((n, i) => n.y = centro(n.y + v - rs[i].b)); }
   if (kind === "cx") { const v = ns.reduce((a, n) => a + n.x, 0) / ns.length; ns.forEach(n => n.x = snapV(v)); }
   if (kind === "cy") { const v = ns.reduce((a, n) => a + n.y, 0) / ns.length; ns.forEach(n => n.y = snapV(v)); }
   if (kind === "dh") {
@@ -49,6 +51,11 @@ function alinear(kind) {
     s.forEach((n, i) => n.y = snapV(s[0].y + step * i));
   }
   const movidos = new Set(ns.map(n => n.id));
+  ns.forEach((n, i) => {                            // un contenedor se lleva lo que tiene adentro
+    const dx = n.x - antes[i][0], dy = n.y - antes[i][1], suyos = juntosCon([n.id]).filter(id => !movidos.has(id));
+    if (HERRAMIENTA.alCorrer) HERRAMIENTA.alCorrer([n.id], dx, dy);
+    suyos.map(buscarNodo).forEach(m => { m.x += dx; m.y += dy; });
+  });
   S[HERRAMIENTA.conexiones].forEach(c => { if (movidos.has(c.from.id) || movidos.has(c.to.id)) rutaAuto(c); });
   commit(); render();
 }

@@ -47,8 +47,11 @@ function dibujar() {
   o += '<text x="' + f1(Math.min(X(0) + 6, W - 24)) + '" y="12" font-family="Arial" font-size="11" font-style="italic" fill="#5b6875">Im</text>';
 
   if (resultado) {
-    const halo = 'paint-order="stroke" stroke="#fff" stroke-width="3" stroke-linejoin="round"';
-    const txt = (x, y, s, col = '#12181f', anc = 'start', ex = '') => '<text x="' + f1(x) + '" y="' + f1(y) + '" font-family="Arial" font-size="11.5" fill="' + col + '" text-anchor="' + anc + '" ' + halo + ' ' + ex + '>' + s + '</text>';
+    // el halo blanco es otro texto atrás, y no paint-order: LibreOffice no lo conoce y tapaba la letra
+    const txt = (x, y, s, col = '#12181f', anc = 'start', ex = '') => {
+      const t = '<text x="' + f1(x) + '" y="' + f1(y) + '" font-family="Arial" font-size="11.5" text-anchor="' + anc + '" ' + ex;
+      return t + ' data-halo="" aria-hidden="true" fill="#fff" stroke="#fff" stroke-width="3" stroke-linejoin="round">' + s + '</text>' + t + ' fill="' + col + '">' + s + '</text>';
+    };
     // asíntotas
     if (S.ver.asint && resultado.asint.sigma !== undefined) {
       const sg = resultado.asint.sigma, L = (W + H) / vista.k;

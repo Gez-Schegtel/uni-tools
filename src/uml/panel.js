@@ -35,7 +35,6 @@ function renderInspector() {
   const uno = S.sel.length + S.selEdges.length === 1 ? getNode(S.sel[0]) || getEdge(S.selEdges[0]) : null;
   const varios = S.sel.map(getNode).concat(S.selEdges.map(getEdge)).filter(Boolean);
   const secciones = uno ? UML.panel(uno) : varios.length ? [] : [seccionDiagrama()].concat(UML.panelVacio ? UML.panelVacio() : []);
-  observaciones = UML.revisar(S.nodes, S.edges);
   let h = uno ? seccionObservaciones(uno.id) : "";
   for (const s of secciones) h += `<div class="sec"><h3>${esc(s.titulo)}</h3>` + s.campos.map(htmlCampo).join("") + (s.pista ? `<div class="hint">${s.pista}</div>` : "") + "</div>";
   if (varios.length > 1) h += `<div class="sec"><h3>${varios.length} elegidos</h3><div class="hint">Se mueven, copian y borran juntos. En «Alinear» se acomodan entre sí.</div></div>`;

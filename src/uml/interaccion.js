@@ -22,13 +22,20 @@ function crearRelacion(de, a, clave) {
   commit();
   return e;
 }
-/* Lo que se mueve junto: lo elegido, y lo que está adentro de un sistema o un paquete elegido */
-function empezarMover(w, id) {
-  const ids = new Set(S.sel);
-  for (const i of S.sel) { const n = getNode(i); if (n && esContenedor(n)) contenidos(n).forEach(m => ids.add(m.id)); }
-  const orden = [id].concat([...ids].filter(i => i !== id));
+/* Lo que se mueve junto: lo elegido, y lo que está adentro de un sistema, un paquete o un fragmento elegido */
+HERRAMIENTA.juntos = (elegidos) => {
+  const ids = new Set(elegidos);
+  for (const i of elegidos) { const n = getNode(i); if (n) (UML.lleva ? UML.lleva(n) : esContenedor(n) ? contenidos(n) : []).forEach(m => ids.add(m.id)); }
+  return [...ids];
+};
+HERRAMIENTA.bordesExactos = true;                  // comun/cajas.js: al alinear, lo exacto es el borde
+if (UML.alCorrer) HERRAMIENTA.alCorrer = UML.alCorrer;
+/* solo: sin lo de adentro (con Alt), para acomodar un recuadro sobre lo que ya está dibujado */
+function empezarMover(w, id, solo) {
+  const ids = new Set(solo ? S.sel : HERRAMIENTA.juntos(S.sel)), orden = [id].concat([...ids].filter(i => i !== id));
   drag = { kind: "move", w0: w, moved: false, orig: orden.map(getNode).filter(Boolean).map(n => ({ id: n.id, x: n.x, y: n.y })) };
   if (UML.tramos) drag.manuales = manualesEntre(ids);
+  if (UML.alEmpezarMover && !solo) UML.alEmpezarMover(drag);
 }
 const limpiarCursorResize = () => svg.classList.remove(...["nw", "ne", "se", "sw", "n", "s", "e", "w"].map(d => "resizing-" + d));
 function cancelarArrastrePropio(d) {
@@ -63,7 +70,7 @@ svg.addEventListener("pointerdown", ev => {
     svg.classList.add("resizing-" + dir); return;
   }
   const gp = cerca(t, ".m-grip-wrap");
-  if (gp && getNode(gp.getAttribute("data-nid"))) return empezarMover(w, gp.getAttribute("data-nid"));
+  if (gp && getNode(gp.getAttribute("data-nid"))) return empezarMover(w, gp.getAttribute("data-nid"), ev.altKey);
   if (UML.alApretar && UML.alApretar(w, t, ev)) { render(); return; }
   const con = cerca(t, "[data-con]"), de = con ? con.getAttribute("data-con") : herr && herr.rel && UML.menu.length ? nodoEn(w) : null;
   if (de) {
@@ -85,7 +92,7 @@ svg.addEventListener("pointerdown", ev => {
   if (nid) {
     if (ev.shiftKey) S.sel = S.sel.includes(nid) ? S.sel.filter(x => x !== nid) : S.sel.concat(nid);
     else if (!S.sel.includes(nid)) { S.sel = [nid]; S.selEdges = []; }
-    if (S.sel.includes(nid)) empezarMover(w, nid);
+    if (S.sel.includes(nid)) empezarMover(w, nid, ev.altKey);
     render(); return;
   }
   if (!ev.shiftKey) { S.sel = []; S.selEdges = []; }
@@ -112,11 +119,12 @@ svg.addEventListener("pointermove", ev => {
   if (drag.kind === "move") {
     const o0 = drag.orig[0], fijo = UML.alMoverNodo, dx0 = w.x - drag.w0.x, dy0 = w.y - drag.w0.y;
     if (!drag.moved && Math.hypot(dx0, dy0) * S.zoom < 3) return;            // un clic no mueve nada
-    const dx = snapV(o0.x + dx0) - o0.x, dy = snapV(o0.y + dy0) - o0.y;
+    const dx = snapV(o0.x + dx0) - o0.x, dy = Math.max(drag.dyMin === undefined ? -1e9 : drag.dyMin, snapV(o0.y + dy0) - o0.y);
     if (drag.dx === dx && drag.dy === dy) return;
     drag.moved = true; drag.dx = dx; drag.dy = dy;
     for (const o of drag.orig) { const n = getNode(o.id); if (n) { n.x = o.x + dx; n.y = o.y + dy; if (fijo) fijo(n, o); } }
     if (drag.manuales) correrManuales(drag.manuales, dx, dy);
+    if (drag.alCorrer) drag.alCorrer(dy);
     return render("lienzo");
   }
   if (drag.kind === "resize") {

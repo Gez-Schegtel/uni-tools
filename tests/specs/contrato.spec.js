@@ -117,6 +117,76 @@ for (const archivo of DIAGRAMAS) {
       expect(r).toEqual({ mal: 0, img: 0, svg: false });
     });
 
+    /* Lo que está en localStorage, sin la hora */
+    const guardado = (page) => page.evaluate(() => { const g = JSON.parse(localStorage.getItem(CLAVE_AUTO) || "null"); return g && JSON.stringify(g.doc); });
+
+    test("una pestaña que no cambió nada no pisa lo que se hizo en otra, y avisa", async ({ page, context }) => {
+      const otra = await context.newPage();
+      const errores = await abrir(otra, archivo);
+      await otra.evaluate(() => { nodosDe()[0].x += 40; commit(); render(); guardarAhora(); });
+      const hecho = await guardado(otra);
+      await expect(page.locator("#toast")).toContainText("otra pestaña");
+      await otra.close();
+      await page.reload();                                   // recargar la de antes: ni al salir ni al volver se pierde
+      await page.waitForFunction(() => autoActivo);
+      expect(await guardado(page)).toBe(hecho);
+      const sinGiros = (t) => t.replace(/,"rot":0/g, "");     // el simulador completa los giros de 0° al abrir
+      expect(sinGiros(await page.evaluate(() => JSON.stringify(docDatos())))).toBe(sinGiros(hecho));
+      expect(errores).toEqual([]);
+    });
+
+    test("entrar y salir no guarda nada; cambiar algo, sí", async ({ page }) => {
+      await page.evaluate(() => guardarAhora());
+      expect(await guardado(page)).toBeNull();
+      await page.evaluate(() => { nodosDe()[0].x += 20; commit(); guardarAhora(); });
+      expect(await guardado(page)).toBe(await page.evaluate(() => JSON.stringify(docDatos())));
+    });
+
+    test("lo escrito en el panel entra al historial aunque se siga con un clic en la hoja", async ({ page }) => {
+      await page.evaluate(() => { const n = nodosDe()[0]; S.sel = [n.id]; n.x += 20; commit(); render(); });
+      const antes = await page.evaluate(() => [JSON.stringify(docDatos()), undoStack.length]);
+      const campo = page.locator("#insp input[type=text]:visible, #insp textarea:visible").first();
+      await campo.click(); await page.keyboard.press("End"); await page.keyboard.type("Z");
+      const p = await page.evaluate(() => { const r = svg.getBoundingClientRect(); for (let x = r.right - 30; x > r.left; x -= 40) for (let y = r.bottom - 30; y > r.top; y -= 40) if (["gridbg", "canvas"].includes(document.elementFromPoint(x, y).id)) return { x, y }; });
+      await page.mouse.click(p.x, p.y);
+      expect(await page.evaluate(() => undoStack.length)).toBe(antes[1] + 1);
+      await page.keyboard.press("Control+z");
+      expect(await page.evaluate(() => [JSON.stringify(docDatos()), undoStack.length])).toEqual(antes);
+    });
+
+    test("mover con las flechas y deshacer enseguida deshace sólo eso", async ({ page }) => {
+      await page.evaluate(() => { S.sel = nodosDe().map((n) => n.id); nodosDe()[0].x += 20; commit(); render(); document.activeElement.blur(); });
+      const antes = await page.evaluate(() => [JSON.stringify(docDatos()), undoStack.length]);
+      await page.keyboard.press("ArrowRight"); await page.keyboard.press("ArrowRight");
+      expect(await page.evaluate(() => JSON.stringify(docDatos()))).not.toBe(antes[0]);
+      await page.keyboard.press("Control+z");
+      expect(await page.evaluate(() => [JSON.stringify(docDatos()), undoStack.length])).toEqual(antes);
+    });
+
+    test("un archivo de una versión más nueva, o con cosas que no se conocen, avisa qué quedó afuera", async ({ page }) => {
+      const abrirCon = (version, sobra) => page.evaluate(([version, sobra]) => {
+        const d = JSON.parse(JSON.stringify(docDatos())); d.version = version;
+        for (let i = 0; i < sobra; i++) d[HERRAMIENTA.nodos].push(null);
+        abrirTexto(JSON.stringify(d), "x.json");
+      }, [version, sobra]);
+      await abrirCon(99, 0); await expect(page.locator("#toast")).toContainText("versión más nueva");
+      await abrirCon(1, 2); await expect(page.locator("#toast")).toContainText("quedaron afuera 2 elementos");
+      await abrirCon(1, 0); await expect(page.locator("#toast")).toHaveText(await page.evaluate(() => HERRAMIENTA.textos.cargado));
+    });
+
+    test("un PNG enorme se achica en vez de fallar callado", async ({ page }) => {
+      const r = await page.evaluate(async () => {
+        const s = document.createElementNS(NS, "svg"); s.setAttribute("width", 9000); s.setAttribute("height", 7000);
+        const { blob, escala } = await armarPNG(s, 9000, 7000, "#fff");
+        return { hay: blob.size > 0, escala, chico: escalaPNG(800, 600) };
+      });
+      expect(r.hay).toBe(true); expect(r.escala).toBeLessThan(1.5); expect(r.chico).toBe(3);
+    });
+
+    test("nada de lo exportado depende de paint-order, que LibreOffice no conoce", async ({ page }) => {
+      expect(await page.evaluate(() => new XMLSerializer().serializeToString(buildExportSVG().svg).includes("paint-order"))).toBe(false);
+    });
+
     /* Un «mono» con semilla fija: gestos, teclas y controles del panel al azar. No busca un resultado:
        busca errores, coordenadas NaN, arrastres colgados y documentos que no sobreviven guardar y abrir. */
     test("usarla al azar no la rompe", async ({ page }) => {

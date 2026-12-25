@@ -7,7 +7,7 @@ const PRIMERO = BASE + 20;                         // lo más arriba que puede i
 const FIGURA = 62, FILA = 16, BUCLE = 34;
 const NOMBRE_MENSAJE = { sinc: "Mensaje sincrónico", asinc: "Mensaje asincrónico", resp: "Respuesta", crear: "Creación", destruir: "Destrucción", ancla: "Unión de nota" };
 const mensajes = () => S.edges.filter(e => e.type !== "ancla");
-let _ejs = [], _fin = BASE + 160, _vidas = new Map();
+let _ejs = [], _fin = BASE + 160, _vidas = new Map(), _excluyen = () => false;
 
 /* Entre dos líneas va un mensaje; las demás uniones son de una nota */
 function relacionPosible(tipo, a, b) {
@@ -18,7 +18,7 @@ function relacionPosible(tipo, a, b) {
 function mensajePosible(tipo, a, b) {
   if ((a && !esLinea(a)) || (b && !esLinea(b)) || (!a && !b)) return "Un mensaje va entre líneas de vida";
   if (tipo === "crear" && a === b) return "Una línea de vida no se crea a sí misma";
-  if ((!a || !b) && !["sinc", "asinc"].includes(tipo)) return "Una respuesta, una creación o una destrucción van de una línea de vida a otra";
+  if ((!a || !b) && !["sinc", "asinc", "resp"].includes(tipo)) return "Una creación o una destrucción van de una línea de vida a otra";
   return "";
 }
 
@@ -44,17 +44,21 @@ function medirElemento(n) {
 function acomodar() {
   medirTodo();
   const ms = mensajes();
-  _ejs = ejecuciones(ms); _vidas = new Map();
+  _excluyen = exclusiones(S.nodes); _ejs = ejecuciones(ms, _excluyen); _vidas = new Map();
   for (const m of ms) m.y = Math.max(PRIMERO, m.y);
   _fin = BASE + 160;
-  for (const m of ms) _fin = Math.max(_fin, m.y + (m.from.id === m.to.id ? BAJA : 0) + 40);
+  for (const m of ms) _fin = Math.max(_fin, llegada(m) + 40);
   for (const x of _ejs) _fin = Math.max(_fin, x.y2 + 24);
   for (const n of S.nodes) if (!esLinea(n)) _fin = Math.max(_fin, n.y + n.h / 2 + 24);
   for (const n of S.nodes) {
     if (esLinea(n)) {
-      const v = vidaDe(n.id, ms);
+      const v = vidaDe(n.id, ms, _excluyen);
       _vidas.set(n.id, v); n.y = v.nace !== null ? v.nace : BASE - n.h / 2;
     } else if (n.type === "inv") { const l = getNode(n.linea); if (l) n.x = l.x; }
+  }
+  for (const n of S.nodes) if (n.fin && esLinea(n) && _vidas.get(n.id).muere === null) {
+    const v = _vidas.get(n.id), y = pieDe(n, ms, _ejs, S.nodes);
+    v.muere = y; v.cruces.push(y); _fin = Math.max(_fin, y + 10);
   }
 }
 /* Desde y hasta dónde va la línea rayada de una línea de vida */
@@ -66,20 +70,37 @@ function bordeEn(n, y, lado) {
   const x = ejecucionEn(_ejs, n.id, y);
   return n.x + (x ? x.nivel * 5 + lado * 5 : 0);
 }
+const tienePuerta = (e) => !!(e.from.puerta || e.to.puerta);
 function trazarMensajes() {
   acomodar();
-  for (const e of S.edges) {
-    const a = getNode(e.from.id), b = getNode(e.to.id);
-    if (e.type === "ancla") { e.pts = trazarAncla(a, b); continue; }
-    const y = e.y;
-    if (a && a === b) {                             // a sí misma: sale, baja y vuelve
-      const x1 = bordeEn(a, y, 1), x2 = e.type === "destruir" ? a.x : bordeEn(a, y + BAJA, 1), x = Math.max(x1, x2) + BUCLE;
-      e.pts = [{ x: x1, y }, { x, y }, { x, y: y + BAJA }, { x: x2, y: y + BAJA }];
-      continue;
-    }
-    const xa = a ? a.x : e.from.x, xb = b ? b.x : e.to.x, s = xb >= xa ? 1 : -1;
-    e.pts = [{ x: a ? bordeEn(a, y, s) : xa, y }, { x: !b ? xb : e.type === "crear" ? b.x - s * b.w / 2 : e.type === "destruir" ? b.x : bordeEn(b, y, -s), y }];
+  const puertas = S.edges.filter(tienePuerta);
+  for (const e of puertas) e.pts = null;
+  for (const e of S.edges) if (!tienePuerta(e)) trazarMensaje(e);
+  if (!puertas.length) return;
+  // una puerta es el lugar del marco donde toca el mensaje (17.2.4.6, 17.4.4.3): primero se mide todo lo
+  // demás, se hace lugar para los rótulos, y recién ahí se sabe dónde queda el borde
+  const b = bboxContenido(), dentro = (e) => getNode(e.from.id || e.to.id), lado = (e) => (e.from.puerta ? e.from.x : e.to.x) < dentro(e).x ? -1 : 1;
+  for (const e of puertas) {
+    const x = dentro(e).x + lado(e) * (Math.max(40, anchoTexto(e.label.trim(), 12)) + 24 - MARGEN_MARCO);
+    b.l = Math.min(b.l, x); b.r = Math.max(b.r, x);
   }
+  const M = S.marco.ver ? cajaMarco(b) : { l: b.l - MARGEN_MARCO, r: b.r + MARGEN_MARCO };
+  for (const e of puertas) {
+    const s = lado(e), p = { x: s < 0 ? M.l : M.r, y: e.y, lado: s }, n = dentro(e), q = { x: bordeEn(n, e.y, s), y: e.y };
+    e.pts = e.from.puerta ? [p, q] : [q, p];
+  }
+}
+function trazarMensaje(e) {
+  const a = getNode(e.from.id), b = getNode(e.to.id), y = e.y;
+  if (e.type === "ancla") { e.pts = trazarAncla(a, b); return; }
+  if (a && a === b) {                               // a sí misma: sale, baja y vuelve
+    const x1 = bordeEn(a, y, 1), x2 = e.type === "destruir" ? a.x : bordeEn(a, y + BAJA, 1), x = Math.max(x1, x2) + BUCLE;
+    e.pts = [{ x: x1, y }, { x, y }, { x, y: y + BAJA }, { x: x2, y: y + BAJA }];
+    return;
+  }
+  const xa = a ? a.x : e.from.x, xb = b ? b.x : e.to.x, s = xb >= xa ? 1 : -1;
+  // una creación llega a la cabeza; si se crea en dos operandos, la segunda llega a la línea
+  e.pts = [{ x: a ? bordeEn(a, y, s) : xa, y }, { x: !b ? xb : e.type === "crear" && Math.abs(b.y - y) < 1 ? b.x - s * b.w / 2 : e.type === "destruir" ? b.x : bordeEn(b, y, -s), y }];
 }
 function trazarAncla(a, b) {
   const nota = a.type === "nota" ? a : b, otro = nota === a ? b : a;
@@ -96,7 +117,7 @@ function dibujarElemento(g, n) {
     el("path", { class: "u-hit", d: `M${n.x} ${y1}V${y2}` }, g);
     el("path", { class: "u-vida", d: `M${n.x} ${y1}V${y2}` }, g);
     for (const x of _ejs) if (x.linea === n.id) el("rect", { class: "u-caja", x: n.x - 5 + x.nivel * 5, y: r1(x.y1), width: 10, height: r1(x.y2 - x.y1), "data-ejecucion": x.nivel }, g);
-    if (v && v.muere !== null) el("path", { class: "u-grueso", d: `M${n.x - 9} ${y2 - 9}l18 18M${n.x + 9} ${y2 - 9}l-18 18`, "data-destruccion": "" }, g);
+    for (const y of v ? v.cruces : []) el("path", { class: "u-grueso", d: `M${n.x - 9} ${y - 9}l18 18M${n.x + 9} ${y - 9}l-18 18`, "data-destruccion": "" }, g);
     if (n.type === "linea") {
       el("rect", { class: "u-caja", x: R.l, y: R.t, width: n.w, height: n.h }, g);
       n._filas.forEach((t, i) => escribir(g, t, n.x, n.y + (i - (n._filas.length - 1) / 2) * FILA));
@@ -142,8 +163,8 @@ function rotulosMensaje(e) {
 function adornosMensaje(g, e) {
   const p = e.pts, k = p.length - 1;
   if (e.type === "ancla") return;
-  if (!e.from.id) el("circle", { class: "u-llena", cx: p[0].x, cy: p[0].y, r: 5, "data-punta": "encontrado" }, g);
-  if (!e.to.id) el("circle", { class: "u-llena", cx: p[k].x + (p[k].x >= p[0].x ? 5 : -5), cy: p[k].y, r: 5, "data-punta": "perdido" }, g);
+  if (!e.from.id && !e.from.puerta) el("circle", { class: "u-llena", cx: p[0].x, cy: p[0].y, r: 5, "data-punta": "encontrado" }, g);
+  if (!e.to.id && !e.to.puerta) el("circle", { class: "u-llena", cx: p[k].x + (p[k].x >= p[0].x ? 5 : -5), cy: p[k].y, r: 5, "data-punta": "perdido" }, g);
 }
 
 /* ---------- separar y juntar ---------- */
@@ -190,11 +211,18 @@ function agregarRespuesta(m) {
   const y = snapV(Math.max(m.y + 40, x ? x.y2 + 6 : 0));
   // que no quede encima de otro mensaje
   if (mensajes().some(o => Math.abs(o.y - y) < 24)) correrDesde(y - 12, 40);
-  const r = completarRelacion({ id: uid("e"), type: "resp", from: { id: m.to.id }, to: { id: m.from.id }, y });
+  const r = completarRelacion({ id: uid("e"), type: "resp", from: { id: m.to.id }, to: Object.assign({}, m.from), y });
   S.edges.push(r); S.selEdges = [r.id];
 }
-const faltaRespuesta = (m) => m.type === "sinc" && m.from.id && m.to.id && m.from.id !== m.to.id &&
-  !mensajes().some(r => r.type === "resp" && r.from.id === m.to.id && r.to.id === m.from.id && r.y > m.y && !mensajes().some(o => o !== m && o.type === "sinc" && o.from.id === m.from.id && o.to.id === m.to.id && o.y > m.y && o.y < r.y));
+const faltaRespuesta = (m) => m.type === "sinc" && (m.from.id || m.from.puerta) && m.to.id && m.from.id !== m.to.id &&
+  ![...parejas(mensajes(), _excluyen, x => x.type === "sinc" || x.type === "asinc").values()].includes(m);
+
+/* ---------- mover un fragmento con lo que tiene adentro ---------- */
+/* Los mensajes que pasan adentro de esos fragmentos */
+function mensajesDeFragmentos(ids) {
+  const Rs = ids.map(getNode).filter(n => n && n.type === "frag").map(rectOf), x = (e) => e.id ? getNode(e.id).x : e.x;
+  return mensajes().filter(m => Rs.some(R => m.y > R.t && m.y < R.b && [m.from, m.to].some(e => x(e) > R.l && x(e) < R.r)));
+}
 
 const listaDe = (sirve, tope) => (v) => (Array.isArray(v) ? v : []).filter(sirve).slice(0, tope);
 const ICONO_MSJ = (punta, d) => `<path d="M5 3v17M29 3v17" class="d"/><path${d ? ' class="d"' : ""} d="M5 11H28"/>${punta}`;
@@ -202,7 +230,7 @@ const AB = '<path d="M22.5 7l6 4-6 4"/>';
 const UML = {
   marco: "sd", conMarco: true, suelto: true, tirador: false, tituloMenu: "MENSAJES",
   tipos: {
-    linea: { nombre: "Línea de vida", corto: "Línea", tecla: "L", atras: true, nuevo: () => ({ label: ": Clase" }), icono: '<rect class="h" x="6" y="1.5" width="22" height="8"/><path class="d" d="M17 9.5v11"/>', ayuda: "Un participante: nombre : Tipo" },
+    linea: { nombre: "Línea de vida", corto: "Línea", tecla: "L", atras: true, nuevo: () => ({ label: ": Clase", fin: false }), icono: '<rect class="h" x="6" y="1.5" width="22" height="8"/><path class="d" d="M17 9.5v11"/>', ayuda: "Un participante: nombre : Tipo" },
     actor: { nombre: "Actor", tecla: "A", atras: true, nuevo: () => ({ label: "Actor" }), icono: '<circle class="h" cx="17" cy="4" r="2.7"/><path d="M17 6.7v6M12 9.2h10M17 12.7l-4 4.4M17 12.7l4 4.4"/><path class="d" d="M17 17v4"/>', ayuda: "Una línea de vida con el monigote" },
     frag: { nombre: "Fragmento", tecla: "F", atras: true, orden: 1, redim: true, recuadro: true, calcula: [], nuevo: () => ({ w: 320, h: 140, op: "opt", param: "", guardas: [""], cortes: [] }),
       campos: { label: "", op: Object.keys(OPERADORES), guardas: listaDe(x => typeof x === "string", 30), cortes: listaDe(x => typeof x === "number" && isFinite(x), 29) },
@@ -238,8 +266,22 @@ const UML = {
   revisar: revisarSecuencia,
   panel: panelSecuencia,
   panelVacio: () => S.edges.some(e => e.type !== "ancla") ? [{ titulo: "Espacio", campos: [{ tipo: "boton", id: "f-compactar", et: "Compactar", al: compactar }], pista: "Junta los mensajes que quedaron muy separados, sin cambiar el orden." }] : [],
+  lleva: (n) => n.type === "frag" ? contenidos(n).filter(m => !esLinea(m)) : [],
+  alEmpezarMover: (d) => {
+    const ms = mensajesDeFragmentos(d.orig.map(o => o.id));
+    if (!ms.length) return;
+    d.msjs = ms.map(m => ({ id: m.id, y: m.y })); d.dyMin = PRIMERO - Math.min(...ms.map(m => m.y));
+    d.alCorrer = (dy) => { for (const o of d.msjs) { const m = getEdge(o.id); if (m) m.y = o.y + dy; } };
+  },
+  alCorrer: (ids, dx, dy) => {                      // con las flechas del teclado y al alinear
+    const ms = mensajesDeFragmentos(ids);
+    if (ms.some(m => m.y + dy < PRIMERO)) return false;
+    for (const m of ms) m.y += dy;
+  },
+  // una respuesta que sale de lo dibujado sale siempre por una puerta: no hay respuestas perdidas
+  alCargar: () => { for (const e of S.edges) if (e.type === "resp") for (const x of [e.from, e.to]) if (!x.id) x.puerta = true; },
   nodoEn: nodoParaNota, alApretar: apretarEnSecuencia, alMover: moverEnSecuencia, alSoltar: soltarEnSecuencia, alCancelar: cancelarEnSecuencia,
-  alMoverNodo: (n, o) => { if (esLinea(n)) n.y = o.y; if (n.type === "inv") pegarInvariante(n); },
+  alMoverNodo: (n, o) => { if (esLinea(n)) n.y = o.y; if (n.type === "inv" && S.sel.includes(n.id)) pegarInvariante(n); },
   alPoner: (n) => { if (n.type === "inv") pegarInvariante(n); acomodar(); },
   alEstirar: (n, d) => { if (n.type === "frag" && d.dir.includes("n")) n.cortes = d.orig.cortes.map(c => c + (d.orig.y - d.orig.h / 2) - (n.y - n.h / 2)); },
   alDobleClic: dobleClicSecuencia,

@@ -33,9 +33,11 @@ window.addEventListener("keydown", ev => {
     const d = ev.shiftKey ? 1 : S.grid;
     const dx = ev.key === "ArrowLeft" ? -d : ev.key === "ArrowRight" ? d : 0;
     const dy = ev.key === "ArrowUp" ? -d : ev.key === "ArrowDown" ? d : 0;
-    if (HERRAMIENTA.direcciones) correrManuales(manualesEntre(new Set(S.sel)), dx, dy);
-    S.sel.map(buscarNodo).forEach(n => { if (n) { n.x += dx; n.y += dy; } });
-    render(); clearTimeout(window._kt); window._kt = setTimeout(commit, 400);
+    const ids = juntosCon(S.sel);
+    if (HERRAMIENTA.alCorrer && HERRAMIENTA.alCorrer(ids, dx, dy) === false) return;
+    if (HERRAMIENTA.direcciones) correrManuales(manualesEntre(new Set(ids)), dx, dy);
+    ids.map(buscarNodo).forEach(n => { if (n) { n.x += dx; n.y += dy; } });
+    render(); commitPronto();
   }
 });
 window.addEventListener("keyup", ev => { if (ev.code === "Space") spaceDown = false; });

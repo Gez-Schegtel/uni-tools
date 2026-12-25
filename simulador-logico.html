@@ -469,7 +469,7 @@ svg#canvas{
         </pattern>
       </defs>
       <g id="viewport">
-        <rect id="gridbg" x="-6000" y="-6000" width="14000" height="14000" fill="url(#gridPat10)"/>
+        <rect id="gridbg" x="-60000" y="-60000" width="140000" height="140000" fill="url(#gridPat10)"/>
         <g id="gAtras"></g>
         <g id="gWires"></g>
         <g id="gNodes"></g>
@@ -630,6 +630,10 @@ const svg = $("#canvas"), viewport = $("#viewport");
 svg.addEventListener("dragstart", ev => ev.preventDefault());
 svg.addEventListener("selectstart", ev => ev.preventDefault());
 svg.addEventListener("pointerdown", () => {
+  // lo que se estaba escribiendo se confirma antes de tocar la hoja: el clic rehace el panel y
+  // Firefox no llega a avisar («change») que el campo había cambiado, así que no entraba al historial
+  const a = document.activeElement;
+  if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) a.blur();
   const s = getSelection();
   if (s && s.rangeCount && !s.isCollapsed) s.removeAllRanges();
 }, true);
@@ -756,6 +760,8 @@ function sanearIds(lista, prefijo, vistos) {
 }
 /* El elemento (nodo, bloque, compuerta) con ese id, sin importar cómo se llame la colección */
 const buscarNodo = (id) => S[HERRAMIENTA.nodos].find(n => n.id === id);
+/* Lo que se mueve al mover esos: ellos y, si la herramienta tiene contenedores, lo que llevan adentro */
+const juntosCon = (ids) => HERRAMIENTA.juntos ? HERRAMIENTA.juntos(ids) : ids;
 /* ======================= el documento: nombre, abrir, guardar y exportar =======================
    Lo que se guarda en el JSON y viaja adentro del SVG lo arma docDatos() de cada
    herramienta; lo que llega de un archivo lo valida su cargarDoc(). Esto es el resto,
@@ -812,7 +818,7 @@ function abrirTexto(txt, nombreDelArchivo) {
   if (!d || docAjeno(d) || !Array.isArray(d[HERRAMIENTA.nodos])) return toast(HERRAMIENTA.textos.noEsDoc);
   // si todo lo que traía se descarta por inválido, no era un documento de esta herramienta:
   // se vuelve al diagrama de antes sin tocar el historial ni el autoguardado
-  const previo = snapshot();
+  const previo = snapshot(), traia = cuantosTiene(d);
   cargarDoc(d, nombreDelArchivo && nombreDelArchivo.replace(/\.(json|svg)$/i, ""));
   if (d[HERRAMIENTA.nodos].length > 0 && S[HERRAMIENTA.nodos].length === 0) {
     restore(previo); render();
@@ -820,7 +826,17 @@ function abrirTexto(txt, nombreDelArchivo) {
   }
   commit(); fit();
   $("#ov-io").classList.remove("show");
-  toast(HERRAMIENTA.textos.cargado);
+  toast(avisoDeCarga(d, traia, cuantosTiene(S)));
+}
+/* Un archivo hecho con una versión más nueva puede traer cosas que ésta no conoce: se descartan
+   (no habría cómo dibujarlas), pero se dice, porque al guardarlo desde acá se pierden. */
+const cuantosTiene = (d) => [HERRAMIENTA.nodos, HERRAMIENTA.conexiones].map(k => Array.isArray(d[k]) ? d[k].length : 0);
+function avisoDeCarga(d, traia, quedaron) {
+  const n = traia[0] - quedaron[0], c = traia[1] - quedaron[1], hay = (k, uno, varios) => k > 0 ? [k === 1 ? "1 " + uno : k + " " + varios] : [];
+  const faltan = hay(n, "elemento", "elementos").concat(hay(c, "conexión", "conexiones")).join(" y ");
+  const nuevo = num(d.version, 0) > VERSION_DOC ? "Este archivo es de una versión más nueva de uni-tools" : "";
+  if (!faltan) return nuevo ? nuevo + ": puede faltar algo" : HERRAMIENTA.textos.cargado;
+  return (nuevo || HERRAMIENTA.textos.cargado) + ", pero " + (n + c === 1 ? "quedó" : "quedaron") + " afuera " + faltan + " que no se " + (n + c === 1 ? "pudo" : "pudieron") + " dibujar";
 }
 
 function download(name, blob) {
@@ -837,19 +853,32 @@ function aBase64(s) {
   for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
   return btoa(bin);
 }
-/* El PNG sale de dibujar el SVG en un canvas, al triple de tamaño */
+/* El PNG sale de dibujar el SVG en un canvas, al triple de tamaño. Un dibujo enorme va a menos:
+   pasado cierto tamaño el navegador devuelve una imagen vacía. */
+const escalaPNG = (W, H) => Math.min(3, Math.sqrt(1.2e8 / (W * H)), 30000 / Math.max(W, H));
+const FALLO_PNG = "No se pudo generar el PNG: probá con el SVG";
+/* Promesa de { blob, escala } */
+function armarPNG(s, W, H, fondo) {
+  return new Promise((listo, mal) => {
+    const img = new Image();
+    img.onload = () => {
+      const escala = escalaPNG(W, H), c = document.createElement("canvas");
+      c.width = Math.round(W * escala); c.height = Math.round(H * escala);
+      const ctx = c.getContext("2d");
+      if (!ctx) return mal(new Error(FALLO_PNG));
+      ctx.fillStyle = fondo; ctx.fillRect(0, 0, c.width, c.height);
+      ctx.drawImage(img, 0, 0, c.width, c.height);
+      c.toBlob(blob => blob ? listo({ blob, escala }) : mal(new Error(FALLO_PNG)), "image/png");
+    };
+    img.onerror = () => mal(new Error(FALLO_PNG));
+    img.src = "data:image/svg+xml;base64," + aBase64(new XMLSerializer().serializeToString(s));
+  });
+}
 function descargarPNG(s, W, H, fondo, nombre) {
-  const img = new Image();
-  img.onload = () => {
-    const sc = 3, c = document.createElement("canvas");
-    c.width = W * sc; c.height = H * sc;
-    const ctx = c.getContext("2d");
-    ctx.fillStyle = fondo; ctx.fillRect(0, 0, c.width, c.height);
-    ctx.drawImage(img, 0, 0, c.width, c.height);
-    c.toBlob(bl => { download(nombre, bl); toast("PNG descargado (3×)"); });
-  };
-  img.onerror = () => toast("No se pudo generar el PNG");
-  img.src = "data:image/svg+xml;base64," + aBase64(new XMLSerializer().serializeToString(s));
+  return armarPNG(s, W, H, fondo).then(({ blob, escala }) => {
+    download(nombre, blob);
+    toast(`PNG descargado (${String(Math.round(escala * 10) / 10).replace(".", ",")}×)` + (escala < 3 ? ": el dibujo es muy grande para el triple" : ""));
+  }, (e) => toast(e.message));
 }
 
 /* ---- armado del SVG exportado ----
@@ -940,13 +969,19 @@ function commit() {
   redoStack = []; lastSnap = s;
   autoguardar();
 }
+/* Lo que se mueve con las flechas del teclado entra al historial cuando se deja de apretar */
+let _pendiente = 0;
+function commitPronto() { clearTimeout(_pendiente); _pendiente = setTimeout(commitPendiente, 400); }
+function commitPendiente() { if (_pendiente) { clearTimeout(_pendiente); _pendiente = 0; commit(); } }
 function undo() {
+  commitPendiente();
   if (!undoStack.length) return;
   redoStack.push(snapshot());
   const s = undoStack.pop(); restore(s); lastSnap = s; render();
   autoguardar();
 }
 function redo() {
+  commitPendiente();
   if (!redoStack.length) return;
   undoStack.push(snapshot());
   const s = redoStack.pop(); restore(s); lastSnap = s; render();
@@ -1625,11 +1660,13 @@ function alinear(kind) {
     return;
   }
   if (ns.length < 2) { toast("Elegí al menos dos elementos"); return; }
-  const rs = ns.map(rectOf);
-  if (kind === "left") { const v = Math.min(...rs.map(r => r.l)); ns.forEach((n, i) => n.x = snapV(n.x + v - rs[i].l)); }
-  if (kind === "right") { const v = Math.max(...rs.map(r => r.r)); ns.forEach((n, i) => n.x = snapV(n.x + v - rs[i].r)); }
-  if (kind === "top") { const v = Math.min(...rs.map(r => r.t)); ns.forEach((n, i) => n.y = snapV(n.y + v - rs[i].t)); }
-  if (kind === "bottom") { const v = Math.max(...rs.map(r => r.b)); ns.forEach((n, i) => n.y = snapV(n.y + v - rs[i].b)); }
+  const rs = ns.map(rectOf), antes = ns.map(n => [n.x, n.y]);
+  // con elementos de distinto tamaño (UML) va a la grilla el borde común; si no, el centro de cada uno
+  const exacto = HERRAMIENTA.bordesExactos, borde = (v) => exacto ? snapV(v) : v, centro = (v) => exacto ? v : snapV(v);
+  if (kind === "left") { const v = borde(Math.min(...rs.map(r => r.l))); ns.forEach((n, i) => n.x = centro(n.x + v - rs[i].l)); }
+  if (kind === "right") { const v = borde(Math.max(...rs.map(r => r.r))); ns.forEach((n, i) => n.x = centro(n.x + v - rs[i].r)); }
+  if (kind === "top") { const v = borde(Math.min(...rs.map(r => r.t))); ns.forEach((n, i) => n.y = centro(n.y + v - rs[i].t)); }
+  if (kind === "bottom") { const v = borde(Math.max(...rs.map(r => r.b))); ns.forEach((n, i) => n.y = centro(n.y + v - rs[i].b)); }
   if (kind === "cx") { const v = ns.reduce((a, n) => a + n.x, 0) / ns.length; ns.forEach(n => n.x = snapV(v)); }
   if (kind === "cy") { const v = ns.reduce((a, n) => a + n.y, 0) / ns.length; ns.forEach(n => n.y = snapV(v)); }
   if (kind === "dh") {
@@ -1643,6 +1680,11 @@ function alinear(kind) {
     s.forEach((n, i) => n.y = snapV(s[0].y + step * i));
   }
   const movidos = new Set(ns.map(n => n.id));
+  ns.forEach((n, i) => {                            // un contenedor se lleva lo que tiene adentro
+    const dx = n.x - antes[i][0], dy = n.y - antes[i][1], suyos = juntosCon([n.id]).filter(id => !movidos.has(id));
+    if (HERRAMIENTA.alCorrer) HERRAMIENTA.alCorrer([n.id], dx, dy);
+    suyos.map(buscarNodo).forEach(m => { m.x += dx; m.y += dy; });
+  });
   S[HERRAMIENTA.conexiones].forEach(c => { if (movidos.has(c.from.id) || movidos.has(c.to.id)) rutaAuto(c); });
   commit(); render();
 }
@@ -3625,9 +3667,11 @@ window.addEventListener("keydown", ev => {
     const d = ev.shiftKey ? 1 : S.grid;
     const dx = ev.key === "ArrowLeft" ? -d : ev.key === "ArrowRight" ? d : 0;
     const dy = ev.key === "ArrowUp" ? -d : ev.key === "ArrowDown" ? d : 0;
-    if (HERRAMIENTA.direcciones) correrManuales(manualesEntre(new Set(S.sel)), dx, dy);
-    S.sel.map(buscarNodo).forEach(n => { if (n) { n.x += dx; n.y += dy; } });
-    render(); clearTimeout(window._kt); window._kt = setTimeout(commit, 400);
+    const ids = juntosCon(S.sel);
+    if (HERRAMIENTA.alCorrer && HERRAMIENTA.alCorrer(ids, dx, dy) === false) return;
+    if (HERRAMIENTA.direcciones) correrManuales(manualesEntre(new Set(ids)), dx, dy);
+    ids.map(buscarNodo).forEach(n => { if (n) { n.x += dx; n.y += dy; } });
+    render(); commitPronto();
   }
 });
 window.addEventListener("keyup", ev => { if (ev.code === "Space") spaceDown = false; });
@@ -3750,14 +3794,18 @@ function cargarEjemplo(cual) {
 /* ======================= autoguardado =======================
    Lo que se va haciendo queda guardado en este navegador (localStorage), una copia por
    herramienta: al volver a abrirla se recupera tal como quedó. Se guarda un rato después de
-   cada cambio y siempre al salir de la página. Es una red de seguridad, no reemplaza a
-   "Guardar": no viaja a otra compu ni a otro navegador. */
+   cada cambio y al salir de la página, pero sólo si esta pestaña cambió algo: una abierta de
+   más no pisa lo que se hizo en otra. Es una red de seguridad, no reemplaza a "Guardar": no
+   viaja a otra compu ni a otro navegador. */
 const CLAVE_AUTO = "uni-tools-autoguardado-" + HERRAMIENTA.clave;
 let autoActivo = false, autoOk = true, autoTimer = 0;
+let autoUltimo = "", autoAjeno = false;            // lo último que guardó (o recuperó) esta pestaña, y si otra guardó después
 function guardarAhora() {
   if (!autoActivo) return;
   clearTimeout(autoTimer);
-  try { localStorage.setItem(CLAVE_AUTO, JSON.stringify({ guardado: Date.now(), doc: docDatos() })); autoOk = true; }
+  const doc = JSON.stringify(docDatos());
+  if (doc === autoUltimo && autoOk) return;
+  try { localStorage.setItem(CLAVE_AUTO, `{"guardado":${Date.now()},"doc":${doc}}`); autoOk = true; autoUltimo = doc; autoAjeno = false; }
   catch (e) { autoOk = false; }                    // modo privado, cuota llena, etc.
 }
 function autoguardar() {
@@ -3774,7 +3822,19 @@ function recuperarAutoguardado() {
   } catch (e) { return false; }
 }
 window.addEventListener("pagehide", guardarAhora);
-document.addEventListener("visibilitychange", () => { if (document.hidden) guardarAhora(); });
+document.addEventListener("visibilitychange", () => { if (document.hidden) guardarAhora(); else avisarOtraPestania(); });
+/* Otra pestaña de esta misma herramienta guardó: se avisa cuando esta se vuelve a mirar. No se
+   cambia sola, porque puede tener otro diagrama abierto a propósito. */
+window.addEventListener("storage", ev => {
+  if (ev.key !== CLAVE_AUTO || !ev.newValue || !autoActivo) return;
+  autoAjeno = true;
+  if (!document.hidden) avisarOtraPestania();
+});
+function avisarOtraPestania() {
+  if (!autoAjeno) return;
+  autoAjeno = false;
+  toast(HERRAMIENTA.textos.otraPestania || "Este diagrama cambió en otra pestaña. Recargá la página para verlo; si seguís acá, lo que hagas lo reemplaza.");
+}
 // Si el navegador no deja guardar y hay algo dibujado, avisa antes de cerrar o recargar
 window.addEventListener("beforeunload", ev => {
   guardarAhora();
@@ -3797,7 +3857,7 @@ function arrancar(cargarEjemploInicial) {
   if (recuperarAutoguardado()) { fit(); setTimeout(() => toast("Se recuperó tu último diagrama"), 60); }
   else cargarEjemploInicial();
   lastSnap = snapshot(); undoStack = []; redoStack = [];
-  autoActivo = true;
+  autoUltimo = JSON.stringify(docDatos()); autoActivo = true;
   window.addEventListener("resize", render);
 }
 /* ======================= arranque ======================= */

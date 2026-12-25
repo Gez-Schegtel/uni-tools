@@ -21,6 +21,8 @@ const ESTILO_UML = {
   "u-llena":  { fill: "@linea", stroke: "@linea", "stroke-width": 1.4, "stroke-linejoin": "round" },
   // los rótulos de las líneas llevan un halo del color del fondo, para leerse aunque pase otra por atrás
   "u-rotulo": { "font-family": LETRA, fill: "@texto", stroke: "@fondo", "stroke-width": 4, "stroke-linejoin": "round", "paint-order": "stroke" },
+  // al exportar, el halo es otro texto atrás: LibreOffice no conoce paint-order y pintaba el borde encima de la letra
+  "u-halo":   { "font-family": LETRA, fill: "@fondo", stroke: "@fondo", "stroke-width": 4, "stroke-linejoin": "round" },
 };
 (function ponerEstilos() {
   const s = document.createElement("style");
@@ -35,6 +37,11 @@ function aplicarTema() {
 }
 /* En el SVG exportado no hay hoja de estilos: cada clase pasa a atributos, con los colores resueltos */
 function inlinarEstilos(raiz) {
+  raiz.querySelectorAll(".u-rotulo").forEach(t => {
+    const h = t.cloneNode(true);
+    h.setAttribute("class", "u-halo"); h.setAttribute("data-halo", ""); t.setAttribute("class", "u-texto");
+    t.before(h);
+  });
   raiz.querySelectorAll("[class]").forEach(e => {
     for (const c of e.getAttribute("class").split(/\s+/)) for (const [k, v] of Object.entries(ESTILO_UML[c] || {}))
       if (!e.hasAttribute(k)) e.setAttribute(k, typeof v === "string" && v[0] === "@" ? varLocal(e, v.slice(1)) : v);

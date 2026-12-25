@@ -40,7 +40,10 @@ mostrarEjercicio();
 calcular();
 activarVista(recordado ? recordado.vista : "bode");
 activarTab(recordado ? recordado.seccion : "herramienta");
-alArrancar = JSON.stringify(docDatos());
+ultimoGuardado = JSON.stringify(docDatos());
 recordar = true;
 window.addEventListener("pagehide", guardar);
+window.addEventListener("storage", ev => {
+  if (ev.key === CLAVE_AUTO && ev.newValue) toast("Esto cambió en otra pestaña. Recargá la página para verlo; si seguís acá, lo que hagas lo reemplaza.");
+});
 if (recordado) setTimeout(() => toast("Se recuperó lo último que estabas haciendo"), 60);

@@ -128,8 +128,9 @@ function dibujarCeja(g, x, y, tipo, resto) {
 }
 const anchoCeja = (tipo, resto) => anchoTexto(tipo, 12.5, "b") + (resto ? 6 + anchoTexto(resto, 12.5) : 0) + 22;
 /* La caja del marco alrededor de lo dibujado (b), con lugar arriba para el encabezado */
+const MARGEN_MARCO = 22;
 function cajaMarco(b) {
-  const m = 22, ancho = anchoCeja(UML.marco, S.marco.nombre) + 24;
+  const m = MARGEN_MARCO, ancho = anchoCeja(UML.marco, S.marco.nombre) + 24;
   return { l: b.l - m, t: b.t - m - 22, r: Math.max(b.r + m, b.l - m + ancho), b: b.b + m };
 }
 function dibujarMarcoUML(capa, b) {

@@ -16,13 +16,19 @@ function commit() {
   redoStack = []; lastSnap = s;
   autoguardar();
 }
+/* Lo que se mueve con las flechas del teclado entra al historial cuando se deja de apretar */
+let _pendiente = 0;
+function commitPronto() { clearTimeout(_pendiente); _pendiente = setTimeout(commitPendiente, 400); }
+function commitPendiente() { if (_pendiente) { clearTimeout(_pendiente); _pendiente = 0; commit(); } }
 function undo() {
+  commitPendiente();
   if (!undoStack.length) return;
   redoStack.push(snapshot());
   const s = undoStack.pop(); restore(s); lastSnap = s; render();
   autoguardar();
 }
 function redo() {
+  commitPendiente();
   if (!redoStack.length) return;
   undoStack.push(snapshot());
   const s = redoStack.pop(); restore(s); lastSnap = s; render();

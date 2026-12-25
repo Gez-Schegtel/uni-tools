@@ -18,7 +18,7 @@ const abrirCon = async (page, info, archivo, ...datos) => { info.errores = await
 const relacion = (page, id) => page.evaluate((id) => {
   const g = document.querySelector(`#gEdges [data-eid="${id}"]`), l = g.querySelector(".u-rel");
   const e = [...buildExportSVG().svg.querySelectorAll("[data-eid]")].find((x) => x.dataset.eid === id), le = e.querySelector("path");
-  const puntas = (r) => [...r.querySelectorAll("[data-punta]")].map((p) => p.dataset.punta), rot = (r) => [...r.querySelectorAll("text")].map((t) => t.textContent);
+  const puntas = (r) => [...r.querySelectorAll("[data-punta]")].map((p) => p.dataset.punta), rot = (r) => [...r.querySelectorAll("text:not([data-halo])")].map((t) => t.textContent);
   return { rayada: getComputedStyle(l).strokeDasharray !== "none", rayadaSVG: le.hasAttribute("stroke-dasharray"), puntas: puntas(g), puntasSVG: puntas(e), rotulos: rot(g), rotulosSVG: rot(e) };
 }, id);
 const igualEnSVG = async (page, id, espera) => {
@@ -348,7 +348,7 @@ test("secuencia: un mensaje se tira de una línea a otra; afuera queda perdido, 
   expect(await page.evaluate(() => { const e = S.edges[0]; return [e.type, e.from.id, e.to.id, e.y]; })).toEqual(["sinc", "a", "b", 140]);
   await tirar("2", 260, 370, 180);
   expect(await page.evaluate(() => S.edges[1].to)).toEqual({ x: 370 });
-  await tirar("3", 260, 370, 220);                                  // una respuesta perdida no tiene sentido
+  await tirar("5", 260, 370, 220);                                  // una destrucción perdida no tiene sentido
   expect(await page.evaluate(() => S.edges.length)).toBe(2);
   await tirar("1", 480, 480, 260);                                  // a sí misma
   expect(await page.evaluate(() => [S.edges[2].from.id, S.edges[2].to.id, S.edges[2].pts.length])).toEqual(["c", "c", 4]);
@@ -400,6 +400,77 @@ test("secuencia: una línea de vida se mueve sólo a los costados y el invariant
   const p = await aPantalla(page, 260, await page.evaluate(() => getNode("b").y));
   await arrastrar(page, p, [50, 90]);
   expect(await page.evaluate(() => [getNode("b").x, getNode("b").y + getNode("b").h / 2, getNode("i").x, getNode("i").y])).toEqual([310, 80, 310, 200]);
+});
+
+/* La llamada de siempre con un alt y una respuesta en cada operando (17.6.3.7) */
+const ALT = [L3.concat([["f", "frag", 270, 260, "", { op: "alt", w: 520, h: 200, guardas: ["bien", "else"], cortes: [100] }]]),
+  [["1", "sinc", "a", "b", { y: 120, label: "validar()" }], ["2", "resp", "b", "a", { y: 220, label: "hola" }], ["3", "resp", "b", "a", { y: 320, label: "no" }]]];
+
+test("secuencia: con una respuesta en cada operando de un alt no hay observaciones y la barra llega a la última", async ({ page }, info) => {
+  await abrirCon(page, info, SEC, ...ALT);
+  expect(await obs(page)).toEqual([]);
+  expect(await barras(page, "b")).toEqual([[120, 320]]);
+  await page.evaluate(() => { getNode("f").op = "opt"; commit(); render(); });       // si no se excluyen, la segunda sobra
+  expect(await obs(page)).toContain("17.4.3");
+});
+
+test("secuencia: mover un fragmento se lleva sus mensajes; con Alt se mueve sólo el recuadro", async ({ page }, info) => {
+  await abrirCon(page, info, SEC, ...ALT);
+  const ys = () => page.evaluate(() => [getNode("f").y].concat(S.edges.map((e) => e.y)));
+  const borde = () => aPantalla(page, 270 + 200, 160);
+  await arrastrar(page, await borde(), [0, 60]);
+  expect(await ys()).toEqual([320, 120, 280, 380]);
+  await page.keyboard.press("Control+z");
+  expect(await ys()).toEqual([260, 120, 220, 320]);
+  await page.keyboard.down("Alt"); await arrastrar(page, await borde(), [0, 60]); await page.keyboard.up("Alt");
+  expect(await ys()).toEqual([320, 120, 220, 320]);
+  await page.keyboard.press("Control+z"); await page.evaluate(() => { S.sel = ["f"]; render(); });
+  await page.keyboard.press("ArrowDown");
+  expect(await ys()).toEqual([270, 120, 230, 330]);
+  await arrastrar(page, await aPantalla(page, 470, 170), [0, -300]);                  // el primero de adentro no pasa de las cabezas
+  expect(await ys()).toEqual([140, 120, 100, 200]);
+});
+
+test("secuencia: una línea termina en × sin mensaje, debajo de lo último que le pasa (17.4.4)", async ({ page }, info) => {
+  await abrirCon(page, info, SEC, ...ALT);
+  await page.evaluate(() => { S.sel = ["b"]; render(); });
+  await page.check("#f-fin");
+  const r = await page.evaluate(() => ({ hasta: hastaDe(getNode("b")), cruces: document.querySelectorAll('[data-id="b"] [data-destruccion]').length, frag: rectOf(getNode("f")).b, otra: hastaDe(getNode("c")) }));
+  expect(r.cruces).toBe(1); expect(r.hasta).toBeGreaterThan(r.frag); expect(r.otra).toBeGreaterThan(r.hasta - 1);
+  expect(await obs(page)).toEqual([]);
+  // y con un mensaje a sí misma, la × va en la punta de la flecha
+  await page.evaluate(() => { getNode("b").fin = false; S.edges.push(completarRelacion({ id: "9", type: "destruir", from: { id: "c" }, to: { id: "c" }, y: 420 })); commit(); render(); });
+  expect(await page.evaluate(() => [hastaDe(getNode("c")), getEdge("9").pts.at(-1).y])).toEqual([440, 440]);
+});
+
+test("secuencia: un mensaje entra y otro sale por el borde del marco (17.4.4.3)", async ({ page }, info) => {
+  await abrirCon(page, info, SEC, L3);
+  const tirar = async (tecla, x1, x2, y) => { await page.keyboard.press("Escape"); await page.keyboard.press(tecla); const p = await aPantalla(page, x1, y), q = await aPantalla(page, x2, y); await arrastrar(page, p, [q.x - p.x, 0]); };
+  await tirar("1", 640, 480, 140);                                  // desde afuera del marco
+  await tirar("3", 480, 640, 200);
+  await page.evaluate(() => { S.edges[0].label = "calcularTotalDeLaCompra(): Real"; S.sel = []; S.selEdges = []; commit(); render(); });
+  const r = await page.evaluate(() => { const m = document.querySelector(".marco-uml rect").getBBox(); return { der: m.x + m.width, puntas: S.edges.map((e) => e[e.type === "resp" ? "to" : "from"]), xs: [S.edges[0].pts[0].x, S.edges[1].pts[1].x], circulos: document.querySelectorAll('[data-punta="encontrado"], [data-punta="perdido"]').length,
+    rotulo: UML.rotulos(S.edges[0]).map(cajaRotulo)[0] }; });
+  expect(r.puntas.every((p) => p.puerta)).toBe(true); expect(r.circulos).toBe(0);
+  for (const x of r.xs) expect(Math.abs(x - r.der)).toBeLessThan(.5);
+  expect(r.rotulo.r).toBeLessThan(r.der); expect(r.rotulo.l).toBeGreaterThan(480);
+  expect((await obs(page)).filter((c) => c === "17.4.3")).toEqual([]);
+  // guardado y abierto, igual; sin la puerta, es un mensaje encontrado
+  await page.evaluate(() => { const d = JSON.stringify(docDatos()); abrirTexto(d, "x"); S.selEdges = [S.edges[0].id]; render(); });
+  expect(await page.evaluate(() => S.edges.map((e) => !!(e.from.puerta || e.to.puerta)))).toEqual([true, true]);
+  await page.uncheck("#f-puerta");
+  expect(await page.evaluate(() => document.querySelectorAll('[data-punta="encontrado"]').length)).toBe(1);
+});
+
+test("casos: con las flechas y al alinear, el sistema también se lleva lo de adentro", async ({ page }, info) => {
+  await abrirCon(page, info, CASOS, UC);
+  const xs = () => page.evaluate(() => ["s", "u", "a"].map((i) => getNode(i).x));
+  await page.evaluate(() => { S.sel = ["s"]; render(); });
+  await page.keyboard.press("ArrowRight");
+  expect(await xs()).toEqual([430, 340, 60]);
+  await page.evaluate(() => { S.sel = ["s", "a"]; alinear("left"); });
+  const r = await page.evaluate(() => [rectOf(getNode("s")).l - rectOf(getNode("a")).l, getNode("s").x - getNode("u").x]);
+  expect(r).toEqual([0, 90]);
 });
 
 /* ======================= rendimiento ======================= */

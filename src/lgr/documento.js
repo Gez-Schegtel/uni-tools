@@ -24,14 +24,14 @@ function aplicarDoc(g) {
   return true;
 }
 
-/* ---------- autoguardado: sólo después de que el usuario cambia algo ---------- */
-let autoActivo = false, docAlArrancar = null;
+/* ---------- autoguardado: sólo si el usuario cambió algo ----------
+   Entrar y salir no deja nada, y una pestaña abierta de más no pisa lo que se hizo en otra. */
+let autoActivo = false, ultimoGuardado = null;
 function autoguardar() {
   if (!autoActivo) return;
-  try {
-    // si no había nada guardado y el ejercicio es el de arranque, entrar y salir no deja nada
-    if (!localStorage.getItem(CLAVE_AUTO_LGR) && JSON.stringify(docDatos()) === docAlArrancar) return;
-    localStorage.setItem(CLAVE_AUTO_LGR, JSON.stringify({ guardado: Date.now(), doc: docDatos() })); } catch (e) {}
+  const doc = JSON.stringify(docDatos());
+  if (doc === ultimoGuardado) return;
+  try { localStorage.setItem(CLAVE_AUTO_LGR, `{"guardado":${Date.now()},"doc":${doc}}`); ultimoGuardado = doc; } catch (e) {}
 }
 function recuperarAutoguardado() {
   try {
@@ -48,6 +48,9 @@ function recuperarAutoguardado() {
   return false;
 }
 window.addEventListener('pagehide', autoguardar);
+window.addEventListener('storage', ev => {
+  if (ev.key === CLAVE_AUTO_LGR && ev.newValue) toast('Este ejercicio cambió en otra pestaña. Recargá la página para verlo; si seguís acá, lo que hagas lo reemplaza.');
+});
 
 /* ---------- guardar y abrir archivos ---------- */
 function descargar(nombre, blob) {

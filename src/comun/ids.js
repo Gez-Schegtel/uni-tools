@@ -39,3 +39,5 @@ function sanearIds(lista, prefijo, vistos) {
 }
 /* El elemento (nodo, bloque, compuerta) con ese id, sin importar cómo se llame la colección */
 const buscarNodo = (id) => S[HERRAMIENTA.nodos].find(n => n.id === id);
+/* Lo que se mueve al mover esos: ellos y, si la herramienta tiene contenedores, lo que llevan adentro */
+const juntosCon = (ids) => HERRAMIENTA.juntos ? HERRAMIENTA.juntos(ids) : ids;

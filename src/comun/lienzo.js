@@ -15,6 +15,10 @@ const svg = $("#canvas"), viewport = $("#viewport");
 svg.addEventListener("dragstart", ev => ev.preventDefault());
 svg.addEventListener("selectstart", ev => ev.preventDefault());
 svg.addEventListener("pointerdown", () => {
+  // lo que se estaba escribiendo se confirma antes de tocar la hoja: el clic rehace el panel y
+  // Firefox no llega a avisar («change») que el campo había cambiado, así que no entraba al historial
+  const a = document.activeElement;
+  if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) a.blur();
   const s = getSelection();
   if (s && s.rangeCount && !s.isCollapsed) s.removeAllRanges();
 }, true);

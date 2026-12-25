@@ -23,14 +23,20 @@ function pegarInvariante(n) {
   const l = S.nodes.filter(esLinea).sort((a, b) => Math.abs(a.x - n.x) - Math.abs(b.x - n.x))[0];
   if (l) { n.linea = l.id; n.x = l.x; }
 }
-const extremoEn = (l, w) => l ? { id: l.id } : { x: snapV(w.x) };
+/* Suelto adentro del marco, un mensaje es encontrado o perdido; en el borde o más allá, entra o sale por
+   una puerta. Una respuesta suelta es siempre de una puerta: contesta a quien llamó desde afuera. */
+function extremoEn(l, w, tipo) {
+  if (l) return { id: l.id };
+  const M = S.marco.ver && S.nodes.length && cajaMarco(bboxContenido());
+  return tipo === "resp" || (M && (w.x < M.l + 6 || w.x > M.r - 6)) ? { x: snapV(w.x), puerta: true } : { x: snapV(w.x) };
+}
 const alturaMensaje = (y) => Math.max(PRIMERO, snapV(y));
 
 function apretarEnSecuencia(w, t, ev) {
   if (herr && herr.rel && herr.rel !== "ancla") {
     const l = lineaEn(w), y = alturaMensaje(w.y);
-    if (origen) { const o = origen; origen = null; crearMensaje(o.tipo, o.de, extremoEn(l, w), o.y); pintarPista(); return true; }
-    drag = { kind: "mensaje-nuevo", tipo: herr.rel, de: extremoEn(l, w), y, cur: w, p0: { x: ev.clientX, y: ev.clientY }, moved: false };
+    if (origen) { const o = origen; origen = null; crearMensaje(o.tipo, o.de, extremoEn(l, w, o.tipo), o.y); pintarPista(); return true; }
+    drag = { kind: "mensaje-nuevo", tipo: herr.rel, de: extremoEn(l, w, herr.rel), y, cur: w, p0: { x: ev.clientX, y: ev.clientY }, moved: false };
     return true;
   }
   if (herr) return false;
@@ -66,7 +72,7 @@ function moverEnSecuencia(d, w, ev) {
     return render("lienzo");
   }
   if (d.kind === "punta") {
-    const e = getEdge(d.id), l = lineaEn(w), x = extremoEn(l, w), otra = d.cual === "from" ? "to" : "from", prueba = { [d.cual]: x, [otra]: e[otra] };
+    const e = getEdge(d.id), l = lineaEn(w), x = extremoEn(l, w, e.type), otra = d.cual === "from" ? "to" : "from", prueba = { [d.cual]: x, [otra]: e[otra] };
     if (mensajePosible(e.type, getNode(prueba.from.id), getNode(prueba.to.id))) return;
     if (JSON.stringify(x) === JSON.stringify(e[d.cual])) return;
     e[d.cual] = x; d.moved = true;
@@ -86,12 +92,13 @@ function crearMensaje(tipo, de, a, y) {
   if (tipo === "crear" && mensajes().some(m => m.type === "crear" && m.to.id === a.id)) { toast("Esa línea de vida ya se crea en otro mensaje"); return null; }
   const e = completarRelacion({ id: uid("e"), type: tipo, from: de, to: a, y, label: tipo === "sinc" || tipo === "asinc" ? "mensaje()" : "" });
   S.edges.push(e); S.sel = []; S.selEdges = [e.id];
+  if (tienePuerta(e)) S.marco.ver = true;          // la puerta está en el marco: sin marco no se entiende
   commit();
   return e;
 }
 function soltarEnSecuencia(d, w) {
   if (d.kind === "mensaje-nuevo") {
-    if (d.moved) return crearMensaje(d.tipo, d.de, extremoEn(lineaEn(w), w), d.y);
+    if (d.moved) return crearMensaje(d.tipo, d.de, extremoEn(lineaEn(w), w, d.tipo), d.y);
     if (!d.de.id) return toast("Empezá sobre una línea de vida");
     origen = d; pintarPista("Ahora hacé clic en la línea que lo recibe · Esc cancela");
   } else if (d.moved) commit();
@@ -100,6 +107,7 @@ function cancelarEnSecuencia(d) {
   if (d.kind === "mensaje") for (const o of d.orig) { const m = getEdge(o.id); if (m) m.y = o.y; }
   if (d.kind === "punta") { const e = getEdge(d.id); if (e) e[d.cual] = d.orig; }
   if (d.kind === "corte") { const n = getNode(d.id); if (n) n.cortes = d.orig; }
+  if (d.msjs) d.alCorrer(0);
 }
 /* La vista previa del mensaje y, si hay uno solo elegido, los puntos para cambiarle los extremos */
 function superpuestoSecuencia() {
@@ -140,12 +148,13 @@ function teclaSecuencia(k, ev) {
   ev.preventDefault();
   const d = (ev.shiftKey ? 1 : S.grid) * (k === "arrowup" ? -1 : 1);
   S.selEdges.map(getEdge).forEach(m => { if (m && m.type !== "ancla") m.y = Math.max(PRIMERO, m.y + d); });
-  render(); clearTimeout(window._kt); window._kt = setTimeout(commit, 400);
+  render(); commitPronto();
   return true;
 }
 function panelSecuencia(o) {
   if (!o.from) {
-    if (esLinea(o)) return [{ titulo: UML.tipos[o.type].nombre, campos: [{ de: o, k: "label", et: "Rótulo", tipo: "texto", pista: "nombre : Tipo" }], pista: "<code>nombre : Tipo</code>, <code>: Tipo</code> si no tiene nombre, o <code>self</code> (17.3.4). Se mueve sólo a los costados: la altura la da el tiempo." }];
+    if (esLinea(o)) return [{ titulo: UML.tipos[o.type].nombre, campos: [{ de: o, k: "label", et: "Rótulo", tipo: "texto", pista: "nombre : Tipo" }].concat(o.type === "linea" ? [{ de: o, k: "fin", et: "Termina en × (se destruye al final)", tipo: "casilla" }] : []),
+      pista: "<code>nombre : Tipo</code>, <code>: Tipo</code> si no tiene nombre, o <code>self</code> (17.3.4). Se mueve sólo a los costados: la altura la da el tiempo." }];
     if (o.type === "nota") return [{ titulo: "Nota", campos: [{ de: o, k: "label", et: "Texto", tipo: "area", filas: 5 }], pista: "Con «Unir nota» se la une a lo que comenta (7.2.4)." }];
     if (o.type === "ref") return [{ titulo: "Uso de interacción", campos: [{ de: o, k: "label", et: "Interacción", tipo: "texto", pista: "Validar(clave)" }], pista: "Cubre las líneas de vida que participan: estiralo de los bordes." }];
     if (o.type === "inv") return [{ titulo: "Invariante de estado", campos: [{ de: o, k: "label", et: "Condición", tipo: "texto", pista: "saldo >= 0" }], pista: "Va entre llaves sobre la línea de vida más cercana (17.2.4)." }];
@@ -162,10 +171,13 @@ function panelSecuencia(o) {
   const a = getNode(o.from.id), b = getNode(o.to.id), nom = (n, suelto) => n ? `<b>${esc(n.label.trim() || UML.tipos[n.type].nombre)}</b>` : suelto;
   if (o.type === "ancla") return [{ titulo: "Unión de nota", campos: [], pista: `Une ${nom(a)} con ${nom(b)}.` }];
   const tipos = Object.fromEntries(Object.entries(NOMBRE_MENSAJE).filter(([k]) => k !== "ancla" && (k === o.type || !mensajePosible(k, a, b))));
+  const suelto = !o.from.id ? o.from : !o.to.id ? o.to : null;
   const s = [{ titulo: "Mensaje", campos: [{ de: o, k: "label", et: "Rótulo", tipo: "texto", pista: o.type === "resp" ? "valor = m(): 3" : "nombre(argumentos)" },
-    { de: o, k: "type", et: "Tipo", tipo: "opcion", tabla: tipos, poner: v => { o.type = v; if (v === "asinc") o.activa = !!o.activa; else delete o.activa; } }],
-    pista: `De ${nom(a, "afuera (encontrado)")} a ${nom(b, "afuera (perdido)")}.` + (o.type === "resp" ? " El rótulo se puede dejar vacío si es obvio (17.4.4)." : "") }];
+    { de: o, k: "type", et: "Tipo", tipo: "opcion", tabla: tipos, poner: v => { o.type = v; if (v === "asinc") o.activa = !!o.activa; else delete o.activa; if (v === "resp" && suelto) { suelto.puerta = true; S.marco.ver = true; } } }],
+    pista: `De ${nom(a, o.from.puerta ? "afuera, por el borde del marco," : "afuera (encontrado)")} a ${nom(b, o.to.puerta ? "afuera, por el borde del marco" : "afuera (perdido)")}.` + (o.type === "resp" ? " El rótulo se puede dejar vacío si es obvio (17.4.4)." : "") }];
   if (o.type === "asinc") s[0].campos.push({ de: o, k: "activa", et: "Inicia una ejecución en quien lo recibe", tipo: "casilla" });
+  if (suelto && o.type !== "resp") s[0].campos.push({ id: "f-puerta", de: suelto, k: "puerta", et: (o.from.id ? "Sale" : "Entra") + " por el borde del marco (puerta)", tipo: "casilla",
+    poner: v => { if (v) { suelto.puerta = true; S.marco.ver = true; } else delete suelto.puerta; } });
   if (faltaRespuesta(o)) s[0].campos.push({ tipo: "boton", id: "f-responder", et: "Agregar la respuesta", al: () => agregarRespuesta(o) });
   s.push({ titulo: "Espacio", campos: [{ tipo: "boton", id: "f-lugar", et: "Hacer lugar arriba", al: () => correrDesde(o.y, 40) }], pista: "Baja este mensaje y todo lo que sigue." });
   return s;

@@ -160,14 +160,12 @@ function activarVista(v) {
 const docDatos = () => ({ version: 1, herramienta: "frecuencia", ...Object.fromEntries(CAMPOS.map(c => [c, $("#" + c).value])),
   vista: vistaPolar() ? "polar" : "bode", espejo: $("#espejo").checked, ejercicio: $("#ej-sel").value,
   seccion: [...document.querySelectorAll(".panel-tab")].find(s => !s.hidden).id });
-let recordar = false, alArrancar = null;
+let recordar = false, ultimoGuardado = null;
 function guardar() {
   if (!recordar) return;
-  try {
-    const d = JSON.stringify(docDatos());
-    if (d === alArrancar && !localStorage.getItem(CLAVE_AUTO)) return;       // entrar y salir no deja nada
-    localStorage.setItem(CLAVE_AUTO, JSON.stringify({ guardado: Date.now(), doc: JSON.parse(d) }));
-  } catch (e) {}
+  const d = JSON.stringify(docDatos());
+  if (d === ultimoGuardado) return;          // entrar y salir no deja nada, ni pisa lo que se hizo en otra pestaña
+  try { localStorage.setItem(CLAVE_AUTO, `{"guardado":${Date.now()},"doc":${d}}`); ultimoGuardado = d; } catch (e) {}
 }
 /* Lo recordado puede venir de otra versión o tocado a mano: sólo se toma lo que tiene sentido */
 function recuperar() {

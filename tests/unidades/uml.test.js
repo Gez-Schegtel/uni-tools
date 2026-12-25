@@ -166,6 +166,38 @@ test("secuencia: la revisión encuentra cada falta y cita su cláusula", () => {
   assert.deepEqual(r([A, B, F("opt", 50, 150, 80, 200)], [M("asinc", "a", "b", 100)]), ["17.6.3"]);
   const alt = clonar(sec.revisarSecuencia([A, F("alt", 50, 150, 80, 200, { cortes: [60], guardas: ["x"] })], [])); assert.deepEqual(alt.map(o => o.nivel), ["sugerencia"]);
 });
+test("secuencia: los operandos de un alt y lo que sigue a un break se excluyen (17.6.3.7, 17.6.3.9)", () => {
+  const L = (id, x) => N(id, "linea", id, { x, y: 40, w: 80, h: 30 }), M = (type, a, b, y, label = "") => E(type, a, b, { y, label: label || (type === "sinc" ? "m()" : "") });
+  const F = (op, t, b, mas = {}) => N("f" + op, "frag", "", { op, param: "", guardas: ["x", "else"], cortes: [], x: 300, y: (t + b) / 2, w: 560, h: b - t, ...mas });
+  const A = L("a", 100), B = L("b", 300), C = L("c", 500), alt = F("alt", 120, 320, { cortes: [100] }), corte = F("break", 120, 200, { guardas: ["mal"] });
+  const r = (n, e) => clausulas(sec.revisarSecuencia(n, e)), ej = (n, e) => clonar(sec.ejecuciones(e, sec.exclusiones(n)));
+  // una respuesta en cada operando
+  const dos = [M("sinc", "a", "b", 100), M("resp", "b", "a", 160, "bien"), M("resp", "b", "a", 260, "mal")];
+  assert.deepEqual(r([A, B, alt], dos), []); assert.deepEqual(ej([A, B, alt], dos), [{ linea: "b", y1: 100, y2: 260, nivel: 0 }]);
+  assert.deepEqual(r([A, B], dos), ["17.4.3"]);
+  assert.deepEqual(r([A, B, alt], dos.concat(M("resp", "b", "a", 300, "otra"))), ["17.4.3"]);       // dos en el mismo operando, no
+  // un break con la respuesta de error, y después la normal
+  const conCorte = [M("sinc", "a", "b", 100), M("resp", "b", "a", 160, "mal"), M("resp", "b", "a", 260, "bien")];
+  assert.deepEqual(r([A, B, corte], conCorte), []); assert.equal(ej([A, B, corte], conCorte)[0].y2, 260);
+  // el break corta sólo el fragmento que lo contiene: lo de después del loop sí pasa
+  const lazo = F("loop", 110, 220, { guardas: ["i"], param: "" });
+  assert.deepEqual(r([A, B, lazo, corte], conCorte), ["17.4.3"]);
+  // destruir en un operando y usar en el otro; crear en los dos
+  assert.deepEqual(r([A, B, C, alt], [M("destruir", "a", "c", 160), M("sinc", "a", "c", 260)]), []);
+  assert.deepEqual(r([A, B, C, alt], [M("destruir", "a", "c", 160), M("sinc", "a", "c", 200)]), ["17.4.4"]);
+  assert.deepEqual(r([A, B, C, alt], [M("crear", "a", "c", 160), M("crear", "a", "c", 260), M("sinc", "a", "c", 300)]), []);
+  assert.deepEqual(r([A, B, C, alt], [M("crear", "a", "c", 160), M("crear", "a", "c", 200)]), ["17.4.3"]);
+  // la línea destruida en un solo operando sigue de largo, con su × donde se destruye
+  const v = clonar(sec.vidaDe("c", [M("destruir", "a", "c", 160), M("sinc", "a", "c", 260)], sec.exclusiones([A, B, C, alt])));
+  assert.deepEqual([v.muere, v.cruces], [null, [160]]);
+});
+test("secuencia: la × al pie va debajo de lo último que pasa, y la de una autodestrucción en la punta", () => {
+  const n = N("a", "linea", "a", { x: 100, y: 40, w: 80, h: 30 }), f = N("f", "frag", "", { op: "opt", x: 100, y: 200, w: 200, h: 100, cortes: [], guardas: [""] });
+  const m = [E("sinc", "b", "a", { y: 180 })];
+  assert.equal(sec.pieDe(n, m, [], [n]), 204);
+  assert.equal(sec.pieDe(n, m, [], [n, f]), 270);
+  assert.deepEqual(clonar(sec.vidaDe("a", [E("destruir", "a", "a", { y: 300 })])), { nace: null, muere: 320, cruces: [320] });
+});
 test("cada observación nombra una cláusula y un elemento que existe", () => {
   const nodes = [N("a", "clase", "", { attrs: ":" }), N("b", "interfaz", "B")], edges = [E("generalizacion", "a", "b")];
   const obs = clonar(clases.revisarClases(nodes, edges)), ids = nodes.concat(edges).map(o => o.id);

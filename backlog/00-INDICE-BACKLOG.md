@@ -1,6 +1,6 @@
 # Backlog Ordenado de Especificaciones e Historias de Usuario — `uni-tools`
 
-Este directorio contiene el backlog completo derivado de [`INFORME_ANALISIS.md`](../INFORME_ANALISIS.md) más los requerimientos adicionales de UX y dominio solicitados, desglosado en **62 especificaciones técnicas e historias de usuario autocontenidas** (las `34` a `39` salen de la auditoría del 2026-11-03, hecha al integrar el simulador del LGR del proyecto original, las `40` a `46` de la revisión de estructura y estilo del mismo día, las `47` a `52` de la auditoría de seguridad y de la suite de pruebas, y las `53` en adelante del pedido del dueño sobre rendimiento, flechas, vista previa de conexión y modo oscuro) para poder trabajarlas una por una de forma ordenada, incremental y verificable.
+Este directorio contiene el backlog completo derivado de [`INFORME_ANALISIS.md`](../INFORME_ANALISIS.md) más los requerimientos adicionales de UX y dominio solicitados, desglosado en **63 especificaciones técnicas e historias de usuario autocontenidas** (las `34` a `39` salen de la auditoría del 2026-11-03, hecha al integrar el simulador del LGR del proyecto original, las `40` a `46` de la revisión de estructura y estilo del mismo día, las `47` a `52` de la auditoría de seguridad y de la suite de pruebas, y las `53` en adelante del pedido del dueño sobre rendimiento, flechas, vista previa de conexión y modo oscuro) para poder trabajarlas una por una de forma ordenada, incremental y verificable.
 
 ## Criterio de Priorización y Ordenamiento
 
@@ -149,6 +149,14 @@ Cada spec de este bloque detalla la **norma** que sigue y cómo la cumple: es un
 | **60** | ✅ Hecho | [`60-uml-diagrama-de-secuencia.md`](./60-uml-diagrama-de-secuencia.md) | Pedido del dueño | Funcionalidad | Alto | Líneas de vida, mensajes, ejecuciones que se arman solas y fragmentos combinados (cláusula 17). |
 | **61** | ✅ Hecho | [`61-sincronizar-con-el-proyecto-original.md`](./61-sincronizar-con-el-proyecto-original.md) | Pedido del dueño | Funcionalidad | Alto | Lo nuevo de `juli-sz/uni-tools`: respuesta en frecuencia, cables que se corren a mano, trazo y grosor, atajos del pie. |
 | **62** | ✅ Hecho | [`62-auditoria-de-errores-graficos-y-rendimiento.md`](./62-auditoria-de-errores-graficos-y-rendimiento.md) | Pedido del dueño | Bugs / Rendimiento | Alto | Simulador de 44 a 8 ms por paso, flechas que ya no saltan al arrastrar, SVG que se ven en cualquier programa y pruebas de contrato para lo que se agregue. |
+
+### Bloque 12 — Lo que pide Diseño de Sistemas (pedido del dueño, 2026-12-25)
+
+Sale de la [auditoría de diciembre](../auditoria/00-INDICE.md), en el orden que propone.
+
+| # | Estado | Archivo | Origen | Tipo | Esfuerzo | Resumen |
+| :-: | :-: | :--- | :---: | :---: | :---: | :--- |
+| **63** | ✅ Hecho | [`63-errores-de-la-auditoria-de-diciembre.md`](./63-errores-de-la-auditoria-de-diciembre.md) | Auditoría, doc. 02 | Bugs | Medio | Dos pestañas ya no se pisan, un `alt` bien hecho no tiene observaciones, el SVG se ve entero en LibreOffice y otros nueve arreglos. |
 
 ---
 

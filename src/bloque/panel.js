@@ -128,8 +128,10 @@ function wireInspector(nsel, esel) {
   const live = (id, fn) => enVivo(id, fn);
   live("n-label", v => nsel.forEach(n => n.label = v));
   live("n-font", v => nsel.forEach(n => n.font = +v || 14));
-  live("n-w", v => nsel.forEach(n => { n.w = +v || n.w; if (n.type === "sum") n.h = n.w; else if (!esMarco(n)) n.auto = false; }));
-  live("n-h", v => nsel.forEach(n => { n.h = +v || n.h; if (!esMarco(n)) n.auto = false; }));
+  // los mismos topes que al estirar con el mouse: con un número negativo el bloque desaparecía
+  const medida = (n, v, def) => { const k = +v; return k ? Math.max(n.type === "sum" ? 20 : 24, Math.min(n.type === "sum" ? 120 : 4000, k)) : def; };
+  live("n-w", v => nsel.forEach(n => { n.w = medida(n, v, n.w); if (n.type === "sum") n.h = n.w; else if (!esMarco(n)) n.auto = false; }));
+  live("n-h", v => nsel.forEach(n => { n.h = medida(n, v, n.h); if (!esMarco(n)) n.auto = false; }));
   live("n-x", v => nsel.forEach(n => n.x = +v));
   live("n-y", v => nsel.forEach(n => n.y = +v));
   const autoSel = document.getElementById("n-auto");

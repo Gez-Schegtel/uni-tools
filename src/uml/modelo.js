@@ -63,7 +63,7 @@ function completarRelacion(e) {
   if (!esObj(e) || !esObj(e.from) || !esObj(e.to) || typeof e.type !== "string" || !tieneClave(UML.relaciones, e.type)) return null;
   const R = UML.relaciones[e.type], extremo = (x) => {
     const r = soloCampos(x, UML.extremo || {});
-    if (typeof x.id === "string") r.id = x.id; else if (UML.suelto) r.x = num(x.x, 0);
+    if (typeof x.id === "string") r.id = x.id; else if (UML.suelto) { r.x = num(x.x, 0); if (x.puerta === true) r.puerta = true; }
     return r;
   };
   const r = Object.assign({ id: e.id, type: e.type, from: extremo(e.from), to: extremo(e.to) }, soloCampos(e, Object.assign({ label: "" }, R.campos)));

@@ -39,7 +39,8 @@ svg.addEventListener('pointerleave', () => { $('#tip').style.display = 'none'; }
 function zoomEn(f, px, py) {
   const W = stage.clientWidth, H = stage.clientHeight;
   const mx = vista.cx + (px - W / 2) / vista.k, my = vista.cy - (py - H / 2) / vista.k;
-  vista.k *= f;
+  // más cerca que esto, los números no alcanzan para separar una línea de la grilla de la siguiente
+  vista.k = Math.max(1e-9, Math.min(1e12 / Math.max(1e-6, Math.abs(vista.cx), Math.abs(vista.cy)), vista.k * f));
   vista.cx = mx - (px - W / 2) / vista.k; vista.cy = my + (py - H / 2) / vista.k;
   dibujar();
 }

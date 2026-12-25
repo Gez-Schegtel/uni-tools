@@ -415,6 +415,10 @@ const svg = $("#canvas"), viewport = $("#viewport");
 svg.addEventListener("dragstart", ev => ev.preventDefault());
 svg.addEventListener("selectstart", ev => ev.preventDefault());
 svg.addEventListener("pointerdown", () => {
+  // lo que se estaba escribiendo se confirma antes de tocar la hoja: el clic rehace el panel y
+  // Firefox no llega a avisar («change») que el campo había cambiado, así que no entraba al historial
+  const a = document.activeElement;
+  if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) a.blur();
   const s = getSelection();
   if (s && s.rangeCount && !s.isCollapsed) s.removeAllRanges();
 }, true);
@@ -1324,8 +1328,11 @@ function dibujar() {
   o += '<text x="' + f1(Math.min(X(0) + 6, W - 24)) + '" y="12" font-family="Arial" font-size="11" font-style="italic" fill="#5b6875">Im</text>';
 
   if (resultado) {
-    const halo = 'paint-order="stroke" stroke="#fff" stroke-width="3" stroke-linejoin="round"';
-    const txt = (x, y, s, col = '#12181f', anc = 'start', ex = '') => '<text x="' + f1(x) + '" y="' + f1(y) + '" font-family="Arial" font-size="11.5" fill="' + col + '" text-anchor="' + anc + '" ' + halo + ' ' + ex + '>' + s + '</text>';
+    // el halo blanco es otro texto atrás, y no paint-order: LibreOffice no lo conoce y tapaba la letra
+    const txt = (x, y, s, col = '#12181f', anc = 'start', ex = '') => {
+      const t = '<text x="' + f1(x) + '" y="' + f1(y) + '" font-family="Arial" font-size="11.5" text-anchor="' + anc + '" ' + ex;
+      return t + ' data-halo="" aria-hidden="true" fill="#fff" stroke="#fff" stroke-width="3" stroke-linejoin="round">' + s + '</text>' + t + ' fill="' + col + '">' + s + '</text>';
+    };
     // asíntotas
     if (S.ver.asint && resultado.asint.sigma !== undefined) {
       const sg = resultado.asint.sigma, L = (W + H) / vista.k;
@@ -1456,7 +1463,8 @@ svg.addEventListener('pointerleave', () => { $('#tip').style.display = 'none'; }
 function zoomEn(f, px, py) {
   const W = stage.clientWidth, H = stage.clientHeight;
   const mx = vista.cx + (px - W / 2) / vista.k, my = vista.cy - (py - H / 2) / vista.k;
-  vista.k *= f;
+  // más cerca que esto, los números no alcanzan para separar una línea de la grilla de la siguiente
+  vista.k = Math.max(1e-9, Math.min(1e12 / Math.max(1e-6, Math.abs(vista.cx), Math.abs(vista.cy)), vista.k * f));
   vista.cx = mx - (px - W / 2) / vista.k; vista.cy = my + (py - H / 2) / vista.k;
   dibujar();
 }
@@ -1710,14 +1718,14 @@ function aplicarDoc(g) {
   return true;
 }
 
-/* ---------- autoguardado: sólo después de que el usuario cambia algo ---------- */
-let autoActivo = false, docAlArrancar = null;
+/* ---------- autoguardado: sólo si el usuario cambió algo ----------
+   Entrar y salir no deja nada, y una pestaña abierta de más no pisa lo que se hizo en otra. */
+let autoActivo = false, ultimoGuardado = null;
 function autoguardar() {
   if (!autoActivo) return;
-  try {
-    // si no había nada guardado y el ejercicio es el de arranque, entrar y salir no deja nada
-    if (!localStorage.getItem(CLAVE_AUTO_LGR) && JSON.stringify(docDatos()) === docAlArrancar) return;
-    localStorage.setItem(CLAVE_AUTO_LGR, JSON.stringify({ guardado: Date.now(), doc: docDatos() })); } catch (e) {}
+  const doc = JSON.stringify(docDatos());
+  if (doc === ultimoGuardado) return;
+  try { localStorage.setItem(CLAVE_AUTO_LGR, `{"guardado":${Date.now()},"doc":${doc}}`); ultimoGuardado = doc; } catch (e) {}
 }
 function recuperarAutoguardado() {
   try {
@@ -1734,6 +1742,9 @@ function recuperarAutoguardado() {
   return false;
 }
 window.addEventListener('pagehide', autoguardar);
+window.addEventListener('storage', ev => {
+  if (ev.key === CLAVE_AUTO_LGR && ev.newValue) toast('Este ejercicio cambió en otra pestaña. Recargá la página para verlo; si seguís acá, lo que hagas lo reemplaza.');
+});
 
 /* ---------- guardar y abrir archivos ---------- */
 function descargar(nombre, blob) {
@@ -1879,7 +1890,7 @@ const recuperado = recuperarAutoguardado();
 pasarAInputs();
 if (innerWidth <= 820) { $('#detalles').classList.add('collapsed'); $('#b-det').classList.remove('on'); }
 calcular();
-docAlArrancar = JSON.stringify(docDatos());
+ultimoGuardado = JSON.stringify(docDatos());
 autoActivo = true;                                 // desde acá, cada cambio queda guardado
 if (recuperado) setTimeout(() => toast('Se recuperó tu último lugar de raíces'), 60);
 </script>

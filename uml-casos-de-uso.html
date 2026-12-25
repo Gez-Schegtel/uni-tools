@@ -429,7 +429,7 @@ svg#canvas.poniendo,svg#canvas.poniendo .uml{cursor:crosshair}
         </pattern>
       </defs>
       <g id="viewport">
-        <rect id="gridbg" x="-6000" y="-6000" width="14000" height="14000" fill="url(#gridPat10)"/>
+        <rect id="gridbg" x="-60000" y="-60000" width="140000" height="140000" fill="url(#gridPat10)"/>
         <g id="gAtras"></g>
         <g id="gEdges"></g>
         <g id="gNodes"></g>
@@ -572,6 +572,10 @@ const svg = $("#canvas"), viewport = $("#viewport");
 svg.addEventListener("dragstart", ev => ev.preventDefault());
 svg.addEventListener("selectstart", ev => ev.preventDefault());
 svg.addEventListener("pointerdown", () => {
+  // lo que se estaba escribiendo se confirma antes de tocar la hoja: el clic rehace el panel y
+  // Firefox no llega a avisar («change») que el campo había cambiado, así que no entraba al historial
+  const a = document.activeElement;
+  if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) a.blur();
   const s = getSelection();
   if (s && s.rangeCount && !s.isCollapsed) s.removeAllRanges();
 }, true);
@@ -654,6 +658,8 @@ const ESTILO_UML = {
   "u-llena":  { fill: "@linea", stroke: "@linea", "stroke-width": 1.4, "stroke-linejoin": "round" },
   // los rótulos de las líneas llevan un halo del color del fondo, para leerse aunque pase otra por atrás
   "u-rotulo": { "font-family": LETRA, fill: "@texto", stroke: "@fondo", "stroke-width": 4, "stroke-linejoin": "round", "paint-order": "stroke" },
+  // al exportar, el halo es otro texto atrás: LibreOffice no conoce paint-order y pintaba el borde encima de la letra
+  "u-halo":   { "font-family": LETRA, fill: "@fondo", stroke: "@fondo", "stroke-width": 4, "stroke-linejoin": "round" },
 };
 (function ponerEstilos() {
   const s = document.createElement("style");
@@ -668,6 +674,11 @@ function aplicarTema() {
 }
 /* En el SVG exportado no hay hoja de estilos: cada clase pasa a atributos, con los colores resueltos */
 function inlinarEstilos(raiz) {
+  raiz.querySelectorAll(".u-rotulo").forEach(t => {
+    const h = t.cloneNode(true);
+    h.setAttribute("class", "u-halo"); h.setAttribute("data-halo", ""); t.setAttribute("class", "u-texto");
+    t.before(h);
+  });
   raiz.querySelectorAll("[class]").forEach(e => {
     for (const c of e.getAttribute("class").split(/\s+/)) for (const [k, v] of Object.entries(ESTILO_UML[c] || {}))
       if (!e.hasAttribute(k)) e.setAttribute(k, typeof v === "string" && v[0] === "@" ? varLocal(e, v.slice(1)) : v);
@@ -716,6 +727,8 @@ function sanearIds(lista, prefijo, vistos) {
 }
 /* El elemento (nodo, bloque, compuerta) con ese id, sin importar cómo se llame la colección */
 const buscarNodo = (id) => S[HERRAMIENTA.nodos].find(n => n.id === id);
+/* Lo que se mueve al mover esos: ellos y, si la herramienta tiene contenedores, lo que llevan adentro */
+const juntosCon = (ids) => HERRAMIENTA.juntos ? HERRAMIENTA.juntos(ids) : ids;
 /* ======================= el documento: nombre, abrir, guardar y exportar =======================
    Lo que se guarda en el JSON y viaja adentro del SVG lo arma docDatos() de cada
    herramienta; lo que llega de un archivo lo valida su cargarDoc(). Esto es el resto,
@@ -772,7 +785,7 @@ function abrirTexto(txt, nombreDelArchivo) {
   if (!d || docAjeno(d) || !Array.isArray(d[HERRAMIENTA.nodos])) return toast(HERRAMIENTA.textos.noEsDoc);
   // si todo lo que traía se descarta por inválido, no era un documento de esta herramienta:
   // se vuelve al diagrama de antes sin tocar el historial ni el autoguardado
-  const previo = snapshot();
+  const previo = snapshot(), traia = cuantosTiene(d);
   cargarDoc(d, nombreDelArchivo && nombreDelArchivo.replace(/\.(json|svg)$/i, ""));
   if (d[HERRAMIENTA.nodos].length > 0 && S[HERRAMIENTA.nodos].length === 0) {
     restore(previo); render();
@@ -780,7 +793,17 @@ function abrirTexto(txt, nombreDelArchivo) {
   }
   commit(); fit();
   $("#ov-io").classList.remove("show");
-  toast(HERRAMIENTA.textos.cargado);
+  toast(avisoDeCarga(d, traia, cuantosTiene(S)));
+}
+/* Un archivo hecho con una versión más nueva puede traer cosas que ésta no conoce: se descartan
+   (no habría cómo dibujarlas), pero se dice, porque al guardarlo desde acá se pierden. */
+const cuantosTiene = (d) => [HERRAMIENTA.nodos, HERRAMIENTA.conexiones].map(k => Array.isArray(d[k]) ? d[k].length : 0);
+function avisoDeCarga(d, traia, quedaron) {
+  const n = traia[0] - quedaron[0], c = traia[1] - quedaron[1], hay = (k, uno, varios) => k > 0 ? [k === 1 ? "1 " + uno : k + " " + varios] : [];
+  const faltan = hay(n, "elemento", "elementos").concat(hay(c, "conexión", "conexiones")).join(" y ");
+  const nuevo = num(d.version, 0) > VERSION_DOC ? "Este archivo es de una versión más nueva de uni-tools" : "";
+  if (!faltan) return nuevo ? nuevo + ": puede faltar algo" : HERRAMIENTA.textos.cargado;
+  return (nuevo || HERRAMIENTA.textos.cargado) + ", pero " + (n + c === 1 ? "quedó" : "quedaron") + " afuera " + faltan + " que no se " + (n + c === 1 ? "pudo" : "pudieron") + " dibujar";
 }
 
 function download(name, blob) {
@@ -797,19 +820,32 @@ function aBase64(s) {
   for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
   return btoa(bin);
 }
-/* El PNG sale de dibujar el SVG en un canvas, al triple de tamaño */
+/* El PNG sale de dibujar el SVG en un canvas, al triple de tamaño. Un dibujo enorme va a menos:
+   pasado cierto tamaño el navegador devuelve una imagen vacía. */
+const escalaPNG = (W, H) => Math.min(3, Math.sqrt(1.2e8 / (W * H)), 30000 / Math.max(W, H));
+const FALLO_PNG = "No se pudo generar el PNG: probá con el SVG";
+/* Promesa de { blob, escala } */
+function armarPNG(s, W, H, fondo) {
+  return new Promise((listo, mal) => {
+    const img = new Image();
+    img.onload = () => {
+      const escala = escalaPNG(W, H), c = document.createElement("canvas");
+      c.width = Math.round(W * escala); c.height = Math.round(H * escala);
+      const ctx = c.getContext("2d");
+      if (!ctx) return mal(new Error(FALLO_PNG));
+      ctx.fillStyle = fondo; ctx.fillRect(0, 0, c.width, c.height);
+      ctx.drawImage(img, 0, 0, c.width, c.height);
+      c.toBlob(blob => blob ? listo({ blob, escala }) : mal(new Error(FALLO_PNG)), "image/png");
+    };
+    img.onerror = () => mal(new Error(FALLO_PNG));
+    img.src = "data:image/svg+xml;base64," + aBase64(new XMLSerializer().serializeToString(s));
+  });
+}
 function descargarPNG(s, W, H, fondo, nombre) {
-  const img = new Image();
-  img.onload = () => {
-    const sc = 3, c = document.createElement("canvas");
-    c.width = W * sc; c.height = H * sc;
-    const ctx = c.getContext("2d");
-    ctx.fillStyle = fondo; ctx.fillRect(0, 0, c.width, c.height);
-    ctx.drawImage(img, 0, 0, c.width, c.height);
-    c.toBlob(bl => { download(nombre, bl); toast("PNG descargado (3×)"); });
-  };
-  img.onerror = () => toast("No se pudo generar el PNG");
-  img.src = "data:image/svg+xml;base64," + aBase64(new XMLSerializer().serializeToString(s));
+  return armarPNG(s, W, H, fondo).then(({ blob, escala }) => {
+    download(nombre, blob);
+    toast(`PNG descargado (${String(Math.round(escala * 10) / 10).replace(".", ",")}×)` + (escala < 3 ? ": el dibujo es muy grande para el triple" : ""));
+  }, (e) => toast(e.message));
 }
 
 /* ---- armado del SVG exportado ----
@@ -900,13 +936,19 @@ function commit() {
   redoStack = []; lastSnap = s;
   autoguardar();
 }
+/* Lo que se mueve con las flechas del teclado entra al historial cuando se deja de apretar */
+let _pendiente = 0;
+function commitPronto() { clearTimeout(_pendiente); _pendiente = setTimeout(commitPendiente, 400); }
+function commitPendiente() { if (_pendiente) { clearTimeout(_pendiente); _pendiente = 0; commit(); } }
 function undo() {
+  commitPendiente();
   if (!undoStack.length) return;
   redoStack.push(snapshot());
   const s = undoStack.pop(); restore(s); lastSnap = s; render();
   autoguardar();
 }
 function redo() {
+  commitPendiente();
   if (!redoStack.length) return;
   undoStack.push(snapshot());
   const s = redoStack.pop(); restore(s); lastSnap = s; render();
@@ -1446,11 +1488,13 @@ function alinear(kind) {
     return;
   }
   if (ns.length < 2) { toast("Elegí al menos dos elementos"); return; }
-  const rs = ns.map(rectOf);
-  if (kind === "left") { const v = Math.min(...rs.map(r => r.l)); ns.forEach((n, i) => n.x = snapV(n.x + v - rs[i].l)); }
-  if (kind === "right") { const v = Math.max(...rs.map(r => r.r)); ns.forEach((n, i) => n.x = snapV(n.x + v - rs[i].r)); }
-  if (kind === "top") { const v = Math.min(...rs.map(r => r.t)); ns.forEach((n, i) => n.y = snapV(n.y + v - rs[i].t)); }
-  if (kind === "bottom") { const v = Math.max(...rs.map(r => r.b)); ns.forEach((n, i) => n.y = snapV(n.y + v - rs[i].b)); }
+  const rs = ns.map(rectOf), antes = ns.map(n => [n.x, n.y]);
+  // con elementos de distinto tamaño (UML) va a la grilla el borde común; si no, el centro de cada uno
+  const exacto = HERRAMIENTA.bordesExactos, borde = (v) => exacto ? snapV(v) : v, centro = (v) => exacto ? v : snapV(v);
+  if (kind === "left") { const v = borde(Math.min(...rs.map(r => r.l))); ns.forEach((n, i) => n.x = centro(n.x + v - rs[i].l)); }
+  if (kind === "right") { const v = borde(Math.max(...rs.map(r => r.r))); ns.forEach((n, i) => n.x = centro(n.x + v - rs[i].r)); }
+  if (kind === "top") { const v = borde(Math.min(...rs.map(r => r.t))); ns.forEach((n, i) => n.y = centro(n.y + v - rs[i].t)); }
+  if (kind === "bottom") { const v = borde(Math.max(...rs.map(r => r.b))); ns.forEach((n, i) => n.y = centro(n.y + v - rs[i].b)); }
   if (kind === "cx") { const v = ns.reduce((a, n) => a + n.x, 0) / ns.length; ns.forEach(n => n.x = snapV(v)); }
   if (kind === "cy") { const v = ns.reduce((a, n) => a + n.y, 0) / ns.length; ns.forEach(n => n.y = snapV(v)); }
   if (kind === "dh") {
@@ -1464,6 +1508,11 @@ function alinear(kind) {
     s.forEach((n, i) => n.y = snapV(s[0].y + step * i));
   }
   const movidos = new Set(ns.map(n => n.id));
+  ns.forEach((n, i) => {                            // un contenedor se lleva lo que tiene adentro
+    const dx = n.x - antes[i][0], dy = n.y - antes[i][1], suyos = juntosCon([n.id]).filter(id => !movidos.has(id));
+    if (HERRAMIENTA.alCorrer) HERRAMIENTA.alCorrer([n.id], dx, dy);
+    suyos.map(buscarNodo).forEach(m => { m.x += dx; m.y += dy; });
+  });
   S[HERRAMIENTA.conexiones].forEach(c => { if (movidos.has(c.from.id) || movidos.has(c.to.id)) rutaAuto(c); });
   commit(); render();
 }
@@ -2131,8 +2180,9 @@ function dibujarCeja(g, x, y, tipo, resto) {
 }
 const anchoCeja = (tipo, resto) => anchoTexto(tipo, 12.5, "b") + (resto ? 6 + anchoTexto(resto, 12.5) : 0) + 22;
 /* La caja del marco alrededor de lo dibujado (b), con lugar arriba para el encabezado */
+const MARGEN_MARCO = 22;
 function cajaMarco(b) {
-  const m = 22, ancho = anchoCeja(UML.marco, S.marco.nombre) + 24;
+  const m = MARGEN_MARCO, ancho = anchoCeja(UML.marco, S.marco.nombre) + 24;
   return { l: b.l - m, t: b.t - m - 22, r: Math.max(b.r + m, b.l - m + ancho), b: b.b + m };
 }
 function dibujarMarcoUML(capa, b) {
@@ -2205,7 +2255,7 @@ function completarRelacion(e) {
   if (!esObj(e) || !esObj(e.from) || !esObj(e.to) || typeof e.type !== "string" || !tieneClave(UML.relaciones, e.type)) return null;
   const R = UML.relaciones[e.type], extremo = (x) => {
     const r = soloCampos(x, UML.extremo || {});
-    if (typeof x.id === "string") r.id = x.id; else if (UML.suelto) r.x = num(x.x, 0);
+    if (typeof x.id === "string") r.id = x.id; else if (UML.suelto) { r.x = num(x.x, 0); if (x.puerta === true) r.puerta = true; }
     return r;
   };
   const r = Object.assign({ id: e.id, type: e.type, from: extremo(e.from), to: extremo(e.to) }, soloCampos(e, Object.assign({ label: "" }, R.campos)));
@@ -2454,8 +2504,10 @@ function bboxContenido() {
   const suma = (R) => { b.l = Math.min(b.l, R.l); b.t = Math.min(b.t, R.t); b.r = Math.max(b.r, R.r); b.b = Math.max(b.b, R.b); };
   for (const n of S.nodes) suma(rectOf(n));
   for (const e of S.edges) if (e.pts) {
-    for (const p of e.pts) suma({ l: p.x - 9, r: p.x + 9, t: p.y - 9, b: p.y + 9 });
-    for (const r of UML.rotulos(e)) suma(cajaRotulo(r));
+    // un punto con lado (una puerta de secuencia) está justo sobre el marco: ni él ni su rótulo lo corren
+    const p = e.pts.find(q => q.lado), x = p && p.x - p.lado * MARGEN_MARCO;
+    for (const q of e.pts) suma(q === p ? { l: x, r: x, t: q.y - 9, b: q.y + 9 } : { l: q.x - 9, r: q.x + 9, t: q.y - 9, b: q.y + 9 });
+    for (const r of UML.rotulos(e)) { const c = cajaRotulo(r); suma(p ? { l: x, r: x, t: c.t, b: c.b } : c); }
   }
   if (UML.extender) UML.extender(suma);
   return b;
@@ -2499,7 +2551,7 @@ function render(que) {
   if (document.activeElement !== $("#b-nombre")) $("#b-nombre").value = S.nombre || "";
   $("#b-undo").disabled = !undoStack.length; $("#b-redo").disabled = !redoStack.length;
   if (que === "lienzo") return;
-  renderInspector(); pintarRevision();
+  pintarRevision(); renderInspector();
 }
 function dibujarNodo(g, n) {
   if (n.type === "nota") dibujarNota(g, n.x, n.y, n.w, n.h, n._renglones);
@@ -2584,7 +2636,6 @@ function renderInspector() {
   const uno = S.sel.length + S.selEdges.length === 1 ? getNode(S.sel[0]) || getEdge(S.selEdges[0]) : null;
   const varios = S.sel.map(getNode).concat(S.selEdges.map(getEdge)).filter(Boolean);
   const secciones = uno ? UML.panel(uno) : varios.length ? [] : [seccionDiagrama()].concat(UML.panelVacio ? UML.panelVacio() : []);
-  observaciones = UML.revisar(S.nodes, S.edges);
   let h = uno ? seccionObservaciones(uno.id) : "";
   for (const s of secciones) h += `<div class="sec"><h3>${esc(s.titulo)}</h3>` + s.campos.map(htmlCampo).join("") + (s.pista ? `<div class="hint">${s.pista}</div>` : "") + "</div>";
   if (varios.length > 1) h += `<div class="sec"><h3>${varios.length} elegidos</h3><div class="hint">Se mueven, copian y borran juntos. En «Alinear» se acomodan entre sí.</div></div>`;
@@ -2794,13 +2845,20 @@ function crearRelacion(de, a, clave) {
   commit();
   return e;
 }
-/* Lo que se mueve junto: lo elegido, y lo que está adentro de un sistema o un paquete elegido */
-function empezarMover(w, id) {
-  const ids = new Set(S.sel);
-  for (const i of S.sel) { const n = getNode(i); if (n && esContenedor(n)) contenidos(n).forEach(m => ids.add(m.id)); }
-  const orden = [id].concat([...ids].filter(i => i !== id));
+/* Lo que se mueve junto: lo elegido, y lo que está adentro de un sistema, un paquete o un fragmento elegido */
+HERRAMIENTA.juntos = (elegidos) => {
+  const ids = new Set(elegidos);
+  for (const i of elegidos) { const n = getNode(i); if (n) (UML.lleva ? UML.lleva(n) : esContenedor(n) ? contenidos(n) : []).forEach(m => ids.add(m.id)); }
+  return [...ids];
+};
+HERRAMIENTA.bordesExactos = true;                  // comun/cajas.js: al alinear, lo exacto es el borde
+if (UML.alCorrer) HERRAMIENTA.alCorrer = UML.alCorrer;
+/* solo: sin lo de adentro (con Alt), para acomodar un recuadro sobre lo que ya está dibujado */
+function empezarMover(w, id, solo) {
+  const ids = new Set(solo ? S.sel : HERRAMIENTA.juntos(S.sel)), orden = [id].concat([...ids].filter(i => i !== id));
   drag = { kind: "move", w0: w, moved: false, orig: orden.map(getNode).filter(Boolean).map(n => ({ id: n.id, x: n.x, y: n.y })) };
   if (UML.tramos) drag.manuales = manualesEntre(ids);
+  if (UML.alEmpezarMover && !solo) UML.alEmpezarMover(drag);
 }
 const limpiarCursorResize = () => svg.classList.remove(...["nw", "ne", "se", "sw", "n", "s", "e", "w"].map(d => "resizing-" + d));
 function cancelarArrastrePropio(d) {
@@ -2835,7 +2893,7 @@ svg.addEventListener("pointerdown", ev => {
     svg.classList.add("resizing-" + dir); return;
   }
   const gp = cerca(t, ".m-grip-wrap");
-  if (gp && getNode(gp.getAttribute("data-nid"))) return empezarMover(w, gp.getAttribute("data-nid"));
+  if (gp && getNode(gp.getAttribute("data-nid"))) return empezarMover(w, gp.getAttribute("data-nid"), ev.altKey);
   if (UML.alApretar && UML.alApretar(w, t, ev)) { render(); return; }
   const con = cerca(t, "[data-con]"), de = con ? con.getAttribute("data-con") : herr && herr.rel && UML.menu.length ? nodoEn(w) : null;
   if (de) {
@@ -2857,7 +2915,7 @@ svg.addEventListener("pointerdown", ev => {
   if (nid) {
     if (ev.shiftKey) S.sel = S.sel.includes(nid) ? S.sel.filter(x => x !== nid) : S.sel.concat(nid);
     else if (!S.sel.includes(nid)) { S.sel = [nid]; S.selEdges = []; }
-    if (S.sel.includes(nid)) empezarMover(w, nid);
+    if (S.sel.includes(nid)) empezarMover(w, nid, ev.altKey);
     render(); return;
   }
   if (!ev.shiftKey) { S.sel = []; S.selEdges = []; }
@@ -2884,11 +2942,12 @@ svg.addEventListener("pointermove", ev => {
   if (drag.kind === "move") {
     const o0 = drag.orig[0], fijo = UML.alMoverNodo, dx0 = w.x - drag.w0.x, dy0 = w.y - drag.w0.y;
     if (!drag.moved && Math.hypot(dx0, dy0) * S.zoom < 3) return;            // un clic no mueve nada
-    const dx = snapV(o0.x + dx0) - o0.x, dy = snapV(o0.y + dy0) - o0.y;
+    const dx = snapV(o0.x + dx0) - o0.x, dy = Math.max(drag.dyMin === undefined ? -1e9 : drag.dyMin, snapV(o0.y + dy0) - o0.y);
     if (drag.dx === dx && drag.dy === dy) return;
     drag.moved = true; drag.dx = dx; drag.dy = dy;
     for (const o of drag.orig) { const n = getNode(o.id); if (n) { n.x = o.x + dx; n.y = o.y + dy; if (fijo) fijo(n, o); } }
     if (drag.manuales) correrManuales(drag.manuales, dx, dy);
+    if (drag.alCorrer) drag.alCorrer(dy);
     return render("lienzo");
   }
   if (drag.kind === "resize") {
@@ -3027,9 +3086,11 @@ window.addEventListener("keydown", ev => {
     const d = ev.shiftKey ? 1 : S.grid;
     const dx = ev.key === "ArrowLeft" ? -d : ev.key === "ArrowRight" ? d : 0;
     const dy = ev.key === "ArrowUp" ? -d : ev.key === "ArrowDown" ? d : 0;
-    if (HERRAMIENTA.direcciones) correrManuales(manualesEntre(new Set(S.sel)), dx, dy);
-    S.sel.map(buscarNodo).forEach(n => { if (n) { n.x += dx; n.y += dy; } });
-    render(); clearTimeout(window._kt); window._kt = setTimeout(commit, 400);
+    const ids = juntosCon(S.sel);
+    if (HERRAMIENTA.alCorrer && HERRAMIENTA.alCorrer(ids, dx, dy) === false) return;
+    if (HERRAMIENTA.direcciones) correrManuales(manualesEntre(new Set(ids)), dx, dy);
+    ids.map(buscarNodo).forEach(n => { if (n) { n.x += dx; n.y += dy; } });
+    render(); commitPronto();
   }
 });
 window.addEventListener("keyup", ev => { if (ev.code === "Space") spaceDown = false; });
@@ -3109,14 +3170,18 @@ function cargarEjemplo() {
 /* ======================= autoguardado =======================
    Lo que se va haciendo queda guardado en este navegador (localStorage), una copia por
    herramienta: al volver a abrirla se recupera tal como quedó. Se guarda un rato después de
-   cada cambio y siempre al salir de la página. Es una red de seguridad, no reemplaza a
-   "Guardar": no viaja a otra compu ni a otro navegador. */
+   cada cambio y al salir de la página, pero sólo si esta pestaña cambió algo: una abierta de
+   más no pisa lo que se hizo en otra. Es una red de seguridad, no reemplaza a "Guardar": no
+   viaja a otra compu ni a otro navegador. */
 const CLAVE_AUTO = "uni-tools-autoguardado-" + HERRAMIENTA.clave;
 let autoActivo = false, autoOk = true, autoTimer = 0;
+let autoUltimo = "", autoAjeno = false;            // lo último que guardó (o recuperó) esta pestaña, y si otra guardó después
 function guardarAhora() {
   if (!autoActivo) return;
   clearTimeout(autoTimer);
-  try { localStorage.setItem(CLAVE_AUTO, JSON.stringify({ guardado: Date.now(), doc: docDatos() })); autoOk = true; }
+  const doc = JSON.stringify(docDatos());
+  if (doc === autoUltimo && autoOk) return;
+  try { localStorage.setItem(CLAVE_AUTO, `{"guardado":${Date.now()},"doc":${doc}}`); autoOk = true; autoUltimo = doc; autoAjeno = false; }
   catch (e) { autoOk = false; }                    // modo privado, cuota llena, etc.
 }
 function autoguardar() {
@@ -3133,7 +3198,19 @@ function recuperarAutoguardado() {
   } catch (e) { return false; }
 }
 window.addEventListener("pagehide", guardarAhora);
-document.addEventListener("visibilitychange", () => { if (document.hidden) guardarAhora(); });
+document.addEventListener("visibilitychange", () => { if (document.hidden) guardarAhora(); else avisarOtraPestania(); });
+/* Otra pestaña de esta misma herramienta guardó: se avisa cuando esta se vuelve a mirar. No se
+   cambia sola, porque puede tener otro diagrama abierto a propósito. */
+window.addEventListener("storage", ev => {
+  if (ev.key !== CLAVE_AUTO || !ev.newValue || !autoActivo) return;
+  autoAjeno = true;
+  if (!document.hidden) avisarOtraPestania();
+});
+function avisarOtraPestania() {
+  if (!autoAjeno) return;
+  autoAjeno = false;
+  toast(HERRAMIENTA.textos.otraPestania || "Este diagrama cambió en otra pestaña. Recargá la página para verlo; si seguís acá, lo que hagas lo reemplaza.");
+}
 // Si el navegador no deja guardar y hay algo dibujado, avisa antes de cerrar o recargar
 window.addEventListener("beforeunload", ev => {
   guardarAhora();
@@ -3156,7 +3233,7 @@ function arrancar(cargarEjemploInicial) {
   if (recuperarAutoguardado()) { fit(); setTimeout(() => toast("Se recuperó tu último diagrama"), 60); }
   else cargarEjemploInicial();
   lastSnap = snapshot(); undoStack = []; redoStack = [];
-  autoActivo = true;
+  autoUltimo = JSON.stringify(docDatos()); autoActivo = true;
   window.addEventListener("resize", render);
 }
 /* ======================= arranque ======================= */

@@ -69,6 +69,8 @@ function depurarNodos(lista) {
       const d = DEF[n.type];
       n.x = num(n.x, 0); n.y = num(n.y, 0);
       n.w = num(n.w, d.w); n.h = num(n.h, d.h);
+      if (!(n.w > 0 && n.w < 1e5)) n.w = d.w;
+      if (!(n.h > 0 && n.h < 1e5)) n.h = d.h;
       n.font = num(n.font, d.font || 14);
       if (typeof n.label !== "string") n.label = d.label;
       if (n.type === "sum") { n.label = ""; n.signs = sanearSignos(n.signs); }
