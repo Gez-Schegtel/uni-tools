@@ -13,16 +13,22 @@ document.querySelectorAll(".overlay").forEach(o =>
 document.querySelectorAll("[data-cerrar]").forEach(b =>
   b.addEventListener("click", () => document.getElementById(b.dataset.cerrar).classList.remove("show")));
 // los grupos de la barra se pliegan y despliegan con un clic en su nombre
-document.querySelectorAll(".glab").forEach(g =>
-  g.addEventListener("click", () => g.parentElement.classList.toggle("collapsed")));
+document.querySelectorAll(".glab").forEach(g => {
+  const decir = () => g.setAttribute("aria-expanded", String(!g.parentElement.classList.contains("collapsed")));
+  g.addEventListener("click", () => { g.parentElement.classList.toggle("collapsed"); decir(); });
+  decir();
+});
 // el panel lateral se oculta y se muestra; la hoja se redibuja cuando termina la transición
 const togglePanelBtn = $("#b-toggle-panel"), inspectorPanel = $("#inspector");
-togglePanelBtn.addEventListener("click", () => {
-  inspectorPanel.classList.toggle("collapsed");
-  togglePanelBtn.classList.toggle("on", !inspectorPanel.classList.contains("collapsed"));
-  setTimeout(render, 210);
-});
-if (window.innerWidth <= 720) {              // en el celular la hoja va primero
-  inspectorPanel.classList.add("collapsed");
-  togglePanelBtn.classList.remove("on");
+function plegarPanel(si) {                   // plegado no recibe el foco: no se ve
+  inspectorPanel.classList.toggle("collapsed", si); inspectorPanel.inert = si;
+  togglePanelBtn.classList.toggle("on", !si);
+}
+togglePanelBtn.addEventListener("click", () => { plegarPanel(!inspectorPanel.classList.contains("collapsed")); setTimeout(render, 210); });
+if (window.innerWidth <= 720) plegarPanel(true);              // en el celular la hoja va primero
+/* Para escribir en un campo del panel: si está plegado, lo abre */
+function enfocarEnPanel(sel) {
+  if (inspectorPanel.classList.contains("collapsed")) { plegarPanel(false); render(); }
+  const a = $(sel); if (a) a.focus();
+  return a;
 }

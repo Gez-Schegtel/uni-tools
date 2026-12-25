@@ -26,7 +26,7 @@ $("#b-clear").onclick = () => {
     S.nodes = []; S.edges = []; S.sel = []; S.selEdges = []; commit(); render();
   }
 };
-$("#b-example").onclick = () => { loadExample(); toast("Ejemplo cargado"); };
+$("#b-example").onclick = () => { guardarAhora(); loadExample(); soltarMio(true); toast("Ejemplo cargado"); };
 /* Los atajos de una letra de esta herramienta (los comunes están en comun/teclado.js) */
 function teclaPropia(k) {
   if (k === "v") setMode("select");

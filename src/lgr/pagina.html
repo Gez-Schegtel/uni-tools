@@ -21,14 +21,14 @@
   <div class="brand"><b>Lugar geométrico de las raíces</b><span>LGR</span></div>
 
   <div class="group" id="g-datos">
-    <span class="glab">Datos</span>
+    <button type="button" class="glab">Datos</button>
     <button class="btn on" id="m-ec" title="Se ingresa N(s) y D(s): se calculan ceros y polos">Desde la ecuación</button>
     <button class="btn" id="m-zp" title="Se ingresan los ceros y los polos de lazo abierto">Desde ceros y polos</button>
     <select id="ejemplos" title="Cargar un ejercicio de las guías"></select>
   </div>
 
   <div class="group" id="g-graf">
-    <span class="glab">Gráfico</span>
+    <button type="button" class="glab">Gráfico</button>
     <button class="btn on" id="v-asint" title="Asíntotas y su punto de origen">Asíntotas</button>
     <button class="btn on" id="v-vals" title="Valores calculados sobre el gráfico">Valores</button>
     <button class="btn on" id="v-flechas" title="Sentido en que crece K">Flechas</button>
@@ -37,14 +37,14 @@
   </div>
 
   <div class="group" id="g-archivo">
-    <span class="glab">Archivo</span>
+    <button type="button" class="glab">Archivo</button>
     <button class="btn" id="a-abrir" title="Abrir un JSON o un SVG exportado desde acá (Ctrl+O)">Abrir</button>
     <button class="btn" id="a-guardar" title="Descargar el ejercicio en JSON (Ctrl+S)">Guardar</button>
     <input type="file" id="a-archivo" accept=".json,.svg,application/json,image/svg+xml" hidden>
   </div>
 
   <div class="group" id="g-exp">
-    <span class="glab">Exportar</span>
+    <button type="button" class="glab">Exportar</button>
     <button class="btn" id="e-svg">SVG</button>
     <button class="btn" id="e-png">PNG</button>
   </div>
@@ -78,7 +78,7 @@
 
 <main>
   <div id="stage">
-    <svg id="canvas" xmlns="http://www.w3.org/2000/svg"></svg>
+    <svg id="canvas" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Lugar de las raíces"></svg>
     <div id="vacio">Ingresá la función para ver el lugar geométrico</div>
     <div id="leyenda"></div>
     <div id="zoom">
@@ -86,7 +86,7 @@
       <button class="btn ghost" id="z-menos" title="Alejar">&minus;</button>
     </div>
     <div id="tip"></div>
-    <div id="toast"></div>
+    <div id="toast" role="status"></div>
   </div>
   <aside id="detalles">
     <div id="det-barra">

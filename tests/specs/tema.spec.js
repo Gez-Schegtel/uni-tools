@@ -85,10 +85,10 @@ test("la elección vale para todas las páginas, también las que ya están abie
   }
 });
 
-for (const pag of HERRAMIENTAS) {
-  test(`${pag} en oscuro: ningún texto de la barra, el panel, la paleta, las ventanas o los avisos queda poco visible`, async ({ page }) => {
+for (const pag of HERRAMIENTAS) for (const tema of ["claro", "oscuro"]) {
+  test(`${pag} en ${tema}: ningún texto de la barra, el panel, la paleta, las ventanas o los avisos queda poco visible`, async ({ page }) => {
     const errores = vigilar(page);
-    await oscuroDesdeElArranque(page);
+    if (tema === "oscuro") await oscuroDesdeElArranque(page);
     await ir(page, pag);
     await page.waitForFunction(() => typeof S !== "undefined");
     await page.evaluate(() => { const b = document.getElementById("b-example"); if (b) b.click(); });   // los otros arrancan con un ejemplo
@@ -114,8 +114,8 @@ for (const pag of HERRAMIENTAS) {
   });
 }
 
-test("simulador-lgr.html en oscuro: ningún texto de la barra, la entrada, los pasos, la ayuda o los avisos queda poco visible", async ({ page }) => {
-  await oscuroDesdeElArranque(page);
+for (const tema of ["claro", "oscuro"]) test(`simulador-lgr.html en ${tema}: ningún texto de la barra, la entrada, los pasos, la ayuda o los avisos queda poco visible`, async ({ page }) => {
+  if (tema === "oscuro") await oscuroDesdeElArranque(page);
   await ir(page, "simulador-lgr.html");
   await page.selectOption("#ejemplos", "2");
   await page.click("#d-abrir");

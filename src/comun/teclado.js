@@ -2,6 +2,23 @@
    Lo común a las tres herramientas. Lo propio (insertar, cambiar de modo, análisis)
    lo atiende teclaPropia(k, ev) de cada una, que devuelve true si la usó, y Esc lo
    resuelve alEscape(). */
+/* La barra espaciadora mueve la hoja, salvo que se haya llegado a un botón con Tab: ahí lo aprieta.
+   Con el mouse el foco queda en el último botón, y la barra tiene que seguir moviendo la hoja. */
+let conTab = false;
+window.addEventListener("pointerdown", () => { conTab = false; }, true);
+window.addEventListener("blur", () => { spaceDown = false; });
+/* Guardar y abrir valen también mientras se escribe: en captura, porque los campos del panel y el
+   editor de la hoja no dejan pasar sus teclas. Soltar el foco confirma lo que se estaba escribiendo. */
+window.addEventListener("keydown", ev => {
+  if (ev.key === "Tab") conTab = true;
+  if (!(ev.ctrlKey || ev.metaKey) || ev.altKey || ev.shiftKey || !/^[so]$/i.test(ev.key)) return;
+  ev.preventDefault(); ev.stopPropagation();
+  const a = document.activeElement, campo = /^(INPUT|TEXTAREA)$/.test(a.tagName) && a.id, donde = campo && a.selectionStart;
+  a.blur(); commitPendiente();
+  if (/s/i.test(ev.key)) $("#b-save").click(); else if (!document.querySelector(".overlay.show")) return $("#b-open").click();
+  const otra = campo && document.getElementById(campo);
+  if (otra) { otra.focus(); if (donde != null) otra.setSelectionRange(donde, donde); }
+}, true);
 window.addEventListener("keydown", ev => {
   if (/^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName)) return;
   const k = ev.key.toLowerCase();
@@ -12,6 +29,7 @@ window.addEventListener("keydown", ev => {
     if (k === "escape") document.querySelectorAll(".overlay.show").forEach(o => o.classList.remove("show"));
     return;
   }
+  if (ev.code === "Space" && conTab && ev.target.closest("button,a,summary,[role=switch]")) return;
   if (ev.code === "Space") { spaceDown = true; ev.preventDefault(); return; }
   if (ev.ctrlKey || ev.metaKey) {
     if (k === "z") { ev.preventDefault(); ev.shiftKey ? redo() : undo(); }

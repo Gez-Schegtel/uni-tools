@@ -3,7 +3,7 @@
    herramienta: al volver a abrirla se recupera tal como quedó. Se guarda un rato después de
    cada cambio y al salir de la página, pero sólo si esta pestaña cambió algo: una abierta de
    más no pisa lo que se hizo en otra. Es una red de seguridad, no reemplaza a "Guardar": no
-   viaja a otra compu ni a otro navegador. */
+   viaja a otra compu ni a otro navegador. Los guardados con nombre están en mis-diagramas.js. */
 const CLAVE_AUTO = "uni-tools-autoguardado-" + HERRAMIENTA.clave;
 let autoActivo = false, autoOk = true, autoTimer = 0;
 let autoUltimo = "", autoAjeno = false;            // lo último que guardó (o recuperó) esta pestaña, y si otra guardó después
@@ -12,7 +12,7 @@ function guardarAhora() {
   clearTimeout(autoTimer);
   const doc = JSON.stringify(docDatos());
   if (doc === autoUltimo && autoOk) return;
-  try { localStorage.setItem(CLAVE_AUTO, `{"guardado":${Date.now()},"doc":${doc}}`); autoOk = true; autoUltimo = doc; autoAjeno = false; }
+  try { escribirGuardado(doc); autoOk = true; autoUltimo = doc; autoAjeno = false; }
   catch (e) { autoOk = false; }                    // modo privado, cuota llena, etc.
 }
 function autoguardar() {
@@ -25,6 +25,8 @@ function recuperarAutoguardado() {
     const g = JSON.parse(localStorage.getItem(CLAVE_AUTO) || "null");
     if (!g || !esObj(g.doc) || !Array.isArray(g.doc[HERRAMIENTA.nodos])) return false;
     cargarDoc(g.doc);                                // pasa por la misma validación que un archivo
+    mio = idDeMio(g.mio);
+    if (g.ejemplo === true) ejemploTal = JSON.stringify(docDatos());        // sigue siendo el ejemplo, sin tocar
     return true;
   } catch (e) { return false; }
 }
@@ -62,8 +64,8 @@ document.getElementById("b-inicio").addEventListener("click", ev => { ev.prevent
    Lo último de cada herramienta: recupera lo autoguardado o, si no hay, carga su ejemplo. */
 function arrancar(cargarEjemploInicial) {
   if (recuperarAutoguardado()) { fit(); setTimeout(() => toast("Se recuperó tu último diagrama"), 60); }
-  else cargarEjemploInicial();
-  lastSnap = snapshot(); undoStack = []; redoStack = [];
+  else { cargarEjemploInicial(); soltarMio(true); }
+  empezarHistorial();
   autoUltimo = JSON.stringify(docDatos()); autoActivo = true;
   window.addEventListener("resize", render);
 }

@@ -5,8 +5,8 @@
 .ctit{display:flex;justify-content:space-between;align-items:center;font-size:14px;margin-bottom:6px}
 .cprop{display:grid;grid-template-columns:80px 1fr;gap:8px;align-items:start;font-size:12.5px;margin-bottom:8px}
 .cprop span{padding-top:6px;font-weight:600}
-.cgrid{display:grid;grid-template-columns:3fr 2fr auto;gap:4px 8px;align-items:start;font-size:12.5px}
-.cgrid input{width:100%}
+.crcgrid{display:grid;grid-template-columns:3fr 2fr auto;gap:4px 8px;align-items:start;font-size:12.5px}
+.crcgrid input{width:100%}
 .cpie{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
 .cobs{color:var(--warn)}
 .codigo{border:1px solid var(--line);border-radius:8px;padding:10px 0;overflow:auto;font-size:12.5px;line-height:1.6}
@@ -29,4 +29,4 @@
 .pficha dl{margin:0;font-size:12.5px;line-height:1.5}
 .pficha dt{font-weight:600;margin-top:10px}
 .pficha dd{margin:0}
-@media (max-width:720px){.patrones{grid-template-columns:1fr}.cgrid{grid-template-columns:1fr 1fr auto}}
+@media (max-width:720px){.patrones{grid-template-columns:1fr}.crcgrid{grid-template-columns:1fr 1fr auto}}

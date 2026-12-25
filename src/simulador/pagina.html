@@ -21,7 +21,7 @@
   <div class="brand"><b>Circuitos lógicos</b><span>simulador</span></div>
 
   <div class="group collapsed">
-    <span class="glab">Edición</span>
+    <button type="button" class="glab">Edición</button>
 <!-- @incluir comun/deshacer.html -->
     <button class="btn ghost" id="b-dup" title="Duplicar (Ctrl+D)">
       <svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 012-2h9"/></svg><span>Duplicar</span> <kbd>Ctrl+D</kbd></button>
@@ -29,7 +29,7 @@
   </div>
 
   <div class="group collapsed">
-    <span class="glab">Alinear</span>
+    <button type="button" class="glab">Alinear</button>
     <button class="btn ghost" data-align="left" title="Izquierda"><svg viewBox="0 0 24 24"><path d="M4 3v18"/><rect x="7" y="6" width="12" height="4"/><rect x="7" y="14" width="8" height="4"/></svg></button>
     <button class="btn ghost" data-align="cx" title="Mismo eje X"><svg viewBox="0 0 24 24"><path d="M12 3v18"/><rect x="5" y="6" width="14" height="4"/><rect x="8" y="14" width="8" height="4"/></svg></button>
     <button class="btn ghost" data-align="cy" title="Misma línea"><svg viewBox="0 0 24 24"><path d="M3 12h18"/><rect x="6" y="5" width="4" height="14"/><rect x="14" y="8" width="4" height="8"/></svg></button>
@@ -38,18 +38,18 @@
   </div>
 
   <div class="group collapsed">
-    <span class="glab">Grilla</span>
+    <button type="button" class="glab">Grilla</button>
     <button class="btn on" id="b-snap" title="Imantar"><svg viewBox="0 0 24 24"><path d="M4 9h16M4 15h16M9 4v16M15 4v16"/></svg>Imán</button>
     <button class="btn ghost" id="b-gridshow" title="Ver grilla"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16"/><path d="M4 12h16M12 4v16"/></svg></button>
   </div>
 
   <div class="group collapsed">
-    <span class="glab">Vista</span>
+    <button type="button" class="glab">Vista</button>
 <!-- @incluir comun/zoom.html -->
   </div>
 
   <div class="group collapsed">
-    <span class="glab">Circuito</span>
+    <button type="button" class="glab">Circuito</button>
     <button class="btn" id="b-truth" title="Tabla de verdad (T)">
       <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16"/><path d="M3 9h18M9 9v11"/></svg>Tabla de verdad</button>
     <select id="ejemplos" style="width:126px" title="Cargar un circuito de ejemplo">
@@ -65,7 +65,7 @@
   </div>
 
   <div class="group collapsed">
-    <span class="glab">Archivo</span>
+    <button type="button" class="glab">Archivo</button>
 <!-- @incluir comun/archivo.html -->
     <select id="b-hoja" style="width:128px" title="Área de impresión: marca en la hoja lo que va a entrar en el SVG y en el PNG"></select>
     <button class="btn ghost" id="b-svg">SVG</button>
@@ -81,7 +81,7 @@
 
 <main>
   <div id="stage">
-    <svg id="canvas">
+    <svg id="canvas" aria-label="Hoja de dibujo">
       <defs>
 <!-- @incluir comun/grilla.html -->
       </defs>
@@ -94,7 +94,7 @@
       </g>
     </svg>
     <div id="palette"></div>
-    <div id="toast"></div>
+    <div id="toast" role="status"></div>
   </div>
 
   <aside id="inspector"><div id="insp"></div></aside>
@@ -143,6 +143,7 @@
     <tr><td><kbd>T</kbd> / <kbd>F</kbd> / <kbd>?</kbd></td><td>Tabla de verdad con la expresión simplificada / encuadrar todo / esta ayuda</td></tr>
     <tr><td><kbd>Supr</kbd> / <kbd>Retroceso</kbd></td><td>Borrar lo seleccionado</td></tr>
     <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Y</kbd></td><td>Deshacer / rehacer</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd> / <kbd>O</kbd></td><td>Guardar en un archivo / abrir uno</td></tr>
     <tr><td><kbd>Ctrl</kbd>+<kbd>C</kbd> / <kbd>Ctrl</kbd>+<kbd>X</kbd> / <kbd>Ctrl</kbd>+<kbd>V</kbd></td><td>Cortar (Ctrl+X) también vale: el primer pegado vuelve al mismo lugar. Copiar y pegar lo seleccionado (con sus cables internos); cada pegado sale un poco más corrido</td></tr>
     <tr><td><kbd>Ctrl</kbd>+<kbd>D</kbd> / <kbd>Ctrl</kbd>+<kbd>A</kbd></td><td>Duplicar / seleccionar todo</td></tr>
     <tr><td>Flechas</td><td>Mover un paso de grilla (<kbd>Shift</kbd> = 1 px)</td></tr>
@@ -191,6 +192,7 @@
 // @incluir simulador/barra.js
 // @incluir simulador/ejemplos.js
 // @incluir comun/autoguardado.js
+// @incluir comun/mis-diagramas.js
 // @incluir simulador/arranque.js
 </script>
 </body>

@@ -58,7 +58,7 @@ function renderHoja() {
 function seccionHoja() {
   const H = hojaActiva();
   let h = `<div class="sec"><h3>Área de impresión</h3>
-    <div class="row"><label>Tamaño</label><div class="fill"><select id="h-preset">
+    <div class="row"><label for="h-preset">Tamaño</label><div class="fill"><select id="h-preset">
       <option value="">Sin área fija</option>` +
     Object.keys(HOJAS).map(k => `<option value="${k}"${H && H.preset === k ? " selected" : ""}>${HOJAS[k].nombre}</option>`).join("") +
     `</select></div></div>`;

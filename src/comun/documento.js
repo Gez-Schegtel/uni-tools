@@ -51,16 +51,18 @@ function abrirTexto(txt, nombreDelArchivo) {
   } catch (e) {
     return toast(/metadata|datos/.test(e.message) ? HERRAMIENTA.textos.svgSinDatos : "Ese archivo no se pudo leer");
   }
+  if (esObj(d) && Array.isArray(d.diagramas) && !docAjeno(d)) return traerMios(d);        // la copia de todos
   if (!d || docAjeno(d) || !Array.isArray(d[HERRAMIENTA.nodos])) return toast(HERRAMIENTA.textos.noEsDoc);
   // si todo lo que traía se descarta por inválido, no era un documento de esta herramienta:
   // se vuelve al diagrama de antes sin tocar el historial ni el autoguardado
+  guardarAhora();
   const previo = snapshot(), traia = cuantosTiene(d);
   cargarDoc(d, nombreDelArchivo && nombreDelArchivo.replace(/\.(json|svg)$/i, ""));
   if (d[HERRAMIENTA.nodos].length > 0 && S[HERRAMIENTA.nodos].length === 0) {
     restore(previo); render();
     return toast(HERRAMIENTA.textos.noEsDoc);
   }
-  commit(); fit();
+  soltarMio(); commit(); fit();
   $("#ov-io").classList.remove("show");
   toast(avisoDeCarga(d, traia, cuantosTiene(S)));
 }
@@ -123,6 +125,7 @@ function svgExportado(b, m, W, H) {
   const s = document.createElementNS(NS, "svg");
   s.setAttribute("width", W); s.setAttribute("height", H);   // el xmlns lo pone el serializador
   s.setAttribute("viewBox", `${b.l - m} ${b.t - m} ${W} ${H}`);
+  const t = document.createElementNS(NS, "title"); t.textContent = limpiarNombre(S.nombre); s.appendChild(t);
   // el documento viaja adentro del SVG para poder volver a abrirlo desde acá
   const meta = document.createElementNS(NS, "metadata");
   meta.setAttribute("id", "uni-tools-datos");

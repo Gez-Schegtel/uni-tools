@@ -5,7 +5,7 @@ $("#b-truth").onclick = mostrarTabla;
 $("#b-clear").onclick = () => {
   if (!S.nodes.length || confirm("¿Vaciar el circuito?")) { S.nodes = []; S.wires = []; S.sel = []; S.selW = []; VAL = new Map(); commit(); render(); }
 };
-$("#ejemplos").onchange = e => { if (e.target.value) { cargarEjemplo(e.target.value); e.target.value = ""; } };
+$("#ejemplos").onchange = e => { if (e.target.value) { guardarAhora(); cargarEjemplo(e.target.value); soltarMio(true); e.target.value = ""; } };
 // los atajos del pie hacen lo mismo que la tecla
 const ACCIONES_PIE = { dup: duplicar, rot: () => rotar(90), del: () => { borrar(); commit(); render(); }, fit,
   tabla: mostrarTabla, ayuda: () => $("#ov-help").classList.add("show") };

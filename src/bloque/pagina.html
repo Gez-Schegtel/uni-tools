@@ -20,7 +20,7 @@
   <div class="brand"><b>Diagramas de bloques</b><span>lazo cerrado</span></div>
 
   <div class="group collapsed">
-    <span class="glab">Modo</span>
+    <button type="button" class="glab">Modo</button>
     <button class="btn on" id="m-select" title="Seleccionar / mover (V)">
       <svg viewBox="0 0 24 24"><path d="M5 3l14 8-6 1.5L10 19z"/></svg>Selección</button>
     <button class="btn" id="m-multi" title="Selección múltiple (X): cada clic suma o saca, sin tener que usar Shift">
@@ -30,7 +30,7 @@
   </div>
 
   <div class="group collapsed">
-    <span class="glab">Edición</span>
+    <button type="button" class="glab">Edición</button>
 <!-- @incluir comun/deshacer.html -->
     <button class="btn ghost" id="b-dup" title="Duplicar (Ctrl+D)">
       <svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 012-2h9"/></svg><span>Duplicar</span> <kbd>Ctrl+D</kbd></button>
@@ -38,7 +38,7 @@
   </div>
 
   <div class="group collapsed">
-    <span class="glab">Alinear</span>
+    <button type="button" class="glab">Alinear</button>
     <button class="btn ghost" data-align="left" title="Alinear a la izquierda">
       <svg viewBox="0 0 24 24"><path d="M4 3v18"/><rect x="7" y="6" width="12" height="4"/><rect x="7" y="14" width="8" height="4"/></svg></button>
     <button class="btn ghost" data-align="cx" title="Centrar vertical (mismo eje X)">
@@ -58,7 +58,7 @@
   </div>
 
   <div class="group collapsed">
-    <span class="glab">Grilla</span>
+    <button type="button" class="glab">Grilla</button>
     <button class="btn on" id="b-snap" title="Imantar a la grilla">
       <svg viewBox="0 0 24 24"><path d="M4 9h16M4 15h16M9 4v16M15 4v16"/></svg>Imán</button>
     <select id="gridsize" style="width:70px" title="Paso de grilla">
@@ -71,12 +71,12 @@
   </div>
 
   <div class="group collapsed">
-    <span class="glab">Vista</span>
+    <button type="button" class="glab">Vista</button>
 <!-- @incluir comun/zoom.html -->
   </div>
 
   <div class="group collapsed">
-    <span class="glab">Archivo</span>
+    <button type="button" class="glab">Archivo</button>
 <!-- @incluir comun/archivo.html -->
     <select id="b-hoja" style="width:128px" title="Área de impresión: marca en la hoja lo que va a entrar en el SVG y en el PNG"></select>
     <button class="btn ghost" id="b-example" title="Cargar diagrama de ejemplo">Ejemplo</button>
@@ -95,7 +95,7 @@
 
 <main>
   <div id="stage">
-    <svg id="canvas">
+    <svg id="canvas" aria-label="Hoja de dibujo">
       <defs>
         <marker id="arrow" viewBox="0 0 10 10" refX="9.2" refY="5" markerWidth="7" markerHeight="7"
                 orient="auto-start-reverse" markerUnits="strokeWidth">
@@ -127,7 +127,7 @@
       <button class="ptool" data-add="marco"><svg viewBox="0 0 30 22"><rect x="3" y="3" width="24" height="16" stroke-dasharray="4 3"/></svg><span>Recuadro</span><kbd>M</kbd></button>
     </div>
 
-    <div id="toast"></div>
+    <div id="toast" role="status"></div>
   </div>
 
   <aside id="inspector"><div id="insp"></div></aside>
@@ -175,6 +175,7 @@
       El bloque se agranda solo para que entre.</td></tr>
     <tr><td><kbd>Supr</kbd> / <kbd>Retroceso</kbd></td><td>Borrar lo seleccionado</td></tr>
     <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Y</kbd></td><td>Deshacer / rehacer</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd> / <kbd>O</kbd></td><td>Guardar en un archivo / abrir uno</td></tr>
     <tr><td><kbd>Ctrl</kbd>+<kbd>C</kbd> / <kbd>Ctrl</kbd>+<kbd>X</kbd> / <kbd>Ctrl</kbd>+<kbd>V</kbd></td><td>Cortar (Ctrl+X) también vale: el primer pegado vuelve al mismo lugar. Copiar y pegar lo seleccionado (con sus flechas internas); cada pegado sale un poco más corrido</td></tr>
     <tr><td><kbd>Ctrl</kbd>+<kbd>D</kbd></td><td>Duplicar</td></tr>
     <tr><td><kbd>Ctrl</kbd>+<kbd>A</kbd></td><td>Seleccionar todo</td></tr>
@@ -225,6 +226,7 @@
 // @incluir bloque/barra.js
 // @incluir bloque/ejemplo.js
 // @incluir comun/autoguardado.js
+// @incluir comun/mis-diagramas.js
 // @incluir bloque/arranque.js
 </script>
 </body>

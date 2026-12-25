@@ -41,10 +41,14 @@ $('#m-zp').onclick = () => modo('zp');
   $('#' + id).onclick = () => { S.ver[k] = !S.ver[k]; pasarAInputs(); autoguardar(); dibujar(); };
 });
 $('#b-ajustar').onclick = () => { ajustarVista(); dibujar(); };
-$('#b-det').onclick = () => { const a = $('#detalles'); a.classList.toggle('collapsed'); $('#b-det').classList.toggle('on', !a.classList.contains('collapsed')); setTimeout(dibujar, 230); };
+$('#b-det').onclick = () => { const a = $('#detalles'); a.classList.toggle('collapsed'); a.inert = a.classList.contains('collapsed'); $('#b-det').classList.toggle('on', !a.classList.contains('collapsed')); setTimeout(dibujar, 230); };
 $('#d-abrir').onclick = () => document.querySelectorAll('details.paso').forEach(d => d.open = true);
 $('#d-cerrar').onclick = () => document.querySelectorAll('details.paso').forEach(d => d.open = false);
-document.querySelectorAll('.glab').forEach(g => g.addEventListener('click', () => g.parentElement.classList.toggle('collapsed')));
+document.querySelectorAll('.glab').forEach(g => {
+  const decir = () => g.setAttribute('aria-expanded', String(!g.parentElement.classList.contains('collapsed')));
+  g.addEventListener('click', () => { g.parentElement.classList.toggle('collapsed'); decir(); });
+  decir();
+});
 
 /* La leyenda de la pantalla es HTML: para la exportación se arma la misma en SVG */
 function leyendaSVG(W) {

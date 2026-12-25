@@ -21,14 +21,14 @@
   <div class="brand"><b>Flujo de señales</b><span>mason</span></div>
 
   <div class="group collapsed">
-    <span class="glab">Modo</span>
+    <button type="button" class="glab">Modo</button>
     <button class="btn on" id="m-select" title="Seleccionar y mover (V)">Selección</button>
     <button class="btn" id="m-multi" title="Selección múltiple (X): cada clic suma o saca, sin tener que usar Shift">Selección múltiple</button>
     <button class="btn" id="m-connect" title="Dibujar ramas (C)">Conectar</button>
   </div>
 
   <div class="group collapsed">
-    <span class="glab">Edición</span>
+    <button type="button" class="glab">Edición</button>
 <!-- @incluir comun/deshacer.html -->
     <button class="btn ghost" id="b-dup" title="Duplicar (Ctrl+D)">
       <svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 012-2h9"/></svg><span>Duplicar</span> <kbd>Ctrl+D</kbd></button>
@@ -36,14 +36,14 @@
   </div>
 
   <div class="group collapsed">
-    <span class="glab">Vista</span>
+    <button type="button" class="glab">Vista</button>
 <!-- @incluir comun/zoom.html -->
     <button class="btn ghost" id="b-gridshow" title="Ver grilla">
       <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16"/><path d="M4 12h16M12 4v16"/></svg></button>
   </div>
 
   <div class="group collapsed">
-    <span class="glab">Análisis</span>
+    <button type="button" class="glab">Análisis</button>
     <button class="btn" id="b-mason" title="Análisis completo (A)">
       <svg viewBox="0 0 24 24"><path d="M4 19h16"/><path d="M6 15l4-6 4 4 4-8"/></svg>Mason</button>
     <select id="ejemplos" style="width:150px" title="Cargar un diagrama de ejemplo">
@@ -57,7 +57,7 @@
   </div>
 
   <div class="group collapsed">
-    <span class="glab">Archivo</span>
+    <button type="button" class="glab">Archivo</button>
 <!-- @incluir comun/archivo.html -->
     <button class="btn ghost" id="b-svg">SVG</button>
     <button class="btn ghost" id="b-png">PNG</button>
@@ -73,7 +73,7 @@
 
 <main>
   <div id="stage">
-    <svg id="canvas">
+    <svg id="canvas" aria-label="Hoja de dibujo">
       <defs>
 <!-- @incluir comun/grilla.html -->
       </defs>
@@ -93,7 +93,7 @@
       <div class="hint" style="padding:0 8px 6px;width:172px">Pasá a <b>Conectar</b> (<kbd>C</kbd>) y
         arrastrá de un nodo a otro. La transmitancia se escribe en el panel.</div>
     </div>
-    <div id="toast"></div>
+    <div id="toast" role="status"></div>
   </div>
 
   <aside id="inspector"><div id="insp"></div></aside>
@@ -139,6 +139,7 @@
     <tr><td><kbd>A</kbd> / <kbd>F</kbd></td><td>Análisis (ecuaciones, trayectorias, lazos, cofactores y transferencia) / encuadrar todo</td></tr>
     <tr><td><kbd>Supr</kbd> / <kbd>Retroceso</kbd></td><td>Borrar lo seleccionado</td></tr>
     <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Y</kbd></td><td>Deshacer / rehacer</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd> / <kbd>O</kbd></td><td>Guardar en un archivo / abrir uno</td></tr>
     <tr><td><kbd>Ctrl</kbd>+<kbd>C</kbd> / <kbd>Ctrl</kbd>+<kbd>X</kbd> / <kbd>Ctrl</kbd>+<kbd>V</kbd></td><td>Cortar (Ctrl+X) también vale: el primer pegado vuelve al mismo lugar. Copiar y pegar los nodos seleccionados (con las ramas que los unen); cada pegado sale un poco más corrido</td></tr>
     <tr><td><kbd>Ctrl</kbd>+<kbd>D</kbd> / <kbd>Ctrl</kbd>+<kbd>A</kbd></td><td>Duplicar los nodos seleccionados (con las ramas que los unen) / seleccionar todo</td></tr>
     <tr><td>Flechas</td><td>Mover un paso de grilla (<kbd>Shift</kbd> = 1 px)</td></tr>
@@ -184,6 +185,7 @@
 // @incluir senales/barra.js
 // @incluir senales/ejemplos.js
 // @incluir comun/autoguardado.js
+// @incluir comun/mis-diagramas.js
 // @incluir senales/arranque.js
 </script>
 </body>

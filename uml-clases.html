@@ -28,8 +28,8 @@
   --accent:#0d5bd6;
   --accent-soft:#e3edff;
   --warn:#c2410c;
-  --muted:#8a97a5;
-  --muted-2:#93a0ae;
+  --muted:#5f6c7a;
+  --muted-2:#5f6c7a;
   --accent-line:#b9d2ff;
   --on-accent:#ffffff;
   --sombra:18,24,31;
@@ -55,7 +55,7 @@ a.btn{text-decoration:none;color:inherit;font-size:12px;line-height:normal}
 .group{display:flex;align-items:center;gap:4px;padding-right:12px;border-right:1px solid var(--line-2)}
 .group:last-child{border-right:0}
 /* los grupos se pliegan con un clic en su nombre */
-.glab{font-family:var(--mono);font-size:9px;color:var(--muted-2);letter-spacing:.1em;text-transform:uppercase;
+.glab{background:none;border:0;padding:0;font-family:var(--mono);font-size:9px;color:var(--muted-2);letter-spacing:.1em;text-transform:uppercase;
   margin-right:2px;cursor:pointer;user-select:none;transition:color .15s}
 .glab:hover{color:var(--ink)}
 .glab::after{content:" \25BC";font-size:8px;opacity:.6;display:inline-block;
@@ -178,6 +178,16 @@ textarea{width:100%;height:190px;font-family:var(--mono);font-size:11px;border:1
   #papel.texto{display:block;height:auto;overflow:visible;color:#000}
   #papel.texto tr,#papel.texto .tarjeta{break-inside:avoid}
 }
+/* la lista de los guardados con nombre (comun/mis-diagramas.js) */
+.mio{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line-2)}
+.mio .cual{flex:1;min-width:0;text-align:left;background:none;border:0;padding:10px 6px;cursor:pointer;font-size:13px;color:var(--ink)}
+.mio span.cual,.mio .cual:disabled{cursor:default}
+.mio button.cual:not(:disabled):hover{background:var(--line-2)}
+.mio .cual b,.mio .cual span{display:block;overflow-wrap:anywhere}
+.mio .cual span{font-size:11.5px;color:var(--ink-2);margin-top:2px}
+.mio .btn{flex:none}
+.mios-pie{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:16px}
+.mios-pie #mios-otro{margin-right:auto}
 /* ======================= diagramas UML ======================= */
 button,select,input,textarea{font-family:var(--ui);font-size:12px;color:var(--ink)}
 #palette{gap:1px;max-height:calc(100% - 24px);overflow:auto;scrollbar-width:thin}
@@ -313,8 +323,8 @@ svg#canvas.poniendo,svg#canvas.poniendo .uml{cursor:crosshair}
 .ctit{display:flex;justify-content:space-between;align-items:center;font-size:14px;margin-bottom:6px}
 .cprop{display:grid;grid-template-columns:80px 1fr;gap:8px;align-items:start;font-size:12.5px;margin-bottom:8px}
 .cprop span{padding-top:6px;font-weight:600}
-.cgrid{display:grid;grid-template-columns:3fr 2fr auto;gap:4px 8px;align-items:start;font-size:12.5px}
-.cgrid input{width:100%}
+.crcgrid{display:grid;grid-template-columns:3fr 2fr auto;gap:4px 8px;align-items:start;font-size:12.5px}
+.crcgrid input{width:100%}
 .cpie{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
 .cobs{color:var(--warn)}
 .codigo{border:1px solid var(--line);border-radius:8px;padding:10px 0;overflow:auto;font-size:12.5px;line-height:1.6}
@@ -337,7 +347,7 @@ svg#canvas.poniendo,svg#canvas.poniendo .uml{cursor:crosshair}
 .pficha dl{margin:0;font-size:12.5px;line-height:1.5}
 .pficha dt{font-weight:600;margin-top:10px}
 .pficha dd{margin:0}
-@media (max-width:720px){.patrones{grid-template-columns:1fr}.cgrid{grid-template-columns:1fr 1fr auto}}
+@media (max-width:720px){.patrones{grid-template-columns:1fr}.crcgrid{grid-template-columns:1fr 1fr auto}}
 /* ======================= modo oscuro =======================
    comun/tema.js pone data-tema="oscuro" o "claro" en <html> (botón de la luna y el sol).
    En oscuro cambian los tokens de la interfaz; el dibujo NO cambia: svg#canvas vuelve a
@@ -377,6 +387,7 @@ svg#canvas.poniendo,svg#canvas.poniendo .uml{cursor:crosshair}
   --borde-color:rgba(255,255,255,.3);
   --ok:#5ad08a;
   --on:#3ccf7e;
+  --on-texto:#3ccf7e;
   --on-soft:#173a26;
   --off:#8b97a3;
   --warn-soft:#3b2417;
@@ -412,7 +423,7 @@ svg#canvas.poniendo,svg#canvas.poniendo .uml{cursor:crosshair}
   <div class="brand"><b>Diagrama de clases</b><span>UML 2.5.1</span></div>
 
   <div class="group collapsed">
-    <span class="glab">Edición</span>
+    <button type="button" class="glab">Edición</button>
     <button class="btn ghost" id="b-undo" title="Deshacer (Ctrl+Z)">
       <svg viewBox="0 0 24 24"><path d="M9 14l-4-4 4-4"/><path d="M5 10h9a5 5 0 010 10h-3"/></svg></button>
     <button class="btn ghost" id="b-redo" title="Rehacer (Ctrl+Y)">
@@ -423,7 +434,7 @@ svg#canvas.poniendo,svg#canvas.poniendo .uml{cursor:crosshair}
   </div>
 
   <div class="group collapsed">
-    <span class="glab">Alinear</span>
+    <button type="button" class="glab">Alinear</button>
     <button class="btn ghost" data-align="left" title="A la izquierda"><svg viewBox="0 0 24 24"><path d="M4 3v18"/><rect x="7" y="6" width="12" height="4"/><rect x="7" y="14" width="8" height="4"/></svg></button>
     <button class="btn ghost" data-align="cx" title="Mismo eje vertical"><svg viewBox="0 0 24 24"><path d="M12 3v18"/><rect x="5" y="6" width="14" height="4"/><rect x="8" y="14" width="8" height="4"/></svg></button>
     <button class="btn ghost" data-align="top" title="Arriba"><svg viewBox="0 0 24 24"><path d="M3 4h18"/><rect x="6" y="7" width="4" height="12"/><rect x="14" y="7" width="4" height="8"/></svg></button>
@@ -433,21 +444,21 @@ svg#canvas.poniendo,svg#canvas.poniendo .uml{cursor:crosshair}
   </div>
 
   <div class="group collapsed">
-    <span class="glab">Grilla</span>
+    <button type="button" class="glab">Grilla</button>
     <button class="btn on" id="b-snap" title="Imantar a la grilla"><svg viewBox="0 0 24 24"><path d="M4 9h16M4 15h16M9 4v16M15 4v16"/></svg>Imán</button>
     <button class="btn ghost" id="b-gridshow" title="Ver la grilla"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16"/><path d="M4 12h16M12 4v16"/></svg></button>
   </div>
 
   <div class="group collapsed">
-    <span class="glab">Vista</span>
-    <button class="btn ghost" id="b-zoomout"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M8 11h6M20 20l-4-4"/></svg></button>
+    <button type="button" class="glab">Vista</button>
+    <button class="btn ghost" id="b-zoomout" title="Alejar" aria-label="Alejar"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M8 11h6M20 20l-4-4"/></svg></button>
     <span class="chip" id="zoomlab">100%</span>
-    <button class="btn ghost" id="b-zoomin"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M8 11h6M11 8v6M20 20l-4-4"/></svg></button>
+    <button class="btn ghost" id="b-zoomin" title="Acercar" aria-label="Acercar"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M8 11h6M11 8v6M20 20l-4-4"/></svg></button>
     <button class="btn ghost" id="b-fit" title="Encuadrar (F)">Encuadrar</button>
   </div>
 
   <div class="group">
-    <span class="glab">Diagrama</span>
+    <button type="button" class="glab">Diagrama</button>
     <button class="btn" id="b-revision" title="Qué hay para revisar, y por qué">Revisión</button>
     <span id="acciones" style="display:contents"></span>
     <button class="btn ghost" id="b-example">Ejemplo</button>
@@ -455,9 +466,10 @@ svg#canvas.poniendo,svg#canvas.poniendo .uml{cursor:crosshair}
   </div>
 
   <div class="group collapsed">
-    <span class="glab">Archivo</span>
+    <button type="button" class="glab">Archivo</button>
     <input type="text" id="b-nombre" style="width:136px" placeholder="nombre del archivo"
            title="Con este nombre se descargan el SVG, el PNG y el JSON">
+    <button class="btn" id="b-mios" title="Los que guardaste en este navegador, y empezar otro">Mis diagramas</button>
     <select id="b-hoja" style="width:128px" title="Área de impresión: marca en la hoja lo que va a entrar en el SVG y en el PNG"></select>
     <button class="btn ghost" id="b-svg">SVG</button>
     <button class="btn ghost" id="b-png">PNG</button>
@@ -481,7 +493,7 @@ svg#canvas.poniendo,svg#canvas.poniendo .uml{cursor:crosshair}
 
 <main>
   <div id="stage">
-    <svg id="canvas">
+    <svg id="canvas" aria-label="Hoja de dibujo">
       <defs>
         <pattern id="gridPat" width="20" height="20" patternUnits="userSpaceOnUse">
           <path d="M20 0H0V20" fill="none" stroke="#e8edf3" stroke-width="1"/>
@@ -500,7 +512,7 @@ svg#canvas.poniendo,svg#canvas.poniendo .uml{cursor:crosshair}
       </g>
     </svg>
     <div id="palette"></div>
-    <div id="toast"></div>
+    <div id="toast" role="status"></div>
   </div>
   <aside id="inspector"><div id="insp"></div></aside>
 </main>
@@ -540,6 +552,7 @@ svg#canvas.poniendo,svg#canvas.poniendo .uml{cursor:crosshair}
     <tr><td>Flechas</td><td>Mover un paso de grilla (con <kbd>Shift</kbd>, 1 px)</td></tr>
     <tr><td><kbd>Supr</kbd></td><td>Borrar lo elegido</td></tr>
     <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Y</kbd></td><td>Deshacer y rehacer</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd> / <kbd>O</kbd></td><td>Guardar en un archivo / abrir uno</td></tr>
     <tr><td><kbd>Ctrl</kbd>+<kbd>C</kbd> / <kbd>X</kbd> / <kbd>V</kbd> / <kbd>D</kbd> / <kbd>A</kbd></td><td>Copiar, cortar, pegar, duplicar y elegir todo</td></tr>
     <tr><td>Rueda, <kbd>Espacio</kbd> o <kbd>Ctrl</kbd>+arrastrar</td><td>Mueve la hoja; <kbd>Ctrl</kbd>+rueda hace zoom; <kbd>F</kbd> encuadra todo</td></tr>
     <tr><td>Pantalla táctil</td><td>Un dedo en el fondo mueve la hoja, sobre un elemento lo arrastra; dos dedos hacen zoom</td></tr>
@@ -564,6 +577,17 @@ svg#canvas.poniendo,svg#canvas.poniendo .uml{cursor:crosshair}
   <div style="margin-top:14px;display:flex;gap:8px;justify-content:flex-end">
     <button class="btn" id="io-cancel">Cancelar</button>
     <button class="btn on" id="io-ok">Cargar lo pegado</button>
+  </div>
+</div></div>
+<div class="overlay" id="ov-mios"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="mios-titulo">
+  <h2 id="mios-titulo"></h2>
+  <p class="sub">Quedan en este navegador, y el que está abierto se guarda solo. Para llevarlos a otra compu o no depender del
+    navegador, descargalos: el archivo se vuelve a traer con «Abrir».</p>
+  <div id="mios-cuerpo"></div>
+  <div class="mios-pie">
+    <button type="button" class="btn" id="mios-otro">Empezar otro</button>
+    <button type="button" class="btn" id="mios-todos">Descargar todos</button>
+    <button type="button" class="btn" data-cerrar="ov-mios">Cerrar</button>
   </div>
 </div></div>
 
@@ -624,6 +648,11 @@ function toast(m, ms) {
   clearTimeout(toast._t);
   toast._t = setTimeout(ocultarToast, ms || Math.min(7000, 1700 + 55 * String(m).length));
 }
+/* «hace 5 min», a partir de una hora en milisegundos */
+const haceCuanto = (t) => {
+  const m = Math.round((Date.now() - t) / 60000);
+  return !t || m < 0 ? "" : m < 1 ? "recién" : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : `hace ${Math.round(m / 1440)} ${m < 2160 ? "día" : "días"}`;
+};
 "use strict";
 /* ======================= lienzo =======================
    Lo primero de las tres herramientas: el <svg> de la hoja, la vista que se mueve
@@ -854,16 +883,18 @@ function abrirTexto(txt, nombreDelArchivo) {
   } catch (e) {
     return toast(/metadata|datos/.test(e.message) ? HERRAMIENTA.textos.svgSinDatos : "Ese archivo no se pudo leer");
   }
+  if (esObj(d) && Array.isArray(d.diagramas) && !docAjeno(d)) return traerMios(d);        // la copia de todos
   if (!d || docAjeno(d) || !Array.isArray(d[HERRAMIENTA.nodos])) return toast(HERRAMIENTA.textos.noEsDoc);
   // si todo lo que traía se descarta por inválido, no era un documento de esta herramienta:
   // se vuelve al diagrama de antes sin tocar el historial ni el autoguardado
+  guardarAhora();
   const previo = snapshot(), traia = cuantosTiene(d);
   cargarDoc(d, nombreDelArchivo && nombreDelArchivo.replace(/\.(json|svg)$/i, ""));
   if (d[HERRAMIENTA.nodos].length > 0 && S[HERRAMIENTA.nodos].length === 0) {
     restore(previo); render();
     return toast(HERRAMIENTA.textos.noEsDoc);
   }
-  commit(); fit();
+  soltarMio(); commit(); fit();
   $("#ov-io").classList.remove("show");
   toast(avisoDeCarga(d, traia, cuantosTiene(S)));
 }
@@ -926,6 +957,7 @@ function svgExportado(b, m, W, H) {
   const s = document.createElementNS(NS, "svg");
   s.setAttribute("width", W); s.setAttribute("height", H);   // el xmlns lo pone el serializador
   s.setAttribute("viewBox", `${b.l - m} ${b.t - m} ${W} ${H}`);
+  const t = document.createElementNS(NS, "title"); t.textContent = limpiarNombre(S.nombre); s.appendChild(t);
   // el documento viaja adentro del SVG para poder volver a abrirlo desde acá
   const meta = document.createElementNS(NS, "metadata");
   meta.setAttribute("id", "uni-tools-datos");
@@ -1515,7 +1547,7 @@ function renderHoja() {
 function seccionHoja() {
   const H = hojaActiva();
   let h = `<div class="sec"><h3>Área de impresión</h3>
-    <div class="row"><label>Tamaño</label><div class="fill"><select id="h-preset">
+    <div class="row"><label for="h-preset">Tamaño</label><div class="fill"><select id="h-preset">
       <option value="">Sin área fija</option>` +
     Object.keys(HOJAS).map(k => `<option value="${k}"${H && H.preset === k ? " selected" : ""}>${HOJAS[k].nombre}</option>`).join("") +
     `</select></div></div>`;
@@ -4105,7 +4137,7 @@ svg.addEventListener("dblclick", ev => {
   const n = ng && getNode(ng.getAttribute("data-id"));
   if (!n) return;
   S.sel = [n.id]; S.selEdges = []; render();
-  if (n.type === "nota") { const a = $("#f-label"); if (a) { a.focus(); a.select(); } return; }     // varios renglones: en el panel
+  if (n.type === "nota") { const a = enfocarEnPanel("#f-label"); if (a) a.select(); return; }     // varios renglones: en el panel
   const p = UML.dondeNombre(n);
   editarEnLaHoja(p.x, p.y, n.label, Math.max(130, n.w * S.zoom), v => n.label = v);
 });
@@ -4181,7 +4213,12 @@ function guardadoDe(clave) {
   } catch (e) { return null; }
 }
 function guardarEnOtra(clave, doc) {
-  try { localStorage.setItem(claveGuardado(clave), JSON.stringify({ guardado: Date.now(), doc })); return true; }
+  try {                                            // si ese diagrama está en su lista, también ahí (comun/mis-diagramas.js)
+    const antes = JSON.parse(localStorage.getItem(claveGuardado(clave)) || "{}"), mio = typeof antes.mio === "string" && /^[a-z0-9]{1,40}$/.test(antes.mio) ? antes.mio : "";
+    const r = JSON.stringify({ guardado: Date.now(), mio, doc });
+    localStorage.setItem(claveGuardado(clave), r); if (mio) localStorage.setItem(`uni-tools-mios-${clave}-${mio}`, r);
+    return true;
+  }
   catch (e) { return false; }
 }
 /* Pide un archivo de esa herramienta (.json, o el .svg exportado) y lo entrega leído: al(doc, nombre) */
@@ -4197,10 +4234,6 @@ function pedirArchivoDe(clave, cual, al) {
   };
   i.click();
 }
-const haceCuanto = (t) => {
-  const m = Math.round((Date.now() - t) / 60000);
-  return !t || m < 0 ? "" : m < 1 ? "recién" : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : `hace ${Math.round(m / 1440)} ${m < 2160 ? "día" : "días"}`;
-};
 /* La franja que dice con qué se está trabajando y deja cambiarlo. otro: { doc, nombre, cuando, deArchivo } o null */
 const franjaDelOtro = (otro, cual) => `<div class="fuente"><span class="cual">${otro
   ? `<b>${esc(otro.nombre || otro.doc.nombre || cual)}</b> <span class="hint">${otro.deArchivo ? "del archivo" : "el último de este navegador" + (haceCuanto(otro.cuando) ? ", guardado " + esc(haceCuanto(otro.cuando)) : "")}</span>`
@@ -4220,7 +4253,7 @@ function mostrarTarjetas(foco) {
     const v = visto.get(n.label.trim()), puestos = new Set(n.crc.filas.flatMap(colaboradores)), faltan = v ? v.a.filter(x => !puestos.has(x)) : [], obs = revisarCRC(n, nombres);
     return `<div class="crc" data-crc="${esc(n.id)}"><div class="ctit"><b>${esc(n.label.trim() || "sin nombre")}</b>${`<button type="button" class="btn ghost mini" data-crc-al="fuera|${esc(n.id)}" title="Sacar la tarjeta">✕</button>`}</div>
       <label class="cprop"><span>Propósito</span>${campo(`${esc(n.id)}|prop`, n.crc.prop, "Propósito de " + n.label, "Para qué está esta clase, en una frase")}</label>
-      <div class="cgrid"><b>Responsabilidades</b><b>Colaboración</b><span></span>${n.crc.filas.map((f, i) => campo(`${esc(n.id)}|r|${i}`, f.r, "Responsabilidad " + (i + 1), i ? "" : "Saber o hacer algo, en palabras") + campo(`${esc(n.id)}|c|${i}`, f.c, "Colaboradores " + (i + 1), i ? "" : "Con qué clases", true) +
+      <div class="crcgrid"><b>Responsabilidades</b><b>Colaboración</b><span></span>${n.crc.filas.map((f, i) => campo(`${esc(n.id)}|r|${i}`, f.r, "Responsabilidad " + (i + 1), i ? "" : "Saber o hacer algo, en palabras") + campo(`${esc(n.id)}|c|${i}`, f.c, "Colaboradores " + (i + 1), i ? "" : "Con qué clases", true) +
         `<button type="button" class="btn ghost mini" data-crc-al="menos|${esc(n.id)}|${i}" title="Borrar el renglón" aria-label="Borrar el renglón ${i + 1}">✕</button>`).join("")}</div>
       <div class="cpie"><button type="button" class="btn" data-crc-al="mas|${esc(n.id)}">Agregar un renglón</button>${faltan.length ? `<span class="hint">En la secuencia le habla a:</span>${faltan.map(x => `<button type="button" class="btn mini" data-crc-al="col|${esc(n.id)}|${esc(x)}" title="Agregar como colaborador">+ ${esc(x)}</button>`).join("")}` : ""}</div>
       ${v && v.le.length ? `<p class="hint">Le piden: ${esc(v.le.join(", "))}</p>` : ""}${obs.length && filasCRC(n).length ? `<p class="hint cobs">${obs.map(esc).join(" · ")}</p>` : ""}</div>`;
@@ -4305,6 +4338,23 @@ function insertarPatron(p) {
    Lo común a las tres herramientas. Lo propio (insertar, cambiar de modo, análisis)
    lo atiende teclaPropia(k, ev) de cada una, que devuelve true si la usó, y Esc lo
    resuelve alEscape(). */
+/* La barra espaciadora mueve la hoja, salvo que se haya llegado a un botón con Tab: ahí lo aprieta.
+   Con el mouse el foco queda en el último botón, y la barra tiene que seguir moviendo la hoja. */
+let conTab = false;
+window.addEventListener("pointerdown", () => { conTab = false; }, true);
+window.addEventListener("blur", () => { spaceDown = false; });
+/* Guardar y abrir valen también mientras se escribe: en captura, porque los campos del panel y el
+   editor de la hoja no dejan pasar sus teclas. Soltar el foco confirma lo que se estaba escribiendo. */
+window.addEventListener("keydown", ev => {
+  if (ev.key === "Tab") conTab = true;
+  if (!(ev.ctrlKey || ev.metaKey) || ev.altKey || ev.shiftKey || !/^[so]$/i.test(ev.key)) return;
+  ev.preventDefault(); ev.stopPropagation();
+  const a = document.activeElement, campo = /^(INPUT|TEXTAREA)$/.test(a.tagName) && a.id, donde = campo && a.selectionStart;
+  a.blur(); commitPendiente();
+  if (/s/i.test(ev.key)) $("#b-save").click(); else if (!document.querySelector(".overlay.show")) return $("#b-open").click();
+  const otra = campo && document.getElementById(campo);
+  if (otra) { otra.focus(); if (donde != null) otra.setSelectionRange(donde, donde); }
+}, true);
 window.addEventListener("keydown", ev => {
   if (/^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName)) return;
   const k = ev.key.toLowerCase();
@@ -4315,6 +4365,7 @@ window.addEventListener("keydown", ev => {
     if (k === "escape") document.querySelectorAll(".overlay.show").forEach(o => o.classList.remove("show"));
     return;
   }
+  if (ev.code === "Space" && conTab && ev.target.closest("button,a,summary,[role=switch]")) return;
   if (ev.code === "Space") { spaceDown = true; ev.preventDefault(); return; }
   if (ev.ctrlKey || ev.metaKey) {
     if (k === "z") { ev.preventDefault(); ev.shiftKey ? redo() : undo(); }
@@ -4359,18 +4410,24 @@ document.querySelectorAll(".overlay").forEach(o =>
 document.querySelectorAll("[data-cerrar]").forEach(b =>
   b.addEventListener("click", () => document.getElementById(b.dataset.cerrar).classList.remove("show")));
 // los grupos de la barra se pliegan y despliegan con un clic en su nombre
-document.querySelectorAll(".glab").forEach(g =>
-  g.addEventListener("click", () => g.parentElement.classList.toggle("collapsed")));
+document.querySelectorAll(".glab").forEach(g => {
+  const decir = () => g.setAttribute("aria-expanded", String(!g.parentElement.classList.contains("collapsed")));
+  g.addEventListener("click", () => { g.parentElement.classList.toggle("collapsed"); decir(); });
+  decir();
+});
 // el panel lateral se oculta y se muestra; la hoja se redibuja cuando termina la transición
 const togglePanelBtn = $("#b-toggle-panel"), inspectorPanel = $("#inspector");
-togglePanelBtn.addEventListener("click", () => {
-  inspectorPanel.classList.toggle("collapsed");
-  togglePanelBtn.classList.toggle("on", !inspectorPanel.classList.contains("collapsed"));
-  setTimeout(render, 210);
-});
-if (window.innerWidth <= 720) {              // en el celular la hoja va primero
-  inspectorPanel.classList.add("collapsed");
-  togglePanelBtn.classList.remove("on");
+function plegarPanel(si) {                   // plegado no recibe el foco: no se ve
+  inspectorPanel.classList.toggle("collapsed", si); inspectorPanel.inert = si;
+  togglePanelBtn.classList.toggle("on", !si);
+}
+togglePanelBtn.addEventListener("click", () => { plegarPanel(!inspectorPanel.classList.contains("collapsed")); setTimeout(render, 210); });
+if (window.innerWidth <= 720) plegarPanel(true);              // en el celular la hoja va primero
+/* Para escribir en un campo del panel: si está plegado, lo abre */
+function enfocarEnPanel(sel) {
+  if (inspectorPanel.classList.contains("collapsed")) { plegarPanel(false); render(); }
+  const a = $(sel); if (a) a.focus();
+  return a;
 }
 /* ======================= barra y teclado propios ======================= */
 document.querySelectorAll("[data-align]").forEach(b => b.onclick = () => alinear(b.dataset.align));
@@ -4380,7 +4437,7 @@ $("#b-clear").onclick = () => {
 };
 $("#b-example").onclick = () => {
   if (S.nodes.length && undoStack.length && !confirm("¿Cargar el ejemplo? Reemplaza lo que hay en la hoja (se puede deshacer).")) return;
-  cargarEjemplo(); commit(); fit(); toast("Ejemplo cargado");
+  guardarAhora(); cargarEjemplo(); soltarMio(true); commit(); fit(); toast("Ejemplo cargado");
 };
 /* Los botones propios de cada diagrama, al lado de «Revisión»: UML.acciones = [{ id, texto, titulo, al }] */
 for (const a of UML.acciones || []) {
@@ -4432,7 +4489,7 @@ function cargarEjemplo() {
    herramienta: al volver a abrirla se recupera tal como quedó. Se guarda un rato después de
    cada cambio y al salir de la página, pero sólo si esta pestaña cambió algo: una abierta de
    más no pisa lo que se hizo en otra. Es una red de seguridad, no reemplaza a "Guardar": no
-   viaja a otra compu ni a otro navegador. */
+   viaja a otra compu ni a otro navegador. Los guardados con nombre están en mis-diagramas.js. */
 const CLAVE_AUTO = "uni-tools-autoguardado-" + HERRAMIENTA.clave;
 let autoActivo = false, autoOk = true, autoTimer = 0;
 let autoUltimo = "", autoAjeno = false;            // lo último que guardó (o recuperó) esta pestaña, y si otra guardó después
@@ -4441,7 +4498,7 @@ function guardarAhora() {
   clearTimeout(autoTimer);
   const doc = JSON.stringify(docDatos());
   if (doc === autoUltimo && autoOk) return;
-  try { localStorage.setItem(CLAVE_AUTO, `{"guardado":${Date.now()},"doc":${doc}}`); autoOk = true; autoUltimo = doc; autoAjeno = false; }
+  try { escribirGuardado(doc); autoOk = true; autoUltimo = doc; autoAjeno = false; }
   catch (e) { autoOk = false; }                    // modo privado, cuota llena, etc.
 }
 function autoguardar() {
@@ -4454,6 +4511,8 @@ function recuperarAutoguardado() {
     const g = JSON.parse(localStorage.getItem(CLAVE_AUTO) || "null");
     if (!g || !esObj(g.doc) || !Array.isArray(g.doc[HERRAMIENTA.nodos])) return false;
     cargarDoc(g.doc);                                // pasa por la misma validación que un archivo
+    mio = idDeMio(g.mio);
+    if (g.ejemplo === true) ejemploTal = JSON.stringify(docDatos());        // sigue siendo el ejemplo, sin tocar
     return true;
   } catch (e) { return false; }
 }
@@ -4491,11 +4550,127 @@ document.getElementById("b-inicio").addEventListener("click", ev => { ev.prevent
    Lo último de cada herramienta: recupera lo autoguardado o, si no hay, carga su ejemplo. */
 function arrancar(cargarEjemploInicial) {
   if (recuperarAutoguardado()) { fit(); setTimeout(() => toast("Se recuperó tu último diagrama"), 60); }
-  else cargarEjemploInicial();
-  lastSnap = snapshot(); undoStack = []; redoStack = [];
+  else { cargarEjemploInicial(); soltarMio(true); }
+  empezarHistorial();
   autoUltimo = JSON.stringify(docDatos()); autoActivo = true;
   window.addEventListener("resize", render);
 }
+/* ======================= mis diagramas =======================
+   Varios diagramas con nombre, guardados en este navegador, para no tener que descargar uno para
+   empezar otro. El que está abierto se actualiza solo con el autoguardado. Cada uno tiene su propia
+   clave en localStorage: así dos pestañas no se pisan la lista.
+
+   mio es el id del que está abierto, o "" si lo de la hoja no está en la lista. La regla que evita
+   perder algo: cuando la hoja pasa a ser otra cosa (vacía, un ejemplo, un archivo) deja de ser ése. */
+const PREFIJO_MIOS = "uni-tools-mios-" + HERRAMIENTA.clave + "-";
+let mio = "", mioAntes = "", ejemploTal = "";
+const idDeMio = (v) => typeof v === "string" && /^[a-z0-9]{1,40}$/.test(v) ? v : "";
+function leerMio(id) {
+  try {
+    const g = JSON.parse(localStorage.getItem(PREFIJO_MIOS + id) || "null");
+    return g && esObj(g.doc) && Array.isArray(g.doc[HERRAMIENTA.nodos]) && !docAjeno(g.doc) ? { id, cuando: num(g.guardado, 0), doc: g.doc } : null;
+  } catch (e) { return null; }
+}
+function listaDeMios() {
+  const r = [];
+  try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i), id = k.startsWith(PREFIJO_MIOS) && idDeMio(k.slice(PREFIJO_MIOS.length)); if (id) r.push(leerMio(id)); } } catch (e) { /* sin permiso para guardar: la lista queda vacía */ }
+  return r.filter(Boolean).sort((a, b) => b.cuando - a.cuando);
+}
+/* Lo que escribe el autoguardado: el último de esta herramienta y, si está en la lista, también ahí */
+function escribirGuardado(doc) {
+  if (!S[HERRAMIENTA.nodos].length) { if (mio) mioAntes = mio; mio = ""; }
+  else if (!mio && mioAntes) { const g = leerMio(mioAntes); if (g && JSON.stringify(g.doc) === doc) mio = mioAntes; }      // se deshizo el vaciado
+  const r = `{"guardado":${Date.now()},"mio":"${mio}",${doc === ejemploTal ? `"ejemplo":true,` : ""}"doc":${doc}}`;
+  localStorage.setItem(CLAVE_AUTO, r);
+  if (mio) localStorage.setItem(PREFIJO_MIOS + mio, r);
+}
+/* La hoja tiene ahora otra cosa. ejemplo: es uno de los que trae la herramienta, no hace falta cuidarlo */
+function soltarMio(ejemplo) {
+  mio = mioAntes = "";
+  if (ejemplo) ejemploTal = JSON.stringify(docDatos());
+}
+const nombresDeMios = () => new Set(listaDeMios().map(g => g.id === mio ? null : limpiarNombre(g.doc.nombre)));
+function nombreLibre(t) {
+  const usados = nombresDeMios(), base = limpiarNombre(t);
+  let n = base; for (let k = 2; usados.has(n); k++) n = `${base} (${k})`;
+  return n;
+}
+const idNuevoDeMio = () => "m" + Date.now().toString(36) + Math.floor(Math.random() * 1e8).toString(36);
+/* Suma lo de la hoja a la lista. Devuelve si pudo */
+function sumarActual() {
+  S.nombre = nombreLibre(S.nombre);
+  mio = idNuevoDeMio(); autoUltimo = ""; commit(); guardarAhora();
+  if (!autoOk) { mio = ""; toast("Este navegador no deja guardar: usá «Guardar» para descargarlo"); }
+  return autoOk;
+}
+/* Antes de poner otra cosa en la hoja: que lo que hay no se pierda. Devuelve qué quedó guardado, o "" */
+function conservarActual() {
+  commitPendiente(); guardarAhora();
+  if (mio || !S[HERRAMIENTA.nodos].length || JSON.stringify(docDatos()) === ejemploTal) return "";
+  return sumarActual() ? S.nombre : null;
+}
+function empezarHistorial() { lastSnap = snapshot(); undoStack = []; redoStack = []; }
+/* Cambia lo de la hoja por otro documento, sin historial: deshacer no puede mezclar dos diagramas */
+function cambiarHoja(doc, id, aviso) {
+  const q = conservarActual();
+  if (q === null) return;
+  cargarDoc(clonar(doc)); mio = id; mioAntes = "";
+  empezarHistorial(); fit(); autoUltimo = ""; guardarAhora();
+  $("#ov-mios").classList.remove("show");
+  toast(q ? `«${q}» quedó en la lista. ${aviso}` : aviso);
+}
+const nombreDeMios = "Mis " + HERRAMIENTA.textos.doc + "s";
+function abrirMio(id) {
+  const g = leerMio(id);
+  if (g) cambiarHoja(g.doc, id, `Abierto «${limpiarNombre(g.doc.nombre)}»`); else mostrarMios();
+}
+function empezarOtro() {
+  const K = HERRAMIENTA;
+  cambiarHoja({ [K.nodos]: [], [K.conexiones]: [], nombre: nombreLibre(NOMBRE_DEF) }, "", "Hoja nueva: ponele nombre en «Archivo»");
+}
+function borrarMio(id) {
+  const g = leerMio(id);
+  if (!g || !confirm(`¿Borrar «${limpiarNombre(g.doc.nombre)}» de la lista?\n\nNo se puede deshacer.${id === mio ? " Lo que está en la hoja queda, sin guardar en la lista." : ""}`)) return;
+  try { localStorage.removeItem(PREFIJO_MIOS + id); } catch (e) { return toast("El navegador no dejó borrarlo"); }
+  if (id === mio) { soltarMio(); autoUltimo = ""; guardarAhora(); }
+  mostrarMios();
+}
+/* Una copia de todos en un solo archivo, que se vuelve a traer con «Abrir» */
+function descargarMios() {
+  conservarActual();
+  const l = listaDeMios();
+  download(limpiarNombre(nombreDeMios) + ".json", new Blob([JSON.stringify({ herramienta: HERRAMIENTA.clave, version: VERSION_DOC, diagramas: l.map(g => g.doc) }, null, 1)], { type: "application/json" }));
+  mostrarMios();
+}
+/* Los que ya están iguales no se repiten */
+function traerMios(d) {
+  const hay = new Set(listaDeMios().map(g => JSON.stringify(g.doc)));
+  let n = 0;
+  for (const doc of d.diagramas) {
+    if (!esObj(doc) || !Array.isArray(doc[HERRAMIENTA.nodos]) || docAjeno(doc) || hay.has(JSON.stringify(doc))) continue;
+    try { localStorage.setItem(PREFIJO_MIOS + idNuevoDeMio() + n, `{"guardado":${Date.now()},"doc":${JSON.stringify(Object.assign({}, doc, { nombre: nombreLibre(doc.nombre) }))}}`); n++; }
+    catch (e) { toast("No entraron todos: el navegador no deja guardar más"); break; }
+  }
+  $("#ov-io").classList.remove("show"); mostrarMios();
+  toast(n ? `${n === 1 ? "Se sumó 1" : `Se sumaron ${n}`} a la lista` : "No había nada nuevo en ese archivo");
+}
+function mostrarMios() {
+  const l = listaDeMios(), K = HERRAMIENTA, hay = S[K.nodos].length > 0;
+  $("#mios-titulo").textContent = nombreDeMios;
+  $("#mios-cuerpo").innerHTML = (hay && !mio ? `<div class="mio"><span class="cual"><b>${esc(limpiarNombre(S.nombre))}</b><span>en la hoja, todavía no está en la lista</span></span><button type="button" class="btn on" id="mio-sumar">Guardar en la lista</button></div>` : "") +
+    l.map(g => { const n = g.doc[K.nodos].length, abierto = g.id === mio; return `<div class="mio"><button type="button" class="cual" data-mio="${esc(g.id)}"${abierto ? " disabled" : ""}><b>${esc(limpiarNombre(g.doc.nombre))}</b><span>${abierto ? "abierto, se guarda solo" : esc(haceCuanto(g.cuando) || "guardado")} · ${esc(n)} ${n === 1 ? "elemento" : "elementos"}</span></button>
+      <button type="button" class="btn ghost" data-mio-borrar="${esc(g.id)}" aria-label="Borrar ${esc(limpiarNombre(g.doc.nombre))}">Borrar</button></div>`; }).join("") +
+    (l.length || hay && !mio ? "" : `<p class="hint">Todavía no guardaste ninguno.</p>`);
+  $("#mios-todos").disabled = !l.length;
+  if ($("#mio-sumar")) $("#mio-sumar").onclick = () => { if (sumarActual()) { render(); mostrarMios(); } };
+  document.querySelectorAll("[data-mio]").forEach(b => b.onclick = () => abrirMio(b.dataset.mio));
+  document.querySelectorAll("[data-mio-borrar]").forEach(b => b.onclick = () => borrarMio(b.dataset.mioBorrar));
+  $("#ov-mios").classList.add("show");
+}
+$("#b-mios").onclick = () => { commitPendiente(); guardarAhora(); mostrarMios(); };
+$("#b-mios").textContent = nombreDeMios;
+$("#mios-otro").onclick = empezarOtro;
+$("#mios-todos").onclick = descargarMios;
 /* ======================= arranque ======================= */
 arrancar(() => { cargarEjemplo(); fit(); });
 </script>

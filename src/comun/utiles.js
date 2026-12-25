@@ -28,3 +28,8 @@ function toast(m, ms) {
   clearTimeout(toast._t);
   toast._t = setTimeout(ocultarToast, ms || Math.min(7000, 1700 + 55 * String(m).length));
 }
+/* «hace 5 min», a partir de una hora en milisegundos */
+const haceCuanto = (t) => {
+  const m = Math.round((Date.now() - t) / 60000);
+  return !t || m < 0 ? "" : m < 1 ? "recién" : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : `hace ${Math.round(m / 1440)} ${m < 2160 ? "día" : "días"}`;
+};

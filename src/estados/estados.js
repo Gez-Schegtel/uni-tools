@@ -139,7 +139,7 @@ function editarRenglon(t, w) {
   const e = relacionEn(t);
   if (e) {
     if (!e.label.includes("\n")) return false;
-    S.selEdges = [e.id]; S.sel = []; render(); $("#f-label").focus();
+    S.selEdges = [e.id]; S.sel = []; render(); enfocarEnPanel("#f-label");
     return true;
   }
   const g = cerca(t, "[data-id]"), n = g && getNode(g.getAttribute("data-id"));

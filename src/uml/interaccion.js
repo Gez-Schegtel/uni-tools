@@ -196,7 +196,7 @@ svg.addEventListener("dblclick", ev => {
   const n = ng && getNode(ng.getAttribute("data-id"));
   if (!n) return;
   S.sel = [n.id]; S.selEdges = []; render();
-  if (n.type === "nota") { const a = $("#f-label"); if (a) { a.focus(); a.select(); } return; }     // varios renglones: en el panel
+  if (n.type === "nota") { const a = enfocarEnPanel("#f-label"); if (a) a.select(); return; }     // varios renglones: en el panel
   const p = UML.dondeNombre(n);
   editarEnLaHoja(p.x, p.y, n.label, Math.max(130, n.w * S.zoom), v => n.label = v);
 });

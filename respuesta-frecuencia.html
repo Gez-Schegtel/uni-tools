@@ -172,6 +172,7 @@ kbd{font-family:var(--mono);background:var(--line-2);border:1px solid var(--line
   --borde-color:rgba(255,255,255,.3);
   --ok:#5ad08a;
   --on:#3ccf7e;
+  --on-texto:#3ccf7e;
   --on-soft:#173a26;
   --off:#8b97a3;
   --warn-soft:#3b2417;
@@ -393,7 +394,7 @@ kbd{font-family:var(--mono);background:var(--line-2);border:1px solid var(--line
 
 </main>
 
-<div id="toast"></div>
+<div id="toast" role="status"></div>
 
 <div class="overlay" id="ov-help"><div class="modal">
   <h2>Cómo se usa</h2>
@@ -465,6 +466,11 @@ function toast(m, ms) {
   clearTimeout(toast._t);
   toast._t = setTimeout(ocultarToast, ms || Math.min(7000, 1700 + 55 * String(m).length));
 }
+/* «hace 5 min», a partir de una hora en milisegundos */
+const haceCuanto = (t) => {
+  const m = Math.round((Date.now() - t) / 60000);
+  return !t || m < 0 ? "" : m < 1 ? "recién" : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : `hace ${Math.round(m / 1440)} ${m < 2160 ? "día" : "días"}`;
+};
 /* =====================================================================
    MATEMÁTICA (la usan el LGR y la respuesta en frecuencia)
    Los polinomios son arreglos de coeficientes reales en potencias

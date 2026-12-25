@@ -29,7 +29,7 @@ function renderInspector() {
           <option value="fijo"${n.modo === "fijo" ? " selected" : ""}>Mantenido (toggle)</option>
           <option value="auto"${n.modo === "auto" ? " selected" : ""}>Automático</option></select></div></div>`;
       if (n.modo === "fijo") h += `<div class="io-row"><span class="io-name">Nivel</span>
-        <span class="sw${n.on ? " on" : ""}" data-sw="${esc(n.id)}" role="button" tabindex="0"></span>
+        <span class="sw${n.on ? " on" : ""}" data-sw="${esc(n.id)}" role="switch" aria-checked="${!!n.on}" aria-label="Nivel" tabindex="0"></span>
         <span class="bit${n.on ? " on" : ""}">${n.on ? 1 : 0}</span></div>`;
       if (n.modo === "auto") h += `<div class="row"><div class="fill"><button class="btn" id="clk-run" style="width:100%">
         ${n.corriendo ? "Frenar el reloj" : "Arrancar el reloj"}</button></div></div>`;
@@ -65,7 +65,7 @@ function renderInspector() {
   h += `<div class="sec"><h3>Entradas</h3>`;
   h += ins.length ? ins.map(n => `<div class="io-row">
       <span class="io-name">${esc(n.label)}</span>
-      <span class="sw${n.on ? " on" : ""}" data-sw="${esc(n.id)}" role="button" tabindex="0"></span>
+      <span class="sw${n.on ? " on" : ""}" data-sw="${esc(n.id)}" role="switch" aria-checked="${!!n.on}" aria-label="${esc(n.label)}" tabindex="0"></span>
       <span class="bit${n.on ? " on" : ""}">${n.on ? 1 : 0}</span></div>`).join("")
     : `<div class="hint">Todavía no hay interruptores. Insertá uno con <kbd>I</kbd>.</div>`;
   h += `</div><div class="sec"><h3>Salidas</h3>`;

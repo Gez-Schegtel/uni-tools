@@ -8,7 +8,7 @@ function renderInspector() {
     box.innerHTML = `<div class="empty">Nada seleccionado.<br>Elegí un elemento o una flecha para editarlo.<br><br>
       <span style="font-size:11px">Arrastrá desde los puntos azules para conectar.</span></div>
       <div class="sec"><h3>Hoja</h3>
-        <div class="row"><label>Fondo</label><div class="fill"><select id="p-grid">
+        <div class="row"><label for="p-grid">Fondo</label><div class="fill"><select id="p-grid">
           <option value="1">Grilla visible</option><option value="0">Hoja limpia</option></select></div></div>
         <div class="hint">La grilla no se exporta al SVG ni al PNG.</div>
       </div>` + seccionHoja() + seccionTema() + seccionPaleta();

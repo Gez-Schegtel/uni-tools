@@ -1,5 +1,5 @@
 /* ======================= ejemplos ======================= */
-$("#ejemplos").onchange = e => { if (e.target.value) { cargarEjemplo(e.target.value); e.target.value = ""; } };
+$("#ejemplos").onchange = e => { if (e.target.value) { guardarAhora(); cargarEjemplo(e.target.value); soltarMio(true); e.target.value = ""; } };
 function cargarEjemplo(cual) {
   S.nodos = []; S.ramas = []; S.sel = []; S.selR = []; uidc = 1;
   const K = {};

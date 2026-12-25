@@ -23,15 +23,15 @@
   --accent-soft:#e3edff;
   --warn:#c2410c;
   --ok:#166534;
-  --muted:#8a97a5;
-  --muted-2:#93a0ae;
+  --muted:#5f6c7a;
+  --muted-2:#5f6c7a;
   --accent-line:#b9d2ff;
   --on-accent:#ffffff;
   --sombra:18,24,31;
   --aviso-fondo:#12181f;
   --aviso-texto:#ffffff;
   --borde-color:rgba(18,24,31,.22);
-  --muted-3:#7b8896;
+  --muted-3:#5f6c7a;
   --suave:#f7f9fb;
   --warn-soft:#fff1ea;
   --leyenda-fondo:rgba(255,255,255,.92);
@@ -51,7 +51,7 @@ header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:8px 14px;
 .brand span{font-family:var(--mono);font-size:10px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
 .group{display:flex;align-items:center;gap:4px;padding-right:12px;border-right:1px solid var(--line-2)}
 .group:last-child{border-right:0}
-.glab{font-family:var(--mono);font-size:9px;color:var(--muted-2);letter-spacing:.1em;text-transform:uppercase;
+.glab{background:none;border:0;padding:0;font-family:var(--mono);font-size:9px;color:var(--muted-2);letter-spacing:.1em;text-transform:uppercase;
   margin-right:2px;cursor:pointer;user-select:none;transition:color .15s}
 .glab:hover{color:var(--ink)}
 .glab::after{content:" \25BC";font-size:8px;opacity:.6;display:inline-block;
@@ -210,6 +210,7 @@ kbd{font-family:var(--mono);background:var(--line-2);border:1px solid var(--line
   --borde-color:rgba(255,255,255,.3);
   --ok:#5ad08a;
   --on:#3ccf7e;
+  --on-texto:#3ccf7e;
   --on-soft:#173a26;
   --off:#8b97a3;
   --warn-soft:#3b2417;
@@ -246,14 +247,14 @@ kbd{font-family:var(--mono);background:var(--line-2);border:1px solid var(--line
   <div class="brand"><b>Lugar geométrico de las raíces</b><span>LGR</span></div>
 
   <div class="group" id="g-datos">
-    <span class="glab">Datos</span>
+    <button type="button" class="glab">Datos</button>
     <button class="btn on" id="m-ec" title="Se ingresa N(s) y D(s): se calculan ceros y polos">Desde la ecuación</button>
     <button class="btn" id="m-zp" title="Se ingresan los ceros y los polos de lazo abierto">Desde ceros y polos</button>
     <select id="ejemplos" title="Cargar un ejercicio de las guías"></select>
   </div>
 
   <div class="group" id="g-graf">
-    <span class="glab">Gráfico</span>
+    <button type="button" class="glab">Gráfico</button>
     <button class="btn on" id="v-asint" title="Asíntotas y su punto de origen">Asíntotas</button>
     <button class="btn on" id="v-vals" title="Valores calculados sobre el gráfico">Valores</button>
     <button class="btn on" id="v-flechas" title="Sentido en que crece K">Flechas</button>
@@ -262,14 +263,14 @@ kbd{font-family:var(--mono);background:var(--line-2);border:1px solid var(--line
   </div>
 
   <div class="group" id="g-archivo">
-    <span class="glab">Archivo</span>
+    <button type="button" class="glab">Archivo</button>
     <button class="btn" id="a-abrir" title="Abrir un JSON o un SVG exportado desde acá (Ctrl+O)">Abrir</button>
     <button class="btn" id="a-guardar" title="Descargar el ejercicio en JSON (Ctrl+S)">Guardar</button>
     <input type="file" id="a-archivo" accept=".json,.svg,application/json,image/svg+xml" hidden>
   </div>
 
   <div class="group" id="g-exp">
-    <span class="glab">Exportar</span>
+    <button type="button" class="glab">Exportar</button>
     <button class="btn" id="e-svg">SVG</button>
     <button class="btn" id="e-png">PNG</button>
   </div>
@@ -306,7 +307,7 @@ kbd{font-family:var(--mono);background:var(--line-2);border:1px solid var(--line
 
 <main>
   <div id="stage">
-    <svg id="canvas" xmlns="http://www.w3.org/2000/svg"></svg>
+    <svg id="canvas" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Lugar de las raíces"></svg>
     <div id="vacio">Ingresá la función para ver el lugar geométrico</div>
     <div id="leyenda"></div>
     <div id="zoom">
@@ -314,7 +315,7 @@ kbd{font-family:var(--mono);background:var(--line-2);border:1px solid var(--line
       <button class="btn ghost" id="z-menos" title="Alejar">&minus;</button>
     </div>
     <div id="tip"></div>
-    <div id="toast"></div>
+    <div id="toast" role="status"></div>
   </div>
   <aside id="detalles">
     <div id="det-barra">
@@ -399,6 +400,11 @@ function toast(m, ms) {
   clearTimeout(toast._t);
   toast._t = setTimeout(ocultarToast, ms || Math.min(7000, 1700 + 55 * String(m).length));
 }
+/* «hace 5 min», a partir de una hora en milisegundos */
+const haceCuanto = (t) => {
+  const m = Math.round((Date.now() - t) / 60000);
+  return !t || m < 0 ? "" : m < 1 ? "recién" : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : `hace ${Math.round(m / 1440)} ${m < 2160 ? "día" : "días"}`;
+};
 "use strict";
 /* ======================= lienzo =======================
    Lo primero de las tres herramientas: el <svg> de la hoja, la vista que se mueve
@@ -1848,10 +1854,14 @@ $('#m-zp').onclick = () => modo('zp');
   $('#' + id).onclick = () => { S.ver[k] = !S.ver[k]; pasarAInputs(); autoguardar(); dibujar(); };
 });
 $('#b-ajustar').onclick = () => { ajustarVista(); dibujar(); };
-$('#b-det').onclick = () => { const a = $('#detalles'); a.classList.toggle('collapsed'); $('#b-det').classList.toggle('on', !a.classList.contains('collapsed')); setTimeout(dibujar, 230); };
+$('#b-det').onclick = () => { const a = $('#detalles'); a.classList.toggle('collapsed'); a.inert = a.classList.contains('collapsed'); $('#b-det').classList.toggle('on', !a.classList.contains('collapsed')); setTimeout(dibujar, 230); };
 $('#d-abrir').onclick = () => document.querySelectorAll('details.paso').forEach(d => d.open = true);
 $('#d-cerrar').onclick = () => document.querySelectorAll('details.paso').forEach(d => d.open = false);
-document.querySelectorAll('.glab').forEach(g => g.addEventListener('click', () => g.parentElement.classList.toggle('collapsed')));
+document.querySelectorAll('.glab').forEach(g => {
+  const decir = () => g.setAttribute('aria-expanded', String(!g.parentElement.classList.contains('collapsed')));
+  g.addEventListener('click', () => { g.parentElement.classList.toggle('collapsed'); decir(); });
+  decir();
+});
 
 /* La leyenda de la pantalla es HTML: para la exportación se arma la misma en SVG */
 function leyendaSVG(W) {
@@ -1889,7 +1899,7 @@ $('#e-png').onclick = () => {
 /* ---------- arranque ---------- */
 const recuperado = recuperarAutoguardado();
 pasarAInputs();
-if (innerWidth <= 820) { $('#detalles').classList.add('collapsed'); $('#b-det').classList.remove('on'); }
+if (innerWidth <= 820) { $('#detalles').classList.add('collapsed'); $('#detalles').inert = true; $('#b-det').classList.remove('on'); }
 calcular();
 ultimoGuardado = JSON.stringify(docDatos());
 autoActivo = true;                                 // desde acá, cada cambio queda guardado

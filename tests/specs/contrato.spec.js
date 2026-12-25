@@ -103,6 +103,15 @@ for (const archivo of DIAGRAMAS) {
       expect(await page.evaluate(() => [JSON.stringify(docDatos()), undoStack.length, drag])).toEqual([...antes, null]);
     });
 
+    test("en el panel, cada color tiene su nombre al lado", async ({ page }) => {
+      const r = await page.evaluate(() => {
+        S.sel = []; S[HERRAMIENTA.selConexiones] = []; render();
+        const filas = [...document.querySelectorAll("#insp .paleta")].map((p) => [p.previousElementSibling, p]).filter(([l]) => l && l.tagName === "LABEL").map(([l, p]) => [l.getBoundingClientRect(), p.getBoundingClientRect()]);
+        return filas.every(([l, p]) => l.x === filas[0][0].x && p.x === filas[0][1].x && l.right <= p.x && l.top < p.bottom && l.bottom > p.top && p.height < 40);
+      });
+      expect(r).toBe(true);
+    });
+
     test("nada de lo que se escribe se ejecuta ni rompe la página", async ({ page }) => {
       const malo = `"><img src=x onerror="window.__mal=1"><script>window.__mal=1</script>&amp;'`;
       const r = await page.evaluate((m) => {

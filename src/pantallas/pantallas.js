@@ -247,7 +247,7 @@ const UML = {
     const g = cerca(t, "[data-id]"), n = g && getNode(g.getAttribute("data-id"));
     if (!n || !EDITA_EN_PANEL.includes(n.type) && !n.label.includes("\n") && n.type !== "raya") return false;
     S.sel = [n.id]; S.selEdges = []; render();
-    const a = $(n.type === "opciones" ? "#f-items" : "#f-label"); if (a) a.focus();
+    enfocarEnPanel(n.type === "opciones" ? "#f-items" : "#f-label");
     return true;
   },
   dondeNombre: (n) => {

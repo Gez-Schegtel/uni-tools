@@ -14,8 +14,8 @@
   --accent:#0d5bd6;
   --accent-soft:#e3edff;
   --warn:#c2410c;
-  --muted:#8a97a5;
-  --muted-2:#93a0ae;
+  --muted:#5f6c7a;
+  --muted-2:#5f6c7a;
   --accent-line:#b9d2ff;
   --on-accent:#ffffff;
   --sombra:18,24,31;
@@ -41,7 +41,7 @@ a.btn{text-decoration:none;color:inherit;font-size:12px;line-height:normal}
 .group{display:flex;align-items:center;gap:4px;padding-right:12px;border-right:1px solid var(--line-2)}
 .group:last-child{border-right:0}
 /* los grupos se pliegan con un clic en su nombre */
-.glab{font-family:var(--mono);font-size:9px;color:var(--muted-2);letter-spacing:.1em;text-transform:uppercase;
+.glab{background:none;border:0;padding:0;font-family:var(--mono);font-size:9px;color:var(--muted-2);letter-spacing:.1em;text-transform:uppercase;
   margin-right:2px;cursor:pointer;user-select:none;transition:color .15s}
 .glab:hover{color:var(--ink)}
 .glab::after{content:" \25BC";font-size:8px;opacity:.6;display:inline-block;
@@ -143,3 +143,13 @@ textarea{width:100%;height:190px;font-family:var(--mono);font-size:11px;border:1
   #papel.texto{display:block;height:auto;overflow:visible;color:#000}
   #papel.texto tr,#papel.texto .tarjeta{break-inside:avoid}
 }
+/* la lista de los guardados con nombre (comun/mis-diagramas.js) */
+.mio{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line-2)}
+.mio .cual{flex:1;min-width:0;text-align:left;background:none;border:0;padding:10px 6px;cursor:pointer;font-size:13px;color:var(--ink)}
+.mio span.cual,.mio .cual:disabled{cursor:default}
+.mio button.cual:not(:disabled):hover{background:var(--line-2)}
+.mio .cual b,.mio .cual span{display:block;overflow-wrap:anywhere}
+.mio .cual span{font-size:11.5px;color:var(--ink-2);margin-top:2px}
+.mio .btn{flex:none}
+.mios-pie{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:16px}
+.mios-pie #mios-otro{margin-right:auto}

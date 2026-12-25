@@ -11,7 +11,7 @@ function simular() {
   if (sim) return terminarSimulacion();
   if (herr) setHerr(null);
   if (!empezarSimulacion()) return;
-  if ($("#inspector").classList.contains("collapsed")) $("#b-toggle-panel").click();
+  if ($("#inspector").classList.contains("collapsed")) plegarPanel(false);
   render();
 }
 function empezarSimulacion() {

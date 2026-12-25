@@ -6,7 +6,7 @@ $("#b-clear").onclick = () => {
 };
 $("#b-example").onclick = () => {
   if (S.nodes.length && undoStack.length && !confirm("¿Cargar el ejemplo? Reemplaza lo que hay en la hoja (se puede deshacer).")) return;
-  cargarEjemplo(); commit(); fit(); toast("Ejemplo cargado");
+  guardarAhora(); cargarEjemplo(); soltarMio(true); commit(); fit(); toast("Ejemplo cargado");
 };
 /* Los botones propios de cada diagrama, al lado de «Revisión»: UML.acciones = [{ id, texto, titulo, al }] */
 for (const a of UML.acciones || []) {

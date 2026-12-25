@@ -3,14 +3,14 @@
   <div class="brand"><b>{{titulo}}</b><span>{{sello}}</span></div>
 
   <div class="group collapsed">
-    <span class="glab">Edición</span>
+    <button type="button" class="glab">Edición</button>
 <!-- @incluir comun/deshacer.html -->
     <button class="btn ghost" id="b-dup" title="Duplicar (Ctrl+D)">Duplicar</button>
 <!-- @incluir comun/borrar.html -->
   </div>
 
   <div class="group collapsed">
-    <span class="glab">Alinear</span>
+    <button type="button" class="glab">Alinear</button>
     <button class="btn ghost" data-align="left" title="A la izquierda"><svg viewBox="0 0 24 24"><path d="M4 3v18"/><rect x="7" y="6" width="12" height="4"/><rect x="7" y="14" width="8" height="4"/></svg></button>
     <button class="btn ghost" data-align="cx" title="Mismo eje vertical"><svg viewBox="0 0 24 24"><path d="M12 3v18"/><rect x="5" y="6" width="14" height="4"/><rect x="8" y="14" width="8" height="4"/></svg></button>
     <button class="btn ghost" data-align="top" title="Arriba"><svg viewBox="0 0 24 24"><path d="M3 4h18"/><rect x="6" y="7" width="4" height="12"/><rect x="14" y="7" width="4" height="8"/></svg></button>
@@ -20,18 +20,18 @@
   </div>
 
   <div class="group collapsed">
-    <span class="glab">Grilla</span>
+    <button type="button" class="glab">Grilla</button>
     <button class="btn on" id="b-snap" title="Imantar a la grilla"><svg viewBox="0 0 24 24"><path d="M4 9h16M4 15h16M9 4v16M15 4v16"/></svg>Imán</button>
     <button class="btn ghost" id="b-gridshow" title="Ver la grilla"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16"/><path d="M4 12h16M12 4v16"/></svg></button>
   </div>
 
   <div class="group collapsed">
-    <span class="glab">Vista</span>
+    <button type="button" class="glab">Vista</button>
 <!-- @incluir comun/zoom.html -->
   </div>
 
   <div class="group">
-    <span class="glab">Diagrama</span>
+    <button type="button" class="glab">Diagrama</button>
     <button class="btn" id="b-revision" title="Qué hay para revisar, y por qué">Revisión</button>
     <span id="acciones" style="display:contents"></span>
     <button class="btn ghost" id="b-example">Ejemplo</button>
@@ -39,7 +39,7 @@
   </div>
 
   <div class="group collapsed">
-    <span class="glab">Archivo</span>
+    <button type="button" class="glab">Archivo</button>
 <!-- @incluir comun/archivo.html -->
     <select id="b-hoja" style="width:128px" title="Área de impresión: marca en la hoja lo que va a entrar en el SVG y en el PNG"></select>
     <button class="btn ghost" id="b-svg">SVG</button>
@@ -55,7 +55,7 @@
 
 <main>
   <div id="stage">
-    <svg id="canvas">
+    <svg id="canvas" aria-label="Hoja de dibujo">
       <defs>
 <!-- @incluir comun/grilla.html -->
       </defs>
@@ -68,7 +68,7 @@
       </g>
     </svg>
     <div id="palette"></div>
-    <div id="toast"></div>
+    <div id="toast" role="status"></div>
   </div>
   <aside id="inspector"><div id="insp"></div></aside>
 </main>
@@ -108,6 +108,7 @@
     <tr><td>Flechas</td><td>Mover un paso de grilla (con <kbd>Shift</kbd>, 1 px)</td></tr>
     <tr><td><kbd>Supr</kbd></td><td>Borrar lo elegido</td></tr>
     <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Y</kbd></td><td>Deshacer y rehacer</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd> / <kbd>O</kbd></td><td>Guardar en un archivo / abrir uno</td></tr>
     <tr><td><kbd>Ctrl</kbd>+<kbd>C</kbd> / <kbd>X</kbd> / <kbd>V</kbd> / <kbd>D</kbd> / <kbd>A</kbd></td><td>Copiar, cortar, pegar, duplicar y elegir todo</td></tr>
     <tr><td>Rueda, <kbd>Espacio</kbd> o <kbd>Ctrl</kbd>+arrastrar</td><td>Mueve la hoja; <kbd>Ctrl</kbd>+rueda hace zoom; <kbd>F</kbd> encuadra todo</td></tr>
     <tr><td>Pantalla táctil</td><td>Un dedo en el fondo mueve la hoja, sobre un elemento lo arrastra; dos dedos hacen zoom</td></tr>
