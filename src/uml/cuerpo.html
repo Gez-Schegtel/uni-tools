@@ -33,6 +33,7 @@
   <div class="group">
     <span class="glab">Diagrama</span>
     <button class="btn" id="b-revision" title="Qué no cumple la norma">Revisión</button>
+    <span id="acciones" style="display:contents"></span>
     <button class="btn ghost" id="b-example">Ejemplo</button>
     <button class="btn ghost" id="b-clear">Vaciar</button>
   </div>
@@ -43,6 +44,8 @@
     <select id="b-hoja" style="width:128px" title="Área de impresión: marca en la hoja lo que va a entrar en el SVG y en el PNG"></select>
     <button class="btn ghost" id="b-svg">SVG</button>
     <button class="btn ghost" id="b-png">PNG</button>
+    <button class="btn ghost" id="b-copiar" title="Copiar como imagen, para pegarla en un informe">Copiar</button>
+    <button class="btn ghost" id="b-imprimir" title="Imprimir o guardar como PDF: sale sólo el dibujo">Imprimir</button>
     <button class="btn ghost" id="b-save">Guardar</button>
     <button class="btn ghost" id="b-open">Abrir</button>
     <button class="btn ghost" id="b-help">?</button>
@@ -85,6 +88,13 @@
     No dice si el modelo es bueno. Un clic en una observación lleva al elemento.</p>
   <div id="rev-cuerpo"></div>
   <div style="margin-top:16px;text-align:right"><button class="btn" data-cerrar="ov-revision">Cerrar</button></div>
+</div></div>
+
+<div class="overlay" id="ov-mas"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="mas-titulo">
+  <h2 id="mas-titulo"></h2>
+  <p class="sub" id="mas-sub"></p>
+  <div id="mas-cuerpo"></div>
+  <div id="mas-pie"></div>
 </div></div>
 
 <div class="overlay" id="ov-help"><div class="modal">

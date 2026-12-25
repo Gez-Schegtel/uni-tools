@@ -115,7 +115,8 @@ function leerAtributo(t0) {
   delete r.resto;
   return e ? { error: e } : r;
 }
-/* 9.4.4: [in|out|inout] nombre ':' tipo ['['mult']'] ['=' valor] ['{'propiedad…'}'] */
+/* 9.4.4: [in|out|inout] nombre ':' tipo ['['mult']'] ['=' valor] ['{'propiedad…'}']. El tipo es
+   obligatorio, pero se dibuja mucho sin él: se lee igual, con sinTipo, y la revisión lo sugiere */
 function leerParametro(t0) {
   let t = String(t0).trim();
   const r = { dir: "in", tipo: "", mult: null, defecto: "", mods: [] }, d = /^(inout|in|out|return)\s+/.exec(t);
@@ -125,7 +126,8 @@ function leerParametro(t0) {
   if (!r.nombre) return { error: "hay un parámetro sin nombre" };
   const e = f < 0 ? "" : leerCola(t.slice(f), r, "parametro");
   if (e) return { error: `en el parámetro «${r.nombre}», ${e}` };
-  return r.tipo ? r : { error: `al parámetro «${r.nombre}» le falta el tipo (${r.nombre}: Tipo)` };
+  if (!r.tipo) r.sinTipo = true;
+  return r;
 }
 /* 9.6.4: [vis] nombre '(' [parámetros] ')' [':' [tipo] ['['mult']'] ['{'propiedad…'}']] */
 function leerOperacion(t0) {
@@ -205,3 +207,6 @@ function leerCiclo(t0) {
   const [min, max] = v.length === 2 ? v : v[0] === Infinity ? [0, Infinity] : [v[0], v[0]];
   return max < min ? { error: `el máximo (${max}) es menor que el mínimo (${min})` } : { min, max };
 }
+/* Un compartimento es un texto con un miembro por renglón */
+const renglonesDe = (t) => String(t || "").split("\n").filter(x => x.trim());
+const esClasificador = (n) => ["clase", "interfaz", "enum", "dato"].includes(n.type);

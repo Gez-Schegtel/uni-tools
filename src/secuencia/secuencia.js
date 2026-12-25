@@ -229,6 +229,8 @@ const ICONO_MSJ = (punta, d) => `<path d="M5 3v17M29 3v17" class="d"/><path${d ?
 const AB = '<path d="M22.5 7l6 4-6 4"/>';
 const UML = {
   marco: "sd", conMarco: true, suelto: true, tirador: false, tituloMenu: "MENSAJES",
+  acciones: [{ id: "b-comparar", texto: "Comparar con clases", titulo: "Que cada mensaje sea una operación de la clase que lo recibe", al: () => compararClases() }],
+  ayuda: [["Arrastrar un fragmento", "Se lleva sus mensajes; con <kbd>Alt</kbd> se mueve sólo el recuadro"], ["Tirar un mensaje desde afuera del marco", "Entra por el borde: es una puerta, para modelar una sola operación"]],
   tipos: {
     linea: { nombre: "Línea de vida", corto: "Línea", tecla: "L", atras: true, nuevo: () => ({ label: ": Clase", fin: false }), icono: '<rect class="h" x="6" y="1.5" width="22" height="8"/><path class="d" d="M17 9.5v11"/>', ayuda: "Un participante: nombre : Tipo" },
     actor: { nombre: "Actor", tecla: "A", atras: true, nuevo: () => ({ label: "Actor" }), icono: '<circle class="h" cx="17" cy="4" r="2.7"/><path d="M17 6.7v6M12 9.2h10M17 12.7l-4 4.4M17 12.7l4 4.4"/><path class="d" d="M17 17v4"/>', ayuda: "Una línea de vida con el monigote" },

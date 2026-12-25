@@ -35,6 +35,16 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent-soft);bor
 .obs .cl{display:block;font-family:var(--mono);font-size:10.5px;color:var(--ink-2);margin-bottom:2px}
 .obs.mal .cl{color:var(--warn)}
 .modal{max-width:620px;max-height:82vh}
+#ov-mas .modal{max-width:760px}
+#ov-mas.ancha .modal{max-width:1080px}
+#mas-pie{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:16px}
+#mas-cuerpo h3{font-size:12.5px;margin:18px 0 6px}
+#mas-cuerpo p{font-size:12.5px;line-height:1.5}
+.fuente{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font-size:12.5px;margin-bottom:12px}
+.fuente .cual{flex:1;min-width:180px}
+.con-boton{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line-2)}
+.con-boton .obs{border:0;flex:1}
+.con-boton > .btn{flex:none}
 #ov-io .modal{max-width:560px}
 .modal table{width:100%;border-collapse:collapse;font-size:12.5px}
 .modal td{padding:6px 0;border-bottom:1px solid var(--line-2);vertical-align:top}

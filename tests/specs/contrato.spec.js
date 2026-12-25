@@ -174,6 +174,35 @@ for (const archivo of DIAGRAMAS) {
       await abrirCon(1, 0); await expect(page.locator("#toast")).toHaveText(await page.evaluate(() => HERRAMIENTA.textos.cargado));
     });
 
+    test("«Copiar» manda al portapapeles la misma imagen del PNG", async ({ page }) => {
+      const r = await page.evaluate(async () => {
+        const visto = [];                              // el portapapeles de verdad pide permiso y es de toda la máquina
+        Object.defineProperty(navigator, "clipboard", { configurable: true, value: { write: async ([i]) => { visto.push(await i.getType("image/png")); } } });
+        await $("#b-copiar").onclick();
+        const img = await createImageBitmap(visto[0]), { W, H } = buildExportSVG();
+        return { tipo: visto[0].type, escala: [img.width / W, img.height / H].map(Math.round), aviso: document.querySelector("#toast").textContent };
+      });
+      expect(r.tipo).toBe("image/png"); expect(r.escala[0]).toBeGreaterThanOrEqual(2); expect(r.escala[1]).toBe(r.escala[0]);
+      expect(r.aviso).toContain("copiada");
+      await page.evaluate(async () => { navigator.clipboard.write = () => Promise.reject(new Error("no")); await $("#b-copiar").onclick(); });
+      await expect(page.locator("#toast")).toContainText("PNG");
+    });
+
+    test("al imprimir sale sólo el dibujo, entero y en una hoja", async ({ page }) => {
+      await page.evaluate(() => dispatchEvent(new Event("beforeprint")));
+      await page.emulateMedia({ media: "print" });
+      const r = await page.evaluate(() => {
+        const s = document.querySelector("#papel svg").getBoundingClientRect(), { W, H } = buildExportSVG();
+        return { visibles: [...document.body.children].filter((e) => getComputedStyle(e).display !== "none").map((e) => e.id), entra: s.left >= -1 && s.top >= -1 && s.right <= innerWidth + 1 && s.bottom <= innerHeight + 1,
+          noCrece: s.width <= W + 1 && s.height <= H + 1, hoja: document.documentElement.scrollHeight <= innerHeight + 1 };
+      });
+      expect(r).toEqual({ visibles: ["papel"], entra: true, noCrece: true, hoja: true });
+      await page.emulateMedia({ media: "screen" });
+      await page.evaluate(() => dispatchEvent(new Event("afterprint")));
+      expect(await page.locator("#papel, #papel-orientacion").count()).toBe(0);
+      await expect(page.locator("#canvas")).toBeVisible();
+    });
+
     test("un PNG enorme se achica en vez de fallar callado", async ({ page }) => {
       const r = await page.evaluate(async () => {
         const s = document.createElementNS(NS, "svg"); s.setAttribute("width", 9000); s.setAttribute("height", 7000);

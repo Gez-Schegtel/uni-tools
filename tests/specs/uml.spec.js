@@ -224,6 +224,17 @@ test("clases: cada relación con su trazo y sus puntas (9.2.4, 11.5.4, 7.7.4)", 
   }))).toEqual([true, true, true, true]);
 });
 
+test("clases: las composiciones del mismo todo salen de un solo rombo si dicen lo mismo de ese lado (11.5.4)", async ({ page }, info) => {
+  const e = (id, a, m, mult = "1") => [id, "asociacion", { id: a, mult }, { id: m, mult: "1..*" }, { agr: "compuesta" }];
+  await abrirCon(page, info, CLASES, [["t", "clase", 0, 0, "Todo"], ["a", "clase", 340, -160, "A"], ["b", "clase", 380, 0, "B"], ["c", "clase", 340, 160, "C"]], [e("1", "t", "a"), e("2", "t", "b"), e("3", "t", "c")]);
+  const ver = () => page.evaluate(() => ({ salen: new Set(S.edges.map((e) => e.pts[0].x + "," + e.pts[0].y)).size, troncos: new Set(S.edges.filter((e) => e.pts.length === 4).map((e) => e.pts[1].x)).size,
+    unos: [...document.querySelectorAll("[data-eid] text:not([data-halo])")].filter((t) => t.textContent === "1").length }));
+  expect(await ver()).toEqual({ salen: 1, troncos: 1, unos: 1 });       // el 1 del tronco vale para las tres
+  await page.evaluate(() => { S.edges[2].from.mult = "0..1"; render(); });   // dice otra cosa: sale aparte
+  expect(await ver()).toMatchObject({ salen: 2, unos: 1 });
+  await page.evaluate(() => { S.edges[2].agr = "compartida"; S.edges[2].from.mult = "1"; render(); });
+  expect(await ver()).toMatchObject({ salen: 2, unos: 2 });
+});
 test("clases: negrita, cursiva si es abstracta, subrayado si es estático, y palabras clave (9.2.4, 9.4.4, 10.2.4)", async ({ page }, info) => {
   await abrirCon(page, info, CLASES, [["a", "clase", 100, 150, "Uno", { ...A, abstracta: true, activa: true }], ["i", "interfaz", 320, 150, "Cosa"], ["e", "enum", 520, 150, "Color", { lits: "ROJO\nAZUL" }], ["d", "dato", 100, 350, "Fecha"], ["p", "dato", 320, 350, "Real", { primitivo: true }]]);
   const t = (id) => page.evaluate((id) => [...document.querySelectorAll(`[data-id="${id}"] text`)].map((t) => [t.textContent, t.getAttribute("font-weight"), t.getAttribute("font-style"), t.getAttribute("text-decoration")].filter(Boolean).join("|")), id);
@@ -460,6 +471,30 @@ test("secuencia: un mensaje entra y otro sale por el borde del marco (17.4.4.3)"
   expect(await page.evaluate(() => S.edges.map((e) => !!(e.from.puerta || e.to.puerta)))).toEqual([true, true]);
   await page.uncheck("#f-puerta");
   expect(await page.evaluate(() => document.querySelectorAll('[data-punta="encontrado"]').length)).toBe(1);
+});
+
+test("secuencia: comparar con el diagrama de clases guardado, agregar lo que falta y deshacerlo (17.12.18.7)", async ({ page }, info) => {
+  await abrirCon(page, info, SEC, [["a", "linea", 100, 0, "c : Caja"], ["b", "linea", 320, 0, "k : Cuenta"]], [["1", "sinc", "a", "b", { y: 100, label: "debitar(monto)" }]]);
+  await page.click("#b-comparar");
+  await expect(page.locator("#mas-cuerpo")).toContainText("No hay un diagrama de clases guardado");
+  await page.click("#mas-pie button");
+  const ops = () => page.evaluate(() => guardadoDe("clases").doc.nodes.map((n) => n.label + ":" + n.ops));
+  await page.evaluate(() => guardarEnOtra("clases", { version: 1, herramienta: "clases", nombre: "Banco", nodes: [{ id: "x", type: "clase", x: 0, y: 0, label: "Caja", ops: "" }, { id: "y", type: "clase", x: 200, y: 0, label: "Cuenta", ops: "+saldo()" }], edges: [] }));
+  await page.click("#b-comparar");
+  await expect(page.locator("#mas-cuerpo .obs")).toHaveCount(1);
+  await expect(page.locator("#mas-cuerpo")).toContainText("«Cuenta» no tiene la operación «debitar»");
+  await page.click("[data-agregar]");
+  await expect(page.locator("#mas-cuerpo")).toContainText("Coinciden");
+  expect(await ops()).toEqual(["Caja:", "Cuenta:+saldo()\n+ debitar(monto)"]);
+  await page.click("text=Deshacer lo agregado");
+  expect(await ops()).toEqual(["Caja:", "Cuenta:+saldo()"]);
+  await page.click("[data-cruce]");                 // la observación lleva al mensaje
+  expect(await page.evaluate(() => [S.selEdges, $("#ov-mas").classList.contains("show")])).toEqual([["1"], false]);
+  // con un archivo, y uno que no es de clases
+  const elegir = async (nombre, d) => { await page.evaluate(() => compararClases()); const [f] = await Promise.all([page.waitForEvent("filechooser"), page.click("#otro-archivo")]); await f.setFiles({ name: nombre, mimeType: "application/json", buffer: Buffer.from(JSON.stringify(d)) }); };
+  await elegir("otra.json", { herramienta: "casos", nodes: [] }); await expect(page.locator("#toast")).toContainText("no es un diagrama de clases");
+  await elegir("mio.json", { herramienta: "clases", nodes: [{ id: "x", type: "clase", label: "Caja" }, { id: "y", type: "clase", label: "Cuenta", ops: "+debitar(m)" }] });
+  await expect(page.locator("#mas-cuerpo")).toContainText("Coinciden"); await expect(page.locator(".fuente")).toContainText("mio");
 });
 
 test("casos: con las flechas y al alinear, el sistema también se lleva lo de adentro", async ({ page }, info) => {

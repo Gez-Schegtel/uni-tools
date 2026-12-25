@@ -166,6 +166,15 @@ textarea{width:100%;height:190px;font-family:var(--mono);font-size:11px;border:1
 .sel-box{fill:none;stroke:var(--accent);stroke-width:1;stroke-dasharray:4 3}
 .band{fill:rgba(13,91,214,.08);stroke:var(--accent);stroke-width:1;stroke-dasharray:4 3;pointer-events:none}
 .ghostline{stroke:var(--accent);stroke-width:1.6;stroke-dasharray:5 4;fill:none;pointer-events:none}
+/* ---------- imprimir (o guardar como PDF): sólo el dibujo ---------- */
+#papel{display:none}
+@media print{
+  html,body{height:auto;background:#fff}
+  body{display:block;overflow:visible}
+  body > *:not(#papel){display:none !important}
+  #papel{display:flex;align-items:flex-start;justify-content:center;height:calc(100vh - 1px);overflow:hidden}
+  #papel svg{width:100%;height:100%}
+}
 /* ======================= diagramas UML ======================= */
 button,select,input,textarea{font-family:var(--ui);font-size:12px;color:var(--ink)}
 #palette{gap:1px;max-height:calc(100% - 24px);overflow:auto;scrollbar-width:thin}
@@ -203,6 +212,16 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent-soft);bor
 .obs .cl{display:block;font-family:var(--mono);font-size:10.5px;color:var(--ink-2);margin-bottom:2px}
 .obs.mal .cl{color:var(--warn)}
 .modal{max-width:620px;max-height:82vh}
+#ov-mas .modal{max-width:760px}
+#ov-mas.ancha .modal{max-width:1080px}
+#mas-pie{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:16px}
+#mas-cuerpo h3{font-size:12.5px;margin:18px 0 6px}
+#mas-cuerpo p{font-size:12.5px;line-height:1.5}
+.fuente{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font-size:12.5px;margin-bottom:12px}
+.fuente .cual{flex:1;min-width:180px}
+.con-boton{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line-2)}
+.con-boton .obs{border:0;flex:1}
+.con-boton > .btn{flex:none}
 #ov-io .modal{max-width:560px}
 .modal table{width:100%;border-collapse:collapse;font-size:12.5px}
 .modal td{padding:6px 0;border-bottom:1px solid var(--line-2);vertical-align:top}
@@ -389,6 +408,7 @@ svg#canvas.poniendo,svg#canvas.poniendo .uml{cursor:crosshair}
   <div class="group">
     <span class="glab">Diagrama</span>
     <button class="btn" id="b-revision" title="Qué no cumple la norma">Revisión</button>
+    <span id="acciones" style="display:contents"></span>
     <button class="btn ghost" id="b-example">Ejemplo</button>
     <button class="btn ghost" id="b-clear">Vaciar</button>
   </div>
@@ -400,6 +420,8 @@ svg#canvas.poniendo,svg#canvas.poniendo .uml{cursor:crosshair}
     <select id="b-hoja" style="width:128px" title="Área de impresión: marca en la hoja lo que va a entrar en el SVG y en el PNG"></select>
     <button class="btn ghost" id="b-svg">SVG</button>
     <button class="btn ghost" id="b-png">PNG</button>
+    <button class="btn ghost" id="b-copiar" title="Copiar como imagen, para pegarla en un informe">Copiar</button>
+    <button class="btn ghost" id="b-imprimir" title="Imprimir o guardar como PDF: sale sólo el dibujo">Imprimir</button>
     <button class="btn ghost" id="b-save">Guardar</button>
     <button class="btn ghost" id="b-open">Abrir</button>
     <button class="btn ghost" id="b-help">?</button>
@@ -457,6 +479,13 @@ svg#canvas.poniendo,svg#canvas.poniendo .uml{cursor:crosshair}
     No dice si el modelo es bueno. Un clic en una observación lleva al elemento.</p>
   <div id="rev-cuerpo"></div>
   <div style="margin-top:16px;text-align:right"><button class="btn" data-cerrar="ov-revision">Cerrar</button></div>
+</div></div>
+
+<div class="overlay" id="ov-mas"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="mas-titulo">
+  <h2 id="mas-titulo"></h2>
+  <p class="sub" id="mas-sub"></p>
+  <div id="mas-cuerpo"></div>
+  <div id="mas-pie"></div>
 </div></div>
 
 <div class="overlay" id="ov-help"><div class="modal">
@@ -889,6 +918,32 @@ $("#b-png").onclick = () => {
   const { svg: s, W, H } = buildExportSVG();
   descargarPNG(s, W, H, HERRAMIENTA.fondoPNG(), nombreArchivo("png"));
 };
+/* Copiar: la misma imagen del PNG, al portapapeles, para pegarla en un informe. Va una promesa y no la
+   imagen lista porque el navegador sólo deja escribir en el portapapeles mientras dura el clic. */
+if ($("#b-copiar")) $("#b-copiar").onclick = () => {
+  if (!S[HERRAMIENTA.nodos].length) return toast(HERRAMIENTA.textos.vacio);
+  const { svg: s, W, H } = buildExportSVG(), sinCopiar = () => toast("El navegador no dejó copiar la imagen: descargala con «PNG»");
+  if (!navigator.clipboard || typeof ClipboardItem === "undefined") return sinCopiar();
+  return navigator.clipboard.write([new ClipboardItem({ "image/png": armarPNG(s, W, H, HERRAMIENTA.fondoPNG()).then(r => r.blob) })])
+    .then(() => toast("Imagen copiada: pegala en tu documento"), sinCopiar);
+};
+/* Imprimir: en el papel (o en el PDF) sale sólo lo dibujado, ajustado a la página. #papel existe
+   mientras se imprime; lo demás lo esconde @media print (comun/base.css). */
+function ponerPapel() {
+  sacarPapel();
+  if (!S[HERRAMIENTA.nodos].length) return;
+  const d = document.createElement("div"), { svg: s, W, H } = buildExportSVG();
+  d.id = "papel"; s.setAttribute("preserveAspectRatio", "xMidYMid meet");
+  // a tamaño real si entra: un diagrama de tres cajas no se agranda hasta llenar la hoja
+  s.style.maxWidth = W + "px"; s.style.maxHeight = H + "px";
+  d.appendChild(s); document.body.appendChild(d);
+  const pag = document.createElement("style"); pag.id = "papel-orientacion"; pag.textContent = `@page{size:${W > H ? "landscape" : "portrait"};margin:12mm}`;
+  document.head.appendChild(pag);
+}
+const sacarPapel = () => document.querySelectorAll("#papel, #papel-orientacion").forEach(e => e.remove());
+window.addEventListener("beforeprint", ponerPapel);
+window.addEventListener("afterprint", sacarPapel);
+if ($("#b-imprimir")) $("#b-imprimir").onclick = () => S[HERRAMIENTA.nodos].length ? window.print() : toast(HERRAMIENTA.textos.vacio);
 $("#b-save").onclick = () => {
   download(nombreArchivo("json"), new Blob([JSON.stringify(docDatos(), null, 1)], { type: "application/json" }));
   toast(HERRAMIENTA.textos.guardado);
@@ -1885,7 +1940,8 @@ function leerAtributo(t0) {
   delete r.resto;
   return e ? { error: e } : r;
 }
-/* 9.4.4: [in|out|inout] nombre ':' tipo ['['mult']'] ['=' valor] ['{'propiedad…'}'] */
+/* 9.4.4: [in|out|inout] nombre ':' tipo ['['mult']'] ['=' valor] ['{'propiedad…'}']. El tipo es
+   obligatorio, pero se dibuja mucho sin él: se lee igual, con sinTipo, y la revisión lo sugiere */
 function leerParametro(t0) {
   let t = String(t0).trim();
   const r = { dir: "in", tipo: "", mult: null, defecto: "", mods: [] }, d = /^(inout|in|out|return)\s+/.exec(t);
@@ -1895,7 +1951,8 @@ function leerParametro(t0) {
   if (!r.nombre) return { error: "hay un parámetro sin nombre" };
   const e = f < 0 ? "" : leerCola(t.slice(f), r, "parametro");
   if (e) return { error: `en el parámetro «${r.nombre}», ${e}` };
-  return r.tipo ? r : { error: `al parámetro «${r.nombre}» le falta el tipo (${r.nombre}: Tipo)` };
+  if (!r.tipo) r.sinTipo = true;
+  return r;
 }
 /* 9.6.4: [vis] nombre '(' [parámetros] ')' [':' [tipo] ['['mult']'] ['{'propiedad…'}']] */
 function leerOperacion(t0) {
@@ -1975,6 +2032,9 @@ function leerCiclo(t0) {
   const [min, max] = v.length === 2 ? v : v[0] === Infinity ? [0, Infinity] : [v[0], v[0]];
   return max < min ? { error: `el máximo (${max}) es menor que el mínimo (${min})` } : { min, max };
 }
+/* Un compartimento es un texto con un miembro por renglón */
+const renglonesDe = (t) => String(t || "").split("\n").filter(x => x.trim());
+const esClasificador = (n) => ["clase", "interfaz", "enum", "dato"].includes(n.type);
 /* ======================= ciclos entre relaciones =======================
    Los grupos de elementos que se alcanzan entre sí siguiendo relaciones de ese tipo (una herencia
    en círculo, un include que vuelve). Sin DOM: lo prueba tests/unidades/uml.test.js. */
@@ -1992,6 +2052,142 @@ function ciclos(nodes, edges, tipo) {
     g.forEach(m => listos.add(m.id)); grupos.push(g);
   }
   return grupos;
+}
+/* ======================= la secuencia contra las clases =======================
+   Lo que un diagrama de secuencia le pide a cada clase tiene que estar en el de clases: que la clase
+   exista (17.3.4), que tenga la operación, con el mismo nombre (17.12.18.7, signature_refer_to) y con
+   los argumentos que corresponden a sus parámetros (signature_is_operation_request).
+   Sin DOM: lo prueba tests/unidades/cruce.test.js. Los dos documentos llegan como se guardan. */
+
+/* De un documento de otra herramienta sólo se usan textos: lo que no lo sea se descarta */
+function docLeible(d) {
+  const lista = (x) => (Array.isArray(x) ? x : []).filter(o => o && typeof o === "object" && !Array.isArray(o) && typeof o.type === "string");
+  const nodes = lista(d && d.nodes).map(n => {
+    const r = Object.assign({}, n);
+    for (const k of ["label", "attrs", "ops", "recs"]) r[k] = typeof n[k] === "string" ? n[k] : "";
+    return r;
+  });
+  const extremo = (x) => x && typeof x === "object" ? x : {};
+  return { nodes, edges: lista(d && d.edges).map(e => Object.assign({}, e, { label: typeof e.label === "string" ? e.label : "", from: extremo(e.from), to: extremo(e.to) })) };
+}
+/* A qué clase representa una línea de vida: { clase, coleccion } o null si no lo dice.
+   LP(*) : Pago es la colección de pagos y no un pago; también lo son LP[*] y : List<Pago>. En cambio
+   LP(i) es uno de ellos. Sin dos puntos, vale el nombre si es el de una clase (existe). */
+function claseDeLinea(n, existe) {
+  const r = leerLineaDeVida(n.label);
+  if (r.error) return null;
+  const g = /^(?:List|Lista|Set|Conjunto|Collection|Colecci[oó]n|ArrayList|Array)\s*<\s*(.+?)\s*>$/i.exec(r.tipo) || /^(.+?)\s*\[(?:\d+\.\.)?\*?\]$/.exec(r.tipo);
+  const clase = g ? g[1] : r.tipo || (existe && existe(r.nombre) ? r.nombre : "");
+  return clase ? { clase, coleccion: !!g || r.selector === "*" || /\(\s*\*\s*\)$/.test(r.nombre) } : null;
+}
+const DE_COLECCION = new Set(["create", "crear", "new", "destroy", "destruir", "add", "agregar", "remove", "quitar", "eliminar", "get", "getall", "obtener", "set", "next", "siguiente", "hasnext", "first", "primero", "size", "cantidad", "contains", "contiene", "isempty", "estavacia", "iterator"]);
+const CONSTRUCTORES = new Set(["create", "crear", "new", "<<create>>", "«create»"]), DESTRUCTORES = new Set(["destroy", "destruir", "delete", "«destroy»"]);
+const parejo = (t) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+/* Cuántos cambios de una letra hay entre dos nombres, hasta 3 */
+function distancia(a, b) {
+  if (Math.abs(a.length - b.length) > 2) return 3;
+  let fila = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const nueva = [i];
+    for (let j = 1; j <= b.length; j++) nueva[j] = Math.min(fila[j] + 1, nueva[j - 1] + 1, fila[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    fila = nueva;
+  }
+  return Math.min(3, fila[b.length]);
+}
+const parecido = (t, nombres) => nombres.find(x => { const a = parejo(t), b = parejo(x); return a === b || a.length > 4 && distancia(a, b) <= 2; }) || "";
+
+/* Cuántos argumentos acepta una operación: los parámetros in e inout, menos los que tienen valor por defecto */
+const ABREVIADO = /^(…|\.{2,})$/;                 // create(…): los argumentos se dejaron para después
+function aridadDe(op) {
+  if (op.params.some(x => ABREVIADO.test(x.nombre))) return { min: 0, max: Infinity };
+  const p = op.params.filter(x => x.dir === "in" || x.dir === "inout");
+  return { min: p.filter(x => !x.defecto).length, max: p.length };
+}
+/* Las clases del diagrama por nombre, cada una con lo suyo y lo que hereda (9.2.3.2) */
+function indiceDeClases(cla) {
+  const porNombre = new Map(), porId = new Map(cla.nodes.map(n => [n.id, n]));
+  for (const n of cla.nodes) if (esClasificador(n) && n.label.trim() && !porNombre.has(n.label.trim())) porNombre.set(n.label.trim(), n);
+  const padres = (n) => cla.edges.filter(e => (e.type === "generalizacion" || e.type === "realizacion") && e.from.id === n.id).map(e => porId.get(e.to.id)).filter(Boolean);
+  const linaje = (n) => { const v = []; for (const c = [n]; c.length;) { const x = c.shift(); if (!v.includes(x)) { v.push(x); c.push(...padres(x)); } } return v; };
+  const operaciones = (n, conRecs) => linaje(n).flatMap(c => ["ops"].concat(conRecs ? "recs" : []).flatMap(k => renglonesDe(c[k]).map(t => ({ clase: c, texto: t.trim(), op: leerOperacion(t) })))).filter(o => !o.op.error);
+  const duenio = (nombre) => [...porNombre].filter(([, n]) => operaciones(n).some(o => o.clase === n && o.op.nombre === nombre)).map(([k]) => k)[0] || "";
+  return { porNombre, linaje, operaciones, duenio };
+}
+
+/* Compara. Devuelve { obs, ajena, faltan, sinUso, comparados }:
+     obs       [{ id, nivel, clausula, texto, agregar? }]; agregar = { clase, renglon } es lo que lo resuelve
+     ajena     la mayoría de las clases de la secuencia no está: es de otro diagrama y va un solo aviso
+     sinUso    [{ clase, ops }] de las clases que participan */
+function compararConClases(secuencia, clasesDoc) {
+  const s = docLeible(secuencia), I = indiceDeClases(docLeible(clasesDoc)), obs = [], ya = new Map(), usadas = new Set();
+  const porId = new Map(s.nodes.map(n => [n.id, n])), de = new Map();
+  /* una sola observación por cosa que falta, aunque se la pida diez veces */
+  const ver = (clave, o) => { if (ya.has(clave)) ya.get(clave).veces++; else { o.veces = 1; ya.set(clave, o); obs.push(o); } };
+  const lineas = s.nodes.filter(n => n.type === "linea").sort((a, b) => a.x - b.x);
+  for (const n of lineas) {
+    const r = claseDeLinea(n, t => I.porNombre.has(t));
+    if (r) de.set(n.id, Object.assign(r, { n: I.porNombre.get(r.clase) }));
+    else ver("sin" + n.id, { id: n.id, nivel: "sugerencia", clausula: "17.3.4", texto: `La línea «${n.label.trim()}» no dice de qué clase es (nombre : Clase), así que sus mensajes no se comparan` });
+  }
+  const pedidas = [...new Set([...de.values()].map(r => r.clase))], faltan = pedidas.filter(c => !I.porNombre.has(c));
+  const base = { faltan, sinUso: [], comparados: 0 };
+  if (pedidas.length > 1 && faltan.length > pedidas.length / 2)
+    return Object.assign(base, { ajena: true, obs: [{ id: lineas[0].id, nivel: "error", clausula: "17.3.4", veces: 1, texto: `Parecen ser de trabajos distintos: de las ${pedidas.length} clases de esta secuencia, ${faltan.length} no están en el diagrama de clases (${faltan.join(", ")})` }] });
+  for (const c of faltan) {
+    const n = lineas.find(l => de.has(l.id) && de.get(l.id).clase === c), p = parecido(c, [...I.porNombre.keys()]);
+    ver("clase" + c, { id: n.id, nivel: "error", clausula: "17.3.4", texto: `La clase «${c}» no está en el diagrama de clases${p ? `: ¿es «${p}»?` : ""}`, agregar: p ? null : { clase: c, renglon: "" } });
+  }
+  for (const m of s.edges.filter(e => ["sinc", "asinc", "crear", "destruir"].includes(e.type)).sort((a, b) => a.y - b.y)) {
+    const r = de.get(m.to.id), quien = de.get(m.from.id);
+    if (!r || !r.n) continue;
+    const t = m.label.trim(), p = leerPedido(t);
+    if (p.error || p.nombre === "*") continue;
+    base.comparados++;
+    const nace = m.type === "crear" || CONSTRUCTORES.has(p.nombre.toLowerCase()), nombre = `«${p.nombre}»`;
+    if (r.coleccion) {
+      if (!DE_COLECCION.has(p.nombre.toLowerCase())) ver("col" + r.clase + p.nombre, { id: m.id, nivel: "sugerencia", clausula: "17.12.18.7", texto: `${nombre} se le pide a la lista de «${r.clase}» y no a uno de sus elementos: si es de «${r.clase}», va a la línea de un elemento, como L(i) : ${r.clase}` });
+      continue;
+    }
+    if (nace && (r.n.abstracta || r.n.type === "interfaz")) ver("abs" + r.clase, { id: m.id, nivel: "error", clausula: "9.2.3.2", texto: `Se crea un objeto de «${r.clase}», que es ${r.n.type === "interfaz" ? "una interfaz" : "abstracta"} y no tiene instancias propias: se crea una de sus clases concretas` });
+    const todas = I.operaciones(r.n, m.type === "asinc"), iguales = todas.filter(o => o.op.nombre === p.nombre);
+    iguales.forEach(o => usadas.add(o.clase.id + "|" + o.texto));
+    if (!iguales.length) {
+      if (nace || m.type === "destruir" || DESTRUCTORES.has(p.nombre.toLowerCase())) continue;      // crear y destruir no hace falta escribirlos
+      const q = parecido(p.nombre, todas.map(o => o.op.nombre)), otra = q ? "" : I.duenio(p.nombre), args = p.args.map((a, i) => nombreDeParametro(a, i));
+      ver("op" + r.clase + p.nombre, { id: m.id, nivel: "error", clausula: "17.12.18.7", texto: `«${r.clase}» no tiene la operación ${nombre}${q ? `: ¿es «${q}»?` : otra ? ` (sí está en «${otra}»)` : ""}`, agregar: q && parejo(q) === parejo(p.nombre) ? null : { clase: r.clase, renglon: `+ ${p.nombre}(${args.join(", ")})` } });
+      continue;
+    }
+    // m sin paréntesis o con puntos suspensivos no dice cuántos argumentos lleva
+    if (t.includes("(") && !p.args.some(a => ABREVIADO.test(a))) {
+      const k = p.args.length, L = iguales.map(o => aridadDe(o.op));
+      if (!L.some(a => k >= a.min && k <= a.max)) ver("ar" + r.clase + p.nombre + k, { id: m.id, nivel: "error", clausula: "17.12.18.7", texto: `«${t}» lleva ${k === 1 ? "1 argumento" : k + " argumentos"} y en «${iguales[0].clase.label.trim()}» la operación es ${iguales.map(o => o.texto.replace(/^static\s+/, "")).join(" o ")}` });
+    }
+    // privada, sólo la propia clase; protegida, también las que heredan
+    if (quien && quien.clase !== r.clase) {
+      const suya = quien.n ? I.linaje(quien.n) : [], veda = (o) => o.op.vis === "-" || o.op.vis === "#" && !suya.includes(o.clase);
+      if (iguales.every(veda)) ver("vis" + r.clase + p.nombre + quien.clase, { id: m.id, nivel: "error", clausula: "7.4.3", texto: `«${quien.clase}» le pide ${nombre} a «${r.clase}», pero ahí es ${iguales[0].op.vis === "-" ? "privada (-)" : "protegida (#)"}` });
+    }
+  }
+  for (const c of new Set([...de.values()].filter(r => r.n && !r.coleccion).map(r => r.n))) {
+    const ops = I.operaciones(c).filter(o => o.clase === c && !usadas.has(c.id + "|" + o.texto) && !CONSTRUCTORES.has(o.op.nombre.toLowerCase()) && !DESTRUCTORES.has(o.op.nombre.toLowerCase())).map(o => o.op.nombre + "()");
+    if (ops.length) base.sinUso.push({ clase: c.label.trim(), ops });
+  }
+  return Object.assign(base, { ajena: false, obs });
+}
+/* El argumento, si sirve de nombre de parámetro; un valor ("Ana", 14) no */
+const nombreDeParametro = (a, i) => { const m = /^([\p{L}_][\p{L}\d_]*)(\s*=.*)?$/u.exec(a); return m ? m[1] : "p" + (i + 1); };
+
+/* Escribe en el documento de clases lo que falta: { clase, renglon }. La clase se crea si no está */
+function agregarAClases(doc, { clase, renglon }) {
+  let n = doc.nodes.find(x => x && esClasificador(x) && String(x.label || "").trim() === clase);
+  if (!n) {
+    const xs = doc.nodes.filter(x => x && typeof x.y === "number"), ids = new Set(doc.nodes.concat(doc.edges || []).map(x => x && x.id));
+    let k = 1; while (ids.has("n" + k)) k++;
+    n = { id: "n" + k, type: "clase", label: clase, x: xs.length ? Math.min(...xs.map(x => x.x)) : 0, y: xs.length ? Math.max(...xs.map(x => x.y + (x.h || 160))) + 60 : 0, attrs: "", ops: "" };
+    doc.nodes.push(n);
+  }
+  if (renglon) { n.ops = (String(n.ops || "").trimEnd() + "\n" + renglon).trim(); n.verOps = true; }
+  return doc;
 }
 /* ======================= secuencia: ejecuciones y revisión =======================
    UML 2.5.1, cláusula 17. Los mensajes se ordenan por su altura y, y los que están en operandos
@@ -2117,7 +2313,13 @@ function revisarSecuencia(nodes, edges) {
   }
   for (const m of msj) {
     if (m.type === "resp") { const r = leerRespuesta(m.label); if (r.error) ver(m, "17.4.4", `Respuesta ${rot(m)}: ${r.error}`); }
-    else if (m.label.trim() || m.type === "sinc" || m.type === "asinc") { const r = leerPedido(m.label); if (r.error) ver(m, "17.4.4", `Mensaje ${rot(m)}: ${r.error}`); }
+    else if (m.label.trim() || m.type === "sinc" || m.type === "asinc") {
+      const r = leerPedido(m.label), t = m.label.trim(), d = /^([^=(]+)=\s*([^=].*)$/.exec(t);
+      if (/^\[/.test(t)) ver(m, "17.6.3", `Mensaje ${rot(m)}: la condición no va en el mensaje, va como guarda de un fragmento «opt» o «alt»`, "sugerencia");
+      else if (/^\d+(\.\d+)*[a-z]?\s*:/.test(t)) ver(m, "17.9.1.3", `Mensaje ${rot(m)}: la numeración es de los diagramas de comunicación; acá el orden lo da la altura`, "sugerencia");
+      else if (d) ver(m, "17.4.4", `Mensaje ${rot(m)}: la asignación va en la respuesta (${t}), y la llamada queda ${d[2]}`, "sugerencia");
+      else if (r.error) ver(m, "17.4.4", `Mensaje ${rot(m)}: ${r.error}`);
+    }
   }
   // una respuesta sin una llamada previa abierta
   const contesta = parejas(msj, excluyen, m => m.type === "sinc" || m.type === "asinc");
@@ -2633,6 +2835,8 @@ const ICONO_MSJ = (punta, d) => `<path d="M5 3v17M29 3v17" class="d"/><path${d ?
 const AB = '<path d="M22.5 7l6 4-6 4"/>';
 const UML = {
   marco: "sd", conMarco: true, suelto: true, tirador: false, tituloMenu: "MENSAJES",
+  acciones: [{ id: "b-comparar", texto: "Comparar con clases", titulo: "Que cada mensaje sea una operación de la clase que lo recibe", al: () => compararClases() }],
+  ayuda: [["Arrastrar un fragmento", "Se lleva sus mensajes; con <kbd>Alt</kbd> se mueve sólo el recuadro"], ["Tirar un mensaje desde afuera del marco", "Entra por el borde: es una puerta, para modelar una sola operación"]],
   tipos: {
     linea: { nombre: "Línea de vida", corto: "Línea", tecla: "L", atras: true, nuevo: () => ({ label: ": Clase", fin: false }), icono: '<rect class="h" x="6" y="1.5" width="22" height="8"/><path class="d" d="M17 9.5v11"/>', ayuda: "Un participante: nombre : Tipo" },
     actor: { nombre: "Actor", tecla: "A", atras: true, nuevo: () => ({ label: "Actor" }), icono: '<circle class="h" cx="17" cy="4" r="2.7"/><path d="M17 6.7v6M12 9.2h10M17 12.7l-4 4.4M17 12.7l4 4.4"/><path class="d" d="M17 17v4"/>', ayuda: "Una línea de vida con el monigote" },
@@ -3444,6 +3648,103 @@ function irA(id) {
   render();
 }
 $("#b-rev").onclick = $("#b-revision").onclick = mostrarRevision;
+/* ======================= la ventana de las acciones propias =======================
+   Una sola (#ov-mas) para comparar, escribir la descripción, ver el código… cuerpo es HTML ya
+   escapado; pie, los botones: [{ texto, al, principal, titulo }]. Un botón cuyo al() devuelve true
+   deja la ventana abierta; «Cerrar» se agrega solo. */
+function abrirVentana({ titulo, sub, cuerpo, pie, ancha }) {
+  $("#mas-titulo").textContent = titulo;
+  $("#mas-sub").textContent = sub || "";
+  $("#mas-cuerpo").innerHTML = cuerpo;
+  const p = $("#mas-pie"); p.textContent = "";
+  for (const b of (pie || []).concat({ texto: "Cerrar", al: () => false })) {
+    const x = document.createElement("button");
+    x.type = "button"; x.className = "btn" + (b.principal ? " on" : ""); x.textContent = b.texto; if (b.titulo) x.title = b.titulo;
+    x.onclick = () => { if (b.al() !== true) cerrarVentana(); };
+    p.appendChild(x);
+  }
+  $("#ov-mas").classList.toggle("ancha", !!ancha);
+  $("#ov-mas").classList.add("show");
+}
+function cerrarVentana() { $("#ov-mas").classList.remove("show"); $("#mas-cuerpo").textContent = ""; }
+/* ======================= el diagrama de otra herramienta =======================
+   Para comparar hace falta el otro diagrama: el último que quedó guardado en este navegador o un
+   archivo. Con doble clic (file://) algunos navegadores le dan a cada página su propio guardado:
+   entonces no aparece nada y queda el archivo. */
+const claveGuardado = (clave) => "uni-tools-autoguardado-" + clave;
+const esDocDe = (d, clave) => esObj(d) && d.herramienta === clave && Array.isArray(d.nodes);
+function guardadoDe(clave) {
+  try {
+    const g = JSON.parse(localStorage.getItem(claveGuardado(clave)) || "null");
+    return g && esDocDe(g.doc, clave) && g.doc.nodes.length ? { doc: g.doc, cuando: num(g.guardado, 0) } : null;
+  } catch (e) { return null; }
+}
+function guardarEnOtra(clave, doc) {
+  try { localStorage.setItem(claveGuardado(clave), JSON.stringify({ guardado: Date.now(), doc })); return true; }
+  catch (e) { return false; }
+}
+/* Pide un archivo de esa herramienta (.json, o el .svg exportado) y lo entrega leído: al(doc, nombre) */
+function pedirArchivoDe(clave, cual, al) {
+  const i = document.createElement("input");
+  i.type = "file"; i.accept = ".json,.svg,application/json,image/svg+xml";
+  i.onchange = async () => {
+    const f = i.files && i.files[0];
+    if (!f) return;
+    let d = null;
+    try { const t = (await f.text()).trim(); d = t[0] === "<" ? datosDeSVG(t) : JSON.parse(t); } catch (e) { /* no se pudo leer: lo dice abajo */ }
+    if (esDocDe(d, clave)) al(d, f.name); else toast("Ese archivo no es " + cual);
+  };
+  i.click();
+}
+const haceCuanto = (t) => {
+  const m = Math.round((Date.now() - t) / 60000);
+  return !t || m < 0 ? "" : m < 1 ? "recién" : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : `hace ${Math.round(m / 1440)} ${m < 2160 ? "día" : "días"}`;
+};
+/* La franja que dice con qué se está trabajando y deja cambiarlo. otro: { doc, nombre, cuando, deArchivo } o null */
+const franjaDelOtro = (otro, cual) => `<div class="fuente"><span class="cual">${otro
+  ? `<b>${esc(otro.nombre || otro.doc.nombre || cual)}</b> <span class="hint">${otro.deArchivo ? "del archivo" : "el último de este navegador" + (haceCuanto(otro.cuando) ? ", guardado " + esc(haceCuanto(otro.cuando)) : "")}</span>`
+  : `No hay ${esc(cual)} guardado en este navegador.`}</span><button type="button" class="btn" id="otro-archivo">Abrir un archivo…</button></div>`;
+/* ======================= comparar con el diagrama de clases =======================
+   Las reglas están en uml/cruce.js; acá, la ventana. Lo que falta se puede agregar desde acá al
+   diagrama de clases: si es el guardado en el navegador, ahí mismo; si es un archivo, se descarga. */
+let conClases = null, clasesAntes = null;           // el diagrama de clases con el que se compara, y cómo estaba antes de agregarle algo
+function compararClases() {
+  if (!S.nodes.some(n => n.type === "linea")) return toast("Dibujá primero la secuencia");
+  if (!conClases || !conClases.deArchivo) { const g = guardadoDe("clases"); conClases = g && { doc: g.doc, cuando: g.cuando, nombre: g.doc.nombre }; }
+  mostrarComparacion();
+}
+function mostrarComparacion() {
+  const r = conClases && compararConClases(docDatos(), conClases.doc), n = r ? r.obs.length : 0;
+  let h = franjaDelOtro(conClases, "un diagrama de clases");
+  if (!conClases) h += `<p class="hint">Hacé el diagrama de clases en uni-tools o abrí el archivo que guardaste. Se comprueba que cada clase exista, que tenga las operaciones que se le piden y que coincidan los argumentos.</p>`;
+  else {
+    h += r.obs.map((o, i) => `<div class="con-boton"><button type="button" class="obs ${o.nivel === "error" ? "mal" : "sug"}" data-cruce="${i}">
+      <span class="cl">${o.nivel === "error" ? "No coincide" : "Sugerencia"} · ${esc(o.clausula)}${o.veces > 1 ? ` · ${esc(o.veces)} veces` : ""}</span>${esc(o.texto)}</button>${o.agregar
+      ? `<button type="button" class="btn" data-agregar="${i}" title="${esc(o.agregar.renglon || "Agregar la clase")}">Agregar${o.agregar.renglon ? "" : " la clase"}</button>` : ""}</div>`).join("");
+    if (!n) h += `<p><b>Coinciden.</b> ${r.comparados === 1 ? "Se comparó 1 mensaje" : `Se compararon ${esc(r.comparados)} mensajes`} con sus operaciones.</p>`;
+    if (r.sinUso.length) h += `<h3>Operaciones que esta secuencia no usa</h3><p class="hint">No es un error: puede que las use otra secuencia, o la que está adentro de un «ref».</p>` +
+      `<p>${r.sinUso.map(c => `<b>${esc(c.clase)}</b>: ${esc(c.ops.join(", "))}`).join("<br>")}</p>`;
+  }
+  abrirVentana({ titulo: "Comparar con las clases", cuerpo: h, sub: "Lo que la secuencia le pide a cada clase tiene que estar en el diagrama de clases (UML 2.5.1, 17.3.4 y 17.12.18.7). Un clic en una observación lleva al mensaje.",
+    pie: clasesAntes ? [{ texto: "Deshacer lo agregado", al: () => { conClases.doc = clasesAntes; clasesAntes = null; guardarClases(); mostrarComparacion(); return true; } }]
+      .concat(conClases.deArchivo ? [{ texto: "Descargar las clases corregidas", principal: true, al: () => { download(limpiarNombre(conClases.doc.nombre) + ".json", new Blob([JSON.stringify(conClases.doc, null, 1)], { type: "application/json" })); return true; } }] : []) : [] });
+  $("#otro-archivo").onclick = () => pedirArchivoDe("clases", "un diagrama de clases de uni-tools", (doc, nombre) => { conClases = { doc, nombre: nombre.replace(/\.(json|svg)$/i, ""), deArchivo: true }; clasesAntes = null; mostrarComparacion(); });
+  document.querySelectorAll("[data-cruce]").forEach(b => b.onclick = () => { const id = r.obs[+b.dataset.cruce].id; cerrarVentana(); irA(id); });
+  document.querySelectorAll("[data-agregar]").forEach(b => b.onclick = () => agregarQueFalta(r.obs[+b.dataset.agregar].agregar));
+}
+function agregarQueFalta(que) {
+  // el guardado puede haber cambiado en otra pestaña mientras la ventana estaba abierta
+  if (!conClases.deArchivo) { const g = guardadoDe("clases"); if (g) conClases.doc = g.doc; }
+  if (!clasesAntes) clasesAntes = clonar(conClases.doc);
+  conClases.doc = agregarAClases(clonar(conClases.doc), que);
+  if (guardarClases()) toast(que.renglon ? `Agregada a «${que.clase}» en tu diagrama de clases` : `Agregada la clase «${que.clase}»`);
+  mostrarComparacion();
+}
+function guardarClases() {
+  if (conClases.deArchivo || guardarEnOtra("clases", conClases.doc)) return true;
+  toast("El navegador no dejó guardar el cambio en el diagrama de clases");
+  return false;
+}
 /* ======================= teclado =======================
    Lo común a las tres herramientas. Lo propio (insertar, cambiar de modo, análisis)
    lo atiende teclaPropia(k, ev) de cada una, que devuelve true si la usó, y Esc lo
@@ -3525,10 +3826,17 @@ $("#b-example").onclick = () => {
   if (S.nodes.length && undoStack.length && !confirm("¿Cargar el ejemplo? Reemplaza lo que hay en la hoja (se puede deshacer).")) return;
   cargarEjemplo(); commit(); fit(); toast("Ejemplo cargado");
 };
+/* Los botones propios de cada diagrama, al lado de «Revisión»: UML.acciones = [{ id, texto, titulo, al }] */
+for (const a of UML.acciones || []) {
+  const b = document.createElement("button");
+  b.className = "btn ghost"; b.id = a.id; b.textContent = a.texto; b.title = a.titulo; b.onclick = () => a.al();
+  $("#acciones").appendChild(b);
+}
 (function armarAyuda() {
   const fila = (a, b) => `<tr><td>${a}</td><td>${b}</td></tr>`;
   $("#ayuda-propia").innerHTML = Object.values(UML.tipos).map(T => fila(`<kbd>${T.tecla}</kbd> ${esc(T.nombre)}`, esc(T.ayuda || ""))).join("") +
-    UML.menu.map(m => fila(`<kbd>${m.tecla}</kbd> ${esc(m.nombre)}`, esc(m.pista))).join("");
+    UML.menu.map(m => fila(`<kbd>${m.tecla}</kbd> ${esc(m.nombre)}`, esc(m.pista))).join("") +
+    (UML.acciones || []).map(a => fila(esc(a.texto), esc(a.titulo))).join("") + (UML.ayuda || []).map(([a, b]) => fila(a, b)).join("");
 })();
 function teclaPropia(k, ev) {
   if (UML.tecla && UML.tecla(k, ev)) return true;

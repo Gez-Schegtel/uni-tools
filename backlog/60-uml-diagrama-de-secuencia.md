@@ -62,7 +62,7 @@ La norma **no** define numeración de mensajes en los diagramas de secuencia (17
 
 ### 2.4 Lo que queda afuera
 
-Puertas (gates), corregiones, continuaciones, observaciones y restricciones de tiempo y de duración, orden general, descomposición de líneas de vida, y mensajes en diagonal que se adelantan unos a otros.
+Las puertas (gates) quedaron afuera acá y se agregaron en la `SPEC-64`. Siguen afuera: corregiones, continuaciones, observaciones y restricciones de tiempo y de duración, orden general, descomposición de líneas de vida, y mensajes en diagonal que se adelantan unos a otros.
 
 ---
 

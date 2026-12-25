@@ -166,6 +166,15 @@ textarea{width:100%;height:190px;font-family:var(--mono);font-size:11px;border:1
 .sel-box{fill:none;stroke:var(--accent);stroke-width:1;stroke-dasharray:4 3}
 .band{fill:rgba(13,91,214,.08);stroke:var(--accent);stroke-width:1;stroke-dasharray:4 3;pointer-events:none}
 .ghostline{stroke:var(--accent);stroke-width:1.6;stroke-dasharray:5 4;fill:none;pointer-events:none}
+/* ---------- imprimir (o guardar como PDF): sólo el dibujo ---------- */
+#papel{display:none}
+@media print{
+  html,body{height:auto;background:#fff}
+  body{display:block;overflow:visible}
+  body > *:not(#papel){display:none !important}
+  #papel{display:flex;align-items:flex-start;justify-content:center;height:calc(100vh - 1px);overflow:hidden}
+  #papel svg{width:100%;height:100%}
+}
 /* ======================= diagramas UML ======================= */
 button,select,input,textarea{font-family:var(--ui);font-size:12px;color:var(--ink)}
 #palette{gap:1px;max-height:calc(100% - 24px);overflow:auto;scrollbar-width:thin}
@@ -203,6 +212,16 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent-soft);bor
 .obs .cl{display:block;font-family:var(--mono);font-size:10.5px;color:var(--ink-2);margin-bottom:2px}
 .obs.mal .cl{color:var(--warn)}
 .modal{max-width:620px;max-height:82vh}
+#ov-mas .modal{max-width:760px}
+#ov-mas.ancha .modal{max-width:1080px}
+#mas-pie{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:16px}
+#mas-cuerpo h3{font-size:12.5px;margin:18px 0 6px}
+#mas-cuerpo p{font-size:12.5px;line-height:1.5}
+.fuente{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font-size:12.5px;margin-bottom:12px}
+.fuente .cual{flex:1;min-width:180px}
+.con-boton{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line-2)}
+.con-boton .obs{border:0;flex:1}
+.con-boton > .btn{flex:none}
 #ov-io .modal{max-width:560px}
 .modal table{width:100%;border-collapse:collapse;font-size:12.5px}
 .modal td{padding:6px 0;border-bottom:1px solid var(--line-2);vertical-align:top}
@@ -389,6 +408,7 @@ svg#canvas.poniendo,svg#canvas.poniendo .uml{cursor:crosshair}
   <div class="group">
     <span class="glab">Diagrama</span>
     <button class="btn" id="b-revision" title="Qué no cumple la norma">Revisión</button>
+    <span id="acciones" style="display:contents"></span>
     <button class="btn ghost" id="b-example">Ejemplo</button>
     <button class="btn ghost" id="b-clear">Vaciar</button>
   </div>
@@ -400,6 +420,8 @@ svg#canvas.poniendo,svg#canvas.poniendo .uml{cursor:crosshair}
     <select id="b-hoja" style="width:128px" title="Área de impresión: marca en la hoja lo que va a entrar en el SVG y en el PNG"></select>
     <button class="btn ghost" id="b-svg">SVG</button>
     <button class="btn ghost" id="b-png">PNG</button>
+    <button class="btn ghost" id="b-copiar" title="Copiar como imagen, para pegarla en un informe">Copiar</button>
+    <button class="btn ghost" id="b-imprimir" title="Imprimir o guardar como PDF: sale sólo el dibujo">Imprimir</button>
     <button class="btn ghost" id="b-save">Guardar</button>
     <button class="btn ghost" id="b-open">Abrir</button>
     <button class="btn ghost" id="b-help">?</button>
@@ -457,6 +479,13 @@ svg#canvas.poniendo,svg#canvas.poniendo .uml{cursor:crosshair}
     No dice si el modelo es bueno. Un clic en una observación lleva al elemento.</p>
   <div id="rev-cuerpo"></div>
   <div style="margin-top:16px;text-align:right"><button class="btn" data-cerrar="ov-revision">Cerrar</button></div>
+</div></div>
+
+<div class="overlay" id="ov-mas"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="mas-titulo">
+  <h2 id="mas-titulo"></h2>
+  <p class="sub" id="mas-sub"></p>
+  <div id="mas-cuerpo"></div>
+  <div id="mas-pie"></div>
 </div></div>
 
 <div class="overlay" id="ov-help"><div class="modal">
@@ -889,6 +918,32 @@ $("#b-png").onclick = () => {
   const { svg: s, W, H } = buildExportSVG();
   descargarPNG(s, W, H, HERRAMIENTA.fondoPNG(), nombreArchivo("png"));
 };
+/* Copiar: la misma imagen del PNG, al portapapeles, para pegarla en un informe. Va una promesa y no la
+   imagen lista porque el navegador sólo deja escribir en el portapapeles mientras dura el clic. */
+if ($("#b-copiar")) $("#b-copiar").onclick = () => {
+  if (!S[HERRAMIENTA.nodos].length) return toast(HERRAMIENTA.textos.vacio);
+  const { svg: s, W, H } = buildExportSVG(), sinCopiar = () => toast("El navegador no dejó copiar la imagen: descargala con «PNG»");
+  if (!navigator.clipboard || typeof ClipboardItem === "undefined") return sinCopiar();
+  return navigator.clipboard.write([new ClipboardItem({ "image/png": armarPNG(s, W, H, HERRAMIENTA.fondoPNG()).then(r => r.blob) })])
+    .then(() => toast("Imagen copiada: pegala en tu documento"), sinCopiar);
+};
+/* Imprimir: en el papel (o en el PDF) sale sólo lo dibujado, ajustado a la página. #papel existe
+   mientras se imprime; lo demás lo esconde @media print (comun/base.css). */
+function ponerPapel() {
+  sacarPapel();
+  if (!S[HERRAMIENTA.nodos].length) return;
+  const d = document.createElement("div"), { svg: s, W, H } = buildExportSVG();
+  d.id = "papel"; s.setAttribute("preserveAspectRatio", "xMidYMid meet");
+  // a tamaño real si entra: un diagrama de tres cajas no se agranda hasta llenar la hoja
+  s.style.maxWidth = W + "px"; s.style.maxHeight = H + "px";
+  d.appendChild(s); document.body.appendChild(d);
+  const pag = document.createElement("style"); pag.id = "papel-orientacion"; pag.textContent = `@page{size:${W > H ? "landscape" : "portrait"};margin:12mm}`;
+  document.head.appendChild(pag);
+}
+const sacarPapel = () => document.querySelectorAll("#papel, #papel-orientacion").forEach(e => e.remove());
+window.addEventListener("beforeprint", ponerPapel);
+window.addEventListener("afterprint", sacarPapel);
+if ($("#b-imprimir")) $("#b-imprimir").onclick = () => S[HERRAMIENTA.nodos].length ? window.print() : toast(HERRAMIENTA.textos.vacio);
 $("#b-save").onclick = () => {
   download(nombreArchivo("json"), new Blob([JSON.stringify(docDatos(), null, 1)], { type: "application/json" }));
   toast(HERRAMIENTA.textos.guardado);
@@ -2123,7 +2178,8 @@ function leerAtributo(t0) {
   delete r.resto;
   return e ? { error: e } : r;
 }
-/* 9.4.4: [in|out|inout] nombre ':' tipo ['['mult']'] ['=' valor] ['{'propiedad…'}'] */
+/* 9.4.4: [in|out|inout] nombre ':' tipo ['['mult']'] ['=' valor] ['{'propiedad…'}']. El tipo es
+   obligatorio, pero se dibuja mucho sin él: se lee igual, con sinTipo, y la revisión lo sugiere */
 function leerParametro(t0) {
   let t = String(t0).trim();
   const r = { dir: "in", tipo: "", mult: null, defecto: "", mods: [] }, d = /^(inout|in|out|return)\s+/.exec(t);
@@ -2133,7 +2189,8 @@ function leerParametro(t0) {
   if (!r.nombre) return { error: "hay un parámetro sin nombre" };
   const e = f < 0 ? "" : leerCola(t.slice(f), r, "parametro");
   if (e) return { error: `en el parámetro «${r.nombre}», ${e}` };
-  return r.tipo ? r : { error: `al parámetro «${r.nombre}» le falta el tipo (${r.nombre}: Tipo)` };
+  if (!r.tipo) r.sinTipo = true;
+  return r;
 }
 /* 9.6.4: [vis] nombre '(' [parámetros] ')' [':' [tipo] ['['mult']'] ['{'propiedad…'}']] */
 function leerOperacion(t0) {
@@ -2213,6 +2270,9 @@ function leerCiclo(t0) {
   const [min, max] = v.length === 2 ? v : v[0] === Infinity ? [0, Infinity] : [v[0], v[0]];
   return max < min ? { error: `el máximo (${max}) es menor que el mínimo (${min})` } : { min, max };
 }
+/* Un compartimento es un texto con un miembro por renglón */
+const renglonesDe = (t) => String(t || "").split("\n").filter(x => x.trim());
+const esClasificador = (n) => ["clase", "interfaz", "enum", "dato"].includes(n.type);
 /* ======================= ciclos entre relaciones =======================
    Los grupos de elementos que se alcanzan entre sí siguiendo relaciones de ese tipo (una herencia
    en círculo, un include que vuelve). Sin DOM: lo prueba tests/unidades/uml.test.js. */
@@ -2235,7 +2295,6 @@ function ciclos(nodes, edges, tipo) {
    Restricciones de UML 2.5.1, cláusulas 7, 9, 10, 11 y 12. Sin DOM: lo prueba
    tests/unidades/uml.test.js. */
 const NOMBRE_ELEMENTO = { clase: "clase", interfaz: "interfaz", enum: "enumeración", dato: "tipo de dato", paquete: "paquete", naria: "asociación n-aria", nota: "nota" };
-const esClasificador = (n) => ["clase", "interfaz", "enum", "dato"].includes(n.type);
 
 /* { tipo, invertir, aviso } o { error }. Agregación y composición llegan como asociación con agr */
 function relacionPosible(tipo, a, b, agr) {
@@ -2260,12 +2319,29 @@ function relacionPosible(tipo, a, b, agr) {
   return { tipo };
 }
 
-const renglonesDe = (t) => String(t || "").split("\n").filter(x => x.trim());
-
+/* Lo escrito en un compartimento: la sintaxis, los repetidos y las confusiones de siempre */
+function revisarMiembros(n, campo, leer, ver, sinTipo) {
+  const vistos = new Set();
+  for (const t0 of renglonesDe(n[campo])) {
+    const t = t0.trim(), r = leer(t), pon = (x, nivel, cual) => ver(`«${t}»: ${x}`, nivel, cual);
+    if (r.error) { pon(r.error); continue; }
+    if (n.type === "interfaz" && r.vis && r.vis !== "+") pon("todo lo de una interfaz es público (+)", "error", "10.5.5.5");
+    // se distinguen por el nombre y, las operaciones, también por los tipos de sus parámetros
+    const falta = (r.params || []).some(p => p.sinTipo), k = r.nombre + (r.params ? "(" + r.params.map(p => p.tipo || p.nombre).join() + ")" : "");
+    if (vistos.has(k)) pon("está repetido", "error", "7.4.3");
+    vistos.add(k);
+    if (falta && !sinTipo.includes(n)) sinTipo.push(n);
+    const p = r.nombre.split(/\s+/);
+    if (p.length < 2) continue;
+    if (p[0] === "abstract") pon(`«abstract» quedó como parte del nombre: va ${t.replace(/\babstract\s+/, "")} {abstract}`, "sugerencia");
+    else if (!r.tipo && r.params) pon(`el tipo va al final: ${p.slice(1).join(" ")}(…): ${p[0]}`, "sugerencia");
+    else if (!r.tipo) pon(`¿falta el «:»? Se escribe ${/^[A-Z]/.test(p[0]) && !/^[A-Z]/.test(p[1]) ? p[1] + ": " + p[0] : p[0] + ": " + p.slice(1).join(" ")}`, "sugerencia");
+  }
+}
 function revisarClases(nodes, edges, paqueteDe) {
   const obs = [], ver = (o, clausula, texto, nivel) => obs.push({ id: o.id, nivel: nivel || "error", texto, clausula });
   const nombre = (n) => n.type === "naria" ? "la asociación n-aria" : n.label.trim() ? `«${n.label.trim()}»` : "sin nombre";
-  const porId = new Map(nodes.map(n => [n.id, n])), vistos = new Map();
+  const porId = new Map(nodes.map(n => [n.id, n])), vistos = new Map(), sinTipo = [];
   for (const n of nodes) {
     if (n.type === "nota") continue;
     if (n.type === "naria") {
@@ -2281,10 +2357,9 @@ function revisarClases(nodes, edges, paqueteDe) {
     }
     if (!esClasificador(n)) continue;
     for (const [campo, leer, clausula, que] of [["attrs", leerAtributo, "9.5.4", "el atributo"], ["ops", leerOperacion, "9.6.4", "la operación"], ["recs", leerOperacion, "10.3.4", "la recepción"]])
-      for (const t of renglonesDe(n[campo])) {
-        const r = leer(t);
-        if (r.error) ver(n, clausula, `En ${nombre(n)}, ${que} «${t.trim()}»: ${r.error}`);
-      }
+      revisarMiembros(n, campo, leer, (texto, nivel, cual) => ver(n, cual || clausula, `En ${nombre(n)}, ${que} ${texto}`, nivel), sinTipo);
+    const lits = renglonesDe(n.lits).map(t => t.trim());
+    if (n.type === "enum") for (const t of new Set(lits.filter((t, i) => lits.indexOf(t) !== i))) ver(n, "7.4.3", `En ${nombre(n)}, el literal «${t}» está repetido`);
     if (n.type === "enum" && !renglonesDe(n.lits).length) ver(n, "10.2.4", `La enumeración ${nombre(n)} no tiene ningún literal`, "sugerencia");
   }
   for (const e of edges) {
@@ -2303,6 +2378,8 @@ function revisarClases(nodes, edges, paqueteDe) {
     if (e.type === "generalizacion" && a.type !== b.type) ver(e, "9.9.4", `La generalización ${entre} une elementos de distinto tipo (${NOMBRE_ELEMENTO[a.type]} y ${NOMBRE_ELEMENTO[b.type]})`);
     if (e.type === "realizacion" && b.type !== "interfaz") ver(e, "10.4", `La realización ${entre} no termina en una interfaz`);
   }
+  // una sola para todo el diagrama: si se dibuja sin tipos es a propósito, y una por operación taparía lo demás
+  if (sinTipo.length) ver(sinTipo[0], "9.4.4", `Hay parámetros sin tipo (la norma pide fecha: Date) en ${sinTipo.slice(0, 4).map(nombre).join(", ")}${sinTipo.length > 4 ? ` y ${sinTipo.length - 4} más` : ""}`, "sugerencia");
   for (const g of ciclos(nodes, edges, "generalizacion")) ver(g[0], "9.9.4", "La jerarquía de generalización forma un ciclo: " + g.map(nombre).join(", "));
   return obs;
 }
@@ -2566,6 +2643,16 @@ const esRecta = (e) => e.type === "ancla" || (!!e.recta && e.from.id !== e.to.id
 const HACIA = { l: "r", r: "l", t: "b", b: "t" };
 const deHerencia = (e) => e.type === "generalizacion" || e.type === "realizacion";
 
+/* Qué relaciones van en un árbol, con una sola punta: las que heredan de la misma clase, y las
+   agregaciones o composiciones del mismo todo si coinciden en lo que se escribe del lado del rombo,
+   porque lo que está en el tramo común vale para todas (11.5.4). Devuelve la clave del árbol si el
+   extremo i (0, de; 1, a) es el de la raíz, o "". */
+function arbolDe(e, i) {
+  if (e.manual) return "";
+  if (deHerencia(e)) return i === 1 ? e.type : "";
+  const f = e.from;
+  return i === 0 && e.type === "asociacion" && e.agr && !f.cal.trim() ? ["agr", e.agr, f.mult.trim(), f.rol.trim(), f.nav].join("|") : "";
+}
 /* Los lados según dónde está el otro: por donde hay más lugar. La herencia, si puede, va para arriba */
 function ladosDe(e, a, b) {
   const dx = b.x - a.x, dy = b.y - a.y, gx = Math.abs(dx) - (a.w + b.w) / 2, gy = Math.abs(dy) - (a.h + b.h) / 2;
@@ -2595,8 +2682,7 @@ function repartirPuertos() {
       }
       const k = n.id + l;
       if (!lados.has(k)) lados.set(k, []);
-      // las que heredan de la misma clase llegan juntas, como un árbol
-      const grupo = i === 1 && deHerencia(e) && !e.manual ? e.type : e.id + i;
+      const grupo = arbolDe(e, i) || e.id + i;
       lados.get(k).push({ x, n, otro, l, grupo, e, i });
     });
   }
@@ -2609,7 +2695,7 @@ function repartirPuertos() {
     // en el mismo orden que están del otro lado, para que no se crucen al salir
     g.sort((p, q) => p.v - q.v || (p.ps[0].e.id < q.ps[0].e.id ? -1 : 1));
     const paso = Math.min(44, (largo - 20) / g.length);
-    g.forEach(({ ps }, j) => ps.forEach(p => punta.set(p.x, { solo: g.length === 1, k: n.type === "naria" ? 0 : Math.round((j - (g.length - 1) / 2) * paso), p, paso, largo, eje })));
+    g.forEach(({ ps }, j) => ps.forEach(p => punta.set(p.x, { solo: g.length === 1, varias: ps.length > 1, k: n.type === "naria" ? 0 : Math.round((j - (g.length - 1) / 2) * paso), p, paso, largo, eje })));
   }
   // dos clases enfrentadas se unen con una recta si el extremo se puede correr hasta quedar a la misma altura
   for (const e of S.edges) if (!esRecta(e) && e.from.id !== e.to.id) {
@@ -2618,10 +2704,10 @@ function repartirPuertos() {
     const na = A.p.n, nb = B.p.n, eje = A.eje, ya = na[eje] + A.k, yb = nb[eje] + B.k;
     const cabe = (P, v) => P.p.n.type !== "naria" && Math.abs(v - P.p.n[eje]) <= P.largo / 2 - 12;
     const juntas = deHerencia(e) && S.edges.some(o => o !== e && o.to.id === e.to.id && o.type === e.type);     // comparten la punta: no se corre
-    const puedeA = A.solo && cabe(A, yb), puedeB = B.solo && cabe(B, ya) && !juntas;
+    const puedeA = A.solo && !A.varias && cabe(A, yb), puedeB = B.solo && cabe(B, ya) && !juntas;
     if (puedeA && (!puedeB || nb.type === "naria" || B.largo <= A.largo)) A.k = yb - na[eje];
     else if (puedeB) B.k = ya - nb[eje];
-    else if (A.solo && B.solo && !juntas) {                    // ninguno llega al medio del otro: a la mitad de lo que comparten
+    else if (A.solo && B.solo && !juntas && !A.varias) {                    // ninguno llega al medio del otro: a la mitad de lo que comparten
       const a1 = Math.max(na[eje] - A.largo / 2, nb[eje] - B.largo / 2) + 12, a2 = Math.min(na[eje] + A.largo / 2, nb[eje] + B.largo / 2) - 12;
       if (a2 >= a1) { const v = Math.round((a1 + a2) / 2); A.k = v - na[eje]; B.k = v - nb[eje]; }
     }
@@ -2646,18 +2732,25 @@ function trazarLazos() {
     e.pts = (e.manual && rutaPorLineas(e.manual.c, A, B, DIRS.r, DIRS.t)) || rutaPorLineas([Math.max(R.r + lejos, A.x + 20), Math.min(R.t - lejos + 8, B.y - 20)], A, B, DIRS.r, DIRS.t);
   }
 }
-/* Las que heredan de la misma clase comparten también la línea del medio, si ninguna choca al correrla:
-   sin esto, dos hijas a distinta altura dejaban dos líneas a unos píxeles una de la otra */
+/* Las de un árbol comparten también la línea del medio, si ninguna choca al correrla: sin esto, dos
+   hijas a distinta altura dejaban dos líneas a unos píxeles una de la otra */
 function unirTroncos() {
   const arboles = new Map();
-  for (const e of S.edges) if (deHerencia(e) && !e.manual && !esRecta(e) && e.pts && e.pts.length === 4) {
-    const k = e.type + e.to.id + e.to.port;
-    if (!arboles.has(k)) arboles.set(k, []);
-    arboles.get(k).push(e);
+  for (const e of S.edges) {
+    delete e._rama;
+    if (esRecta(e) || !e.pts || e.from.id === e.to.id) continue;
+    const i = arbolDe(e, 1) ? 1 : arbolDe(e, 0) ? 0 : -1, x = i ? e.to : e.from;
+    if (i < 0) continue;
+    const k = arbolDe(e, i) + ">" + x.id + x.port;
+    if (!arboles.has(k)) arboles.set(k, { raiz: x, lista: [] });
+    else if (!i) e._rama = true;                   // lo del lado del rombo ya lo escribió la primera
+    arboles.get(k).lista.push(e);
   }
-  for (const lista of arboles.values()) if (lista.length > 1) {
-    const d = dirOf(lista[0].to.port), eje = d.x ? "x" : "y", s = d[eje];
-    const v = lista.map(e => e.pts[1][eje]).sort((a, b) => (a - b) * s)[0];      // la más cercana a la general
+  for (const { raiz, lista: todas } of arboles.values()) {
+    const lista = todas.filter(e => e.pts.length === 4);
+    if (lista.length < 2) continue;
+    const d = dirOf(raiz.port), eje = d.x ? "x" : "y", s = d[eje];
+    const v = lista.map(e => e.pts[1][eje]).sort((a, b) => (a - b) * s)[0];      // la más cercana a la raíz
     for (const e of lista) {
       const p = e.pts.map((q, i) => i === 1 || i === 2 ? Object.assign({}, q, { [eje]: v }) : q);
       const choca = S.nodes.some(n => n.id !== e.from.id && n.id !== e.to.id && n.type !== "paquete" && segsOf(p).some(sg => segRect(sg, agrandar(rectOf(n), 9))));
@@ -2784,7 +2877,7 @@ function rotulosClases(e) {
     out.push(acostada ? { t, x: m.x, y: m.y - 11 } : { t, x: m.x + 9, y: m.y, ancla: "start" });
   }
   if (e.type !== "asociacion") return out;
-  for (const x of [e.from, e.to]) {
+  for (const x of e._rama ? [e.to] : [e.from, e.to]) {
     const { P, u } = extremoDibujado(e, x), k = ocupa(e, x) + 7, acostada = Math.abs(u.x) >= Math.abs(u.y);
     // la multiplicidad de un lado de la línea y el rol del otro (11.5.4)
     if (x.mult.trim()) out.push(acostada ? { t: x.mult.trim(), x: P.x + u.x * k, y: P.y + u.y * k - 10, ancla: u.x > 0 ? "start" : "end" }
@@ -3684,10 +3777,17 @@ $("#b-example").onclick = () => {
   if (S.nodes.length && undoStack.length && !confirm("¿Cargar el ejemplo? Reemplaza lo que hay en la hoja (se puede deshacer).")) return;
   cargarEjemplo(); commit(); fit(); toast("Ejemplo cargado");
 };
+/* Los botones propios de cada diagrama, al lado de «Revisión»: UML.acciones = [{ id, texto, titulo, al }] */
+for (const a of UML.acciones || []) {
+  const b = document.createElement("button");
+  b.className = "btn ghost"; b.id = a.id; b.textContent = a.texto; b.title = a.titulo; b.onclick = () => a.al();
+  $("#acciones").appendChild(b);
+}
 (function armarAyuda() {
   const fila = (a, b) => `<tr><td>${a}</td><td>${b}</td></tr>`;
   $("#ayuda-propia").innerHTML = Object.values(UML.tipos).map(T => fila(`<kbd>${T.tecla}</kbd> ${esc(T.nombre)}`, esc(T.ayuda || ""))).join("") +
-    UML.menu.map(m => fila(`<kbd>${m.tecla}</kbd> ${esc(m.nombre)}`, esc(m.pista))).join("");
+    UML.menu.map(m => fila(`<kbd>${m.tecla}</kbd> ${esc(m.nombre)}`, esc(m.pista))).join("") +
+    (UML.acciones || []).map(a => fila(esc(a.texto), esc(a.titulo))).join("") + (UML.ayuda || []).map(([a, b]) => fila(a, b)).join("");
 })();
 function teclaPropia(k, ev) {
   if (UML.tecla && UML.tecla(k, ev)) return true;

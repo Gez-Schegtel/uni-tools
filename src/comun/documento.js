@@ -156,6 +156,32 @@ $("#b-png").onclick = () => {
   const { svg: s, W, H } = buildExportSVG();
   descargarPNG(s, W, H, HERRAMIENTA.fondoPNG(), nombreArchivo("png"));
 };
+/* Copiar: la misma imagen del PNG, al portapapeles, para pegarla en un informe. Va una promesa y no la
+   imagen lista porque el navegador sólo deja escribir en el portapapeles mientras dura el clic. */
+if ($("#b-copiar")) $("#b-copiar").onclick = () => {
+  if (!S[HERRAMIENTA.nodos].length) return toast(HERRAMIENTA.textos.vacio);
+  const { svg: s, W, H } = buildExportSVG(), sinCopiar = () => toast("El navegador no dejó copiar la imagen: descargala con «PNG»");
+  if (!navigator.clipboard || typeof ClipboardItem === "undefined") return sinCopiar();
+  return navigator.clipboard.write([new ClipboardItem({ "image/png": armarPNG(s, W, H, HERRAMIENTA.fondoPNG()).then(r => r.blob) })])
+    .then(() => toast("Imagen copiada: pegala en tu documento"), sinCopiar);
+};
+/* Imprimir: en el papel (o en el PDF) sale sólo lo dibujado, ajustado a la página. #papel existe
+   mientras se imprime; lo demás lo esconde @media print (comun/base.css). */
+function ponerPapel() {
+  sacarPapel();
+  if (!S[HERRAMIENTA.nodos].length) return;
+  const d = document.createElement("div"), { svg: s, W, H } = buildExportSVG();
+  d.id = "papel"; s.setAttribute("preserveAspectRatio", "xMidYMid meet");
+  // a tamaño real si entra: un diagrama de tres cajas no se agranda hasta llenar la hoja
+  s.style.maxWidth = W + "px"; s.style.maxHeight = H + "px";
+  d.appendChild(s); document.body.appendChild(d);
+  const pag = document.createElement("style"); pag.id = "papel-orientacion"; pag.textContent = `@page{size:${W > H ? "landscape" : "portrait"};margin:12mm}`;
+  document.head.appendChild(pag);
+}
+const sacarPapel = () => document.querySelectorAll("#papel, #papel-orientacion").forEach(e => e.remove());
+window.addEventListener("beforeprint", ponerPapel);
+window.addEventListener("afterprint", sacarPapel);
+if ($("#b-imprimir")) $("#b-imprimir").onclick = () => S[HERRAMIENTA.nodos].length ? window.print() : toast(HERRAMIENTA.textos.vacio);
 $("#b-save").onclick = () => {
   download(nombreArchivo("json"), new Blob([JSON.stringify(docDatos(), null, 1)], { type: "application/json" }));
   toast(HERRAMIENTA.textos.guardado);

@@ -1,6 +1,6 @@
 # Backlog Ordenado de Especificaciones e Historias de Usuario — `uni-tools`
 
-Este directorio contiene el backlog completo derivado de [`INFORME_ANALISIS.md`](../INFORME_ANALISIS.md) más los requerimientos adicionales de UX y dominio solicitados, desglosado en **63 especificaciones técnicas e historias de usuario autocontenidas** (las `34` a `39` salen de la auditoría del 2026-11-03, hecha al integrar el simulador del LGR del proyecto original, las `40` a `46` de la revisión de estructura y estilo del mismo día, las `47` a `52` de la auditoría de seguridad y de la suite de pruebas, y las `53` en adelante del pedido del dueño sobre rendimiento, flechas, vista previa de conexión y modo oscuro) para poder trabajarlas una por una de forma ordenada, incremental y verificable.
+Este directorio contiene el backlog completo derivado de [`INFORME_ANALISIS.md`](../INFORME_ANALISIS.md) más los requerimientos adicionales de UX y dominio solicitados, desglosado en **65 especificaciones técnicas e historias de usuario autocontenidas** (las `34` a `39` salen de la auditoría del 2026-11-03, hecha al integrar el simulador del LGR del proyecto original, las `40` a `46` de la revisión de estructura y estilo del mismo día, las `47` a `52` de la auditoría de seguridad y de la suite de pruebas, y las `53` en adelante del pedido del dueño sobre rendimiento, flechas, vista previa de conexión y modo oscuro) para poder trabajarlas una por una de forma ordenada, incremental y verificable.
 
 ## Criterio de Priorización y Ordenamiento
 
@@ -157,6 +157,8 @@ Sale de la [auditoría de diciembre](../auditoria/00-INDICE.md), en el orden que
 | # | Estado | Archivo | Origen | Tipo | Esfuerzo | Resumen |
 | :-: | :-: | :--- | :---: | :---: | :---: | :--- |
 | **63** | ✅ Hecho | [`63-errores-de-la-auditoria-de-diciembre.md`](./63-errores-de-la-auditoria-de-diciembre.md) | Auditoría, doc. 02 | Bugs | Medio | Dos pestañas ya no se pisan, un `alt` bien hecho no tiene observaciones, el SVG se ve entero en LibreOffice y otros nueve arreglos. |
+| **64** | ✅ Hecho | [`64-uml-imagen-imprimir-y-revision.md`](./64-uml-imagen-imprimir-y-revision.md) | Auditoría, F-1, F-2 y F-16 | UML | Medio | Copiar como imagen, imprimir sólo el dibujo, siete reglas nuevas, la × al pie, las puertas y las composiciones en árbol. |
+| **65** | ✅ Hecho | [`65-uml-comparar-secuencia-y-clases.md`](./65-uml-comparar-secuencia-y-clases.md) | Auditoría, F-12 | UML | Medio | Que cada mensaje de la secuencia sea una operación de la clase que lo recibe, con un botón para agregar la que falta. |
 
 ---
 

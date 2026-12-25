@@ -166,6 +166,15 @@ textarea{width:100%;height:190px;font-family:var(--mono);font-size:11px;border:1
 .sel-box{fill:none;stroke:var(--accent);stroke-width:1;stroke-dasharray:4 3}
 .band{fill:rgba(13,91,214,.08);stroke:var(--accent);stroke-width:1;stroke-dasharray:4 3;pointer-events:none}
 .ghostline{stroke:var(--accent);stroke-width:1.6;stroke-dasharray:5 4;fill:none;pointer-events:none}
+/* ---------- imprimir (o guardar como PDF): sólo el dibujo ---------- */
+#papel{display:none}
+@media print{
+  html,body{height:auto;background:#fff}
+  body{display:block;overflow:visible}
+  body > *:not(#papel){display:none !important}
+  #papel{display:flex;align-items:flex-start;justify-content:center;height:calc(100vh - 1px);overflow:hidden}
+  #papel svg{width:100%;height:100%}
+}
 /* ======================= circuitos lógicos ======================= */
 :root,svg#canvas{--on:#12a150;--on-soft:#e4f6ec;--off:#9aa5ae}
 button,select,input{font-family:var(--ui);font-size:12px;color:var(--ink)}
@@ -440,6 +449,8 @@ svg#canvas{
     <select id="b-hoja" style="width:128px" title="Área de impresión: marca en la hoja lo que va a entrar en el SVG y en el PNG"></select>
     <button class="btn ghost" id="b-svg">SVG</button>
     <button class="btn ghost" id="b-png">PNG</button>
+    <button class="btn ghost" id="b-copiar" title="Copiar como imagen, para pegarla en un informe">Copiar</button>
+    <button class="btn ghost" id="b-imprimir" title="Imprimir o guardar como PDF: sale sólo el dibujo">Imprimir</button>
     <button class="btn ghost" id="b-save">Guardar</button>
     <button class="btn ghost" id="b-open">Abrir</button>
     <button class="btn ghost" id="b-help">?</button>
@@ -920,6 +931,32 @@ $("#b-png").onclick = () => {
   const { svg: s, W, H } = buildExportSVG();
   descargarPNG(s, W, H, HERRAMIENTA.fondoPNG(), nombreArchivo("png"));
 };
+/* Copiar: la misma imagen del PNG, al portapapeles, para pegarla en un informe. Va una promesa y no la
+   imagen lista porque el navegador sólo deja escribir en el portapapeles mientras dura el clic. */
+if ($("#b-copiar")) $("#b-copiar").onclick = () => {
+  if (!S[HERRAMIENTA.nodos].length) return toast(HERRAMIENTA.textos.vacio);
+  const { svg: s, W, H } = buildExportSVG(), sinCopiar = () => toast("El navegador no dejó copiar la imagen: descargala con «PNG»");
+  if (!navigator.clipboard || typeof ClipboardItem === "undefined") return sinCopiar();
+  return navigator.clipboard.write([new ClipboardItem({ "image/png": armarPNG(s, W, H, HERRAMIENTA.fondoPNG()).then(r => r.blob) })])
+    .then(() => toast("Imagen copiada: pegala en tu documento"), sinCopiar);
+};
+/* Imprimir: en el papel (o en el PDF) sale sólo lo dibujado, ajustado a la página. #papel existe
+   mientras se imprime; lo demás lo esconde @media print (comun/base.css). */
+function ponerPapel() {
+  sacarPapel();
+  if (!S[HERRAMIENTA.nodos].length) return;
+  const d = document.createElement("div"), { svg: s, W, H } = buildExportSVG();
+  d.id = "papel"; s.setAttribute("preserveAspectRatio", "xMidYMid meet");
+  // a tamaño real si entra: un diagrama de tres cajas no se agranda hasta llenar la hoja
+  s.style.maxWidth = W + "px"; s.style.maxHeight = H + "px";
+  d.appendChild(s); document.body.appendChild(d);
+  const pag = document.createElement("style"); pag.id = "papel-orientacion"; pag.textContent = `@page{size:${W > H ? "landscape" : "portrait"};margin:12mm}`;
+  document.head.appendChild(pag);
+}
+const sacarPapel = () => document.querySelectorAll("#papel, #papel-orientacion").forEach(e => e.remove());
+window.addEventListener("beforeprint", ponerPapel);
+window.addEventListener("afterprint", sacarPapel);
+if ($("#b-imprimir")) $("#b-imprimir").onclick = () => S[HERRAMIENTA.nodos].length ? window.print() : toast(HERRAMIENTA.textos.vacio);
 $("#b-save").onclick = () => {
   download(nombreArchivo("json"), new Blob([JSON.stringify(docDatos(), null, 1)], { type: "application/json" }));
   toast(HERRAMIENTA.textos.guardado);

@@ -82,7 +82,7 @@ function rotulosClases(e) {
     out.push(acostada ? { t, x: m.x, y: m.y - 11 } : { t, x: m.x + 9, y: m.y, ancla: "start" });
   }
   if (e.type !== "asociacion") return out;
-  for (const x of [e.from, e.to]) {
+  for (const x of e._rama ? [e.to] : [e.from, e.to]) {
     const { P, u } = extremoDibujado(e, x), k = ocupa(e, x) + 7, acostada = Math.abs(u.x) >= Math.abs(u.y);
     // la multiplicidad de un lado de la línea y el rol del otro (11.5.4)
     if (x.mult.trim()) out.push(acostada ? { t: x.mult.trim(), x: P.x + u.x * k, y: P.y + u.y * k - 10, ancla: u.x > 0 ? "start" : "end" }

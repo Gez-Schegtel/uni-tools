@@ -2,7 +2,6 @@
    Restricciones de UML 2.5.1, cláusulas 7, 9, 10, 11 y 12. Sin DOM: lo prueba
    tests/unidades/uml.test.js. */
 const NOMBRE_ELEMENTO = { clase: "clase", interfaz: "interfaz", enum: "enumeración", dato: "tipo de dato", paquete: "paquete", naria: "asociación n-aria", nota: "nota" };
-const esClasificador = (n) => ["clase", "interfaz", "enum", "dato"].includes(n.type);
 
 /* { tipo, invertir, aviso } o { error }. Agregación y composición llegan como asociación con agr */
 function relacionPosible(tipo, a, b, agr) {
@@ -27,12 +26,29 @@ function relacionPosible(tipo, a, b, agr) {
   return { tipo };
 }
 
-const renglonesDe = (t) => String(t || "").split("\n").filter(x => x.trim());
-
+/* Lo escrito en un compartimento: la sintaxis, los repetidos y las confusiones de siempre */
+function revisarMiembros(n, campo, leer, ver, sinTipo) {
+  const vistos = new Set();
+  for (const t0 of renglonesDe(n[campo])) {
+    const t = t0.trim(), r = leer(t), pon = (x, nivel, cual) => ver(`«${t}»: ${x}`, nivel, cual);
+    if (r.error) { pon(r.error); continue; }
+    if (n.type === "interfaz" && r.vis && r.vis !== "+") pon("todo lo de una interfaz es público (+)", "error", "10.5.5.5");
+    // se distinguen por el nombre y, las operaciones, también por los tipos de sus parámetros
+    const falta = (r.params || []).some(p => p.sinTipo), k = r.nombre + (r.params ? "(" + r.params.map(p => p.tipo || p.nombre).join() + ")" : "");
+    if (vistos.has(k)) pon("está repetido", "error", "7.4.3");
+    vistos.add(k);
+    if (falta && !sinTipo.includes(n)) sinTipo.push(n);
+    const p = r.nombre.split(/\s+/);
+    if (p.length < 2) continue;
+    if (p[0] === "abstract") pon(`«abstract» quedó como parte del nombre: va ${t.replace(/\babstract\s+/, "")} {abstract}`, "sugerencia");
+    else if (!r.tipo && r.params) pon(`el tipo va al final: ${p.slice(1).join(" ")}(…): ${p[0]}`, "sugerencia");
+    else if (!r.tipo) pon(`¿falta el «:»? Se escribe ${/^[A-Z]/.test(p[0]) && !/^[A-Z]/.test(p[1]) ? p[1] + ": " + p[0] : p[0] + ": " + p.slice(1).join(" ")}`, "sugerencia");
+  }
+}
 function revisarClases(nodes, edges, paqueteDe) {
   const obs = [], ver = (o, clausula, texto, nivel) => obs.push({ id: o.id, nivel: nivel || "error", texto, clausula });
   const nombre = (n) => n.type === "naria" ? "la asociación n-aria" : n.label.trim() ? `«${n.label.trim()}»` : "sin nombre";
-  const porId = new Map(nodes.map(n => [n.id, n])), vistos = new Map();
+  const porId = new Map(nodes.map(n => [n.id, n])), vistos = new Map(), sinTipo = [];
   for (const n of nodes) {
     if (n.type === "nota") continue;
     if (n.type === "naria") {
@@ -48,10 +64,9 @@ function revisarClases(nodes, edges, paqueteDe) {
     }
     if (!esClasificador(n)) continue;
     for (const [campo, leer, clausula, que] of [["attrs", leerAtributo, "9.5.4", "el atributo"], ["ops", leerOperacion, "9.6.4", "la operación"], ["recs", leerOperacion, "10.3.4", "la recepción"]])
-      for (const t of renglonesDe(n[campo])) {
-        const r = leer(t);
-        if (r.error) ver(n, clausula, `En ${nombre(n)}, ${que} «${t.trim()}»: ${r.error}`);
-      }
+      revisarMiembros(n, campo, leer, (texto, nivel, cual) => ver(n, cual || clausula, `En ${nombre(n)}, ${que} ${texto}`, nivel), sinTipo);
+    const lits = renglonesDe(n.lits).map(t => t.trim());
+    if (n.type === "enum") for (const t of new Set(lits.filter((t, i) => lits.indexOf(t) !== i))) ver(n, "7.4.3", `En ${nombre(n)}, el literal «${t}» está repetido`);
     if (n.type === "enum" && !renglonesDe(n.lits).length) ver(n, "10.2.4", `La enumeración ${nombre(n)} no tiene ningún literal`, "sugerencia");
   }
   for (const e of edges) {
@@ -70,6 +85,8 @@ function revisarClases(nodes, edges, paqueteDe) {
     if (e.type === "generalizacion" && a.type !== b.type) ver(e, "9.9.4", `La generalización ${entre} une elementos de distinto tipo (${NOMBRE_ELEMENTO[a.type]} y ${NOMBRE_ELEMENTO[b.type]})`);
     if (e.type === "realizacion" && b.type !== "interfaz") ver(e, "10.4", `La realización ${entre} no termina en una interfaz`);
   }
+  // una sola para todo el diagrama: si se dibuja sin tipos es a propósito, y una por operación taparía lo demás
+  if (sinTipo.length) ver(sinTipo[0], "9.4.4", `Hay parámetros sin tipo (la norma pide fecha: Date) en ${sinTipo.slice(0, 4).map(nombre).join(", ")}${sinTipo.length > 4 ? ` y ${sinTipo.length - 4} más` : ""}`, "sugerencia");
   for (const g of ciclos(nodes, edges, "generalizacion")) ver(g[0], "9.9.4", "La jerarquía de generalización forma un ciclo: " + g.map(nombre).join(", "));
   return obs;
 }

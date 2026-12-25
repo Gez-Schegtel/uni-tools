@@ -58,7 +58,9 @@ test("operaciones: direcciones, valores por defecto, propiedades y errores", () 
   assert.deepEqual([o.params.map(p => p.dir), o.mods, o.mult.max], [["in", "inout", "out"], ["query", "ordered"], Infinity]);
   vale(u.leerOperacion, "static crear(): Cuenta"); vale(u.leerOperacion, "f() {query}"); vale(u.leerOperacion, "f(): [1..2]");
   noVale(u.leerOperacion, "calcular", /paréntesis/); noVale(u.leerOperacion, "f(a: int", /cerrar/); noVale(u.leerOperacion, "(a: int)", /nombre/);
-  noVale(u.leerOperacion, "f(a)", /tipo/); noVale(u.leerOperacion, "f(a: int,)", /nombre/); noVale(u.leerOperacion, "f(): int = 3", /no se entiende/);
+  // sin el tipo del parámetro se lee igual: la revisión lo sugiere (9.4.4)
+  assert.deepEqual(vale(u.leerOperacion, "+f(a, b: int): T").params.map(p => [p.nombre, !!p.sinTipo]), [["a", true], ["b", false]]);
+  noVale(u.leerOperacion, "f(a:)", /tipo/); noVale(u.leerOperacion, "f(a: int,)", /nombre/); noVale(u.leerOperacion, "f(): int = 3", /no se entiende/);
 });
 
 /* ---------- 17.3.4 / 17.4.4 / 17.6.4 ---------- */
@@ -121,6 +123,28 @@ test("clases: la revisión encuentra cada falta y cita su cláusula", () => {
   assert.deepEqual(clausulas(r([A, N("z", "clase", "A")])), ["7.4.3"]);
   assert.deepEqual(clausulas(r([A, N("z", "clase", "A")], [], n => n.id)), []);            // en paquetes distintos, vale
   assert.deepEqual(clonar(r([N("e", "enum", "E", { lits: "" })])).map(o => o.nivel), ["sugerencia"]);
+});
+
+test("clases: miembros repetidos, privados en una interfaz y las confusiones de siempre", () => {
+  const r = (tipo, mas) => clonar(clases.revisarClases([N("a", tipo, "A", mas)], [])).map(o => [o.clausula, o.nivel]), S = "sugerencia";
+  assert.deepEqual(r("interfaz", { ops: "-f()\n+g()\nh()" }), [["10.5.5.5", "error"]]);
+  assert.deepEqual(r("clase", { attrs: "+x: int\n-x: int" }), [["7.4.3", "error"]]);
+  assert.deepEqual(r("clase", { ops: "+f(a: int)\n+f(b: int): T" }), [["7.4.3", "error"]]);
+  assert.deepEqual(r("clase", { ops: "+f(a: int)\n+f(a: String)\n+f()" }), []);                // sobrecarga: vale
+  assert.deepEqual(r("enum", { lits: "UNO\nDOS\nUNO" }), [["7.4.3", "error"]]);
+  assert.deepEqual(r("clase", { attrs: "+nombre String" }), [["9.5.4", S]]); assert.deepEqual(r("clase", { ops: "+abstract calcular()" }), [["9.6.4", S]]);
+  const t = (attrs) => clonar(clases.revisarClases([N("a", "clase", "A", { attrs })], []))[0].texto;
+  assert.match(t("String nombre"), /nombre: String/); assert.match(t("+fecha Date"), /fecha: Date/);
+  // sin tipos en los parámetros: una sola para todo el diagrama, no una por operación
+  const n = ["A", "B", "C", "D", "E"].map((x, i) => N("n" + i, "clase", x, { ops: "+f(a)\n+g(b, c)" })), obs = clonar(clases.revisarClases(n, []));
+  assert.deepEqual(obs.map(o => [o.clausula, o.nivel]), [["9.4.4", S]]); assert.match(obs[0].texto, /«A», «B», «C», «D» y 1 más/);
+});
+test("secuencia: una guarda, un número o una asignación escritos en el mensaje se sugieren en su lugar", () => {
+  const L = (id, x) => N(id, "linea", id, { x, y: 40, w: 80, h: 30 }), r = (label) => clonar(sec.revisarSecuencia([L("a", 100), L("b", 300)], [E("sinc", "a", "b", { y: 100, label })])).map(o => [o.clausula, o.nivel]);
+  assert.deepEqual(r("[saldo > 0] retirar(monto)"), [["17.6.3", "sugerencia"]]);
+  assert.deepEqual(r("1.1: retirar(monto)"), [["17.9.1.3", "sugerencia"]]);
+  assert.deepEqual(r("monto = saldo()"), [["17.4.4", "sugerencia"]]);
+  for (const t of ["retirar(monto)", "retirar(monto = 3)", "esIgual(a == b)"]) assert.deepEqual(r(t), [], t);
 });
 
 test("ejecuciones: llamada y respuesta, anidadas, a sí mismo, sin respuesta y destrucción", () => {

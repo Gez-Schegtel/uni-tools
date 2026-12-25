@@ -5,6 +5,16 @@ const esRecta = (e) => e.type === "ancla" || (!!e.recta && e.from.id !== e.to.id
 const HACIA = { l: "r", r: "l", t: "b", b: "t" };
 const deHerencia = (e) => e.type === "generalizacion" || e.type === "realizacion";
 
+/* Qué relaciones van en un árbol, con una sola punta: las que heredan de la misma clase, y las
+   agregaciones o composiciones del mismo todo si coinciden en lo que se escribe del lado del rombo,
+   porque lo que está en el tramo común vale para todas (11.5.4). Devuelve la clave del árbol si el
+   extremo i (0, de; 1, a) es el de la raíz, o "". */
+function arbolDe(e, i) {
+  if (e.manual) return "";
+  if (deHerencia(e)) return i === 1 ? e.type : "";
+  const f = e.from;
+  return i === 0 && e.type === "asociacion" && e.agr && !f.cal.trim() ? ["agr", e.agr, f.mult.trim(), f.rol.trim(), f.nav].join("|") : "";
+}
 /* Los lados según dónde está el otro: por donde hay más lugar. La herencia, si puede, va para arriba */
 function ladosDe(e, a, b) {
   const dx = b.x - a.x, dy = b.y - a.y, gx = Math.abs(dx) - (a.w + b.w) / 2, gy = Math.abs(dy) - (a.h + b.h) / 2;
@@ -34,8 +44,7 @@ function repartirPuertos() {
       }
       const k = n.id + l;
       if (!lados.has(k)) lados.set(k, []);
-      // las que heredan de la misma clase llegan juntas, como un árbol
-      const grupo = i === 1 && deHerencia(e) && !e.manual ? e.type : e.id + i;
+      const grupo = arbolDe(e, i) || e.id + i;
       lados.get(k).push({ x, n, otro, l, grupo, e, i });
     });
   }
@@ -48,7 +57,7 @@ function repartirPuertos() {
     // en el mismo orden que están del otro lado, para que no se crucen al salir
     g.sort((p, q) => p.v - q.v || (p.ps[0].e.id < q.ps[0].e.id ? -1 : 1));
     const paso = Math.min(44, (largo - 20) / g.length);
-    g.forEach(({ ps }, j) => ps.forEach(p => punta.set(p.x, { solo: g.length === 1, k: n.type === "naria" ? 0 : Math.round((j - (g.length - 1) / 2) * paso), p, paso, largo, eje })));
+    g.forEach(({ ps }, j) => ps.forEach(p => punta.set(p.x, { solo: g.length === 1, varias: ps.length > 1, k: n.type === "naria" ? 0 : Math.round((j - (g.length - 1) / 2) * paso), p, paso, largo, eje })));
   }
   // dos clases enfrentadas se unen con una recta si el extremo se puede correr hasta quedar a la misma altura
   for (const e of S.edges) if (!esRecta(e) && e.from.id !== e.to.id) {
@@ -57,10 +66,10 @@ function repartirPuertos() {
     const na = A.p.n, nb = B.p.n, eje = A.eje, ya = na[eje] + A.k, yb = nb[eje] + B.k;
     const cabe = (P, v) => P.p.n.type !== "naria" && Math.abs(v - P.p.n[eje]) <= P.largo / 2 - 12;
     const juntas = deHerencia(e) && S.edges.some(o => o !== e && o.to.id === e.to.id && o.type === e.type);     // comparten la punta: no se corre
-    const puedeA = A.solo && cabe(A, yb), puedeB = B.solo && cabe(B, ya) && !juntas;
+    const puedeA = A.solo && !A.varias && cabe(A, yb), puedeB = B.solo && cabe(B, ya) && !juntas;
     if (puedeA && (!puedeB || nb.type === "naria" || B.largo <= A.largo)) A.k = yb - na[eje];
     else if (puedeB) B.k = ya - nb[eje];
-    else if (A.solo && B.solo && !juntas) {                    // ninguno llega al medio del otro: a la mitad de lo que comparten
+    else if (A.solo && B.solo && !juntas && !A.varias) {                    // ninguno llega al medio del otro: a la mitad de lo que comparten
       const a1 = Math.max(na[eje] - A.largo / 2, nb[eje] - B.largo / 2) + 12, a2 = Math.min(na[eje] + A.largo / 2, nb[eje] + B.largo / 2) - 12;
       if (a2 >= a1) { const v = Math.round((a1 + a2) / 2); A.k = v - na[eje]; B.k = v - nb[eje]; }
     }
@@ -85,18 +94,25 @@ function trazarLazos() {
     e.pts = (e.manual && rutaPorLineas(e.manual.c, A, B, DIRS.r, DIRS.t)) || rutaPorLineas([Math.max(R.r + lejos, A.x + 20), Math.min(R.t - lejos + 8, B.y - 20)], A, B, DIRS.r, DIRS.t);
   }
 }
-/* Las que heredan de la misma clase comparten también la línea del medio, si ninguna choca al correrla:
-   sin esto, dos hijas a distinta altura dejaban dos líneas a unos píxeles una de la otra */
+/* Las de un árbol comparten también la línea del medio, si ninguna choca al correrla: sin esto, dos
+   hijas a distinta altura dejaban dos líneas a unos píxeles una de la otra */
 function unirTroncos() {
   const arboles = new Map();
-  for (const e of S.edges) if (deHerencia(e) && !e.manual && !esRecta(e) && e.pts && e.pts.length === 4) {
-    const k = e.type + e.to.id + e.to.port;
-    if (!arboles.has(k)) arboles.set(k, []);
-    arboles.get(k).push(e);
+  for (const e of S.edges) {
+    delete e._rama;
+    if (esRecta(e) || !e.pts || e.from.id === e.to.id) continue;
+    const i = arbolDe(e, 1) ? 1 : arbolDe(e, 0) ? 0 : -1, x = i ? e.to : e.from;
+    if (i < 0) continue;
+    const k = arbolDe(e, i) + ">" + x.id + x.port;
+    if (!arboles.has(k)) arboles.set(k, { raiz: x, lista: [] });
+    else if (!i) e._rama = true;                   // lo del lado del rombo ya lo escribió la primera
+    arboles.get(k).lista.push(e);
   }
-  for (const lista of arboles.values()) if (lista.length > 1) {
-    const d = dirOf(lista[0].to.port), eje = d.x ? "x" : "y", s = d[eje];
-    const v = lista.map(e => e.pts[1][eje]).sort((a, b) => (a - b) * s)[0];      // la más cercana a la general
+  for (const { raiz, lista: todas } of arboles.values()) {
+    const lista = todas.filter(e => e.pts.length === 4);
+    if (lista.length < 2) continue;
+    const d = dirOf(raiz.port), eje = d.x ? "x" : "y", s = d[eje];
+    const v = lista.map(e => e.pts[1][eje]).sort((a, b) => (a - b) * s)[0];      // la más cercana a la raíz
     for (const e of lista) {
       const p = e.pts.map((q, i) => i === 1 || i === 2 ? Object.assign({}, q, { [eje]: v }) : q);
       const choca = S.nodes.some(n => n.id !== e.from.id && n.id !== e.to.id && n.type !== "paquete" && segsOf(p).some(sg => segRect(sg, agrandar(rectOf(n), 9))));

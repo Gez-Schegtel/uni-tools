@@ -122,7 +122,13 @@ function revisarSecuencia(nodes, edges) {
   }
   for (const m of msj) {
     if (m.type === "resp") { const r = leerRespuesta(m.label); if (r.error) ver(m, "17.4.4", `Respuesta ${rot(m)}: ${r.error}`); }
-    else if (m.label.trim() || m.type === "sinc" || m.type === "asinc") { const r = leerPedido(m.label); if (r.error) ver(m, "17.4.4", `Mensaje ${rot(m)}: ${r.error}`); }
+    else if (m.label.trim() || m.type === "sinc" || m.type === "asinc") {
+      const r = leerPedido(m.label), t = m.label.trim(), d = /^([^=(]+)=\s*([^=].*)$/.exec(t);
+      if (/^\[/.test(t)) ver(m, "17.6.3", `Mensaje ${rot(m)}: la condición no va en el mensaje, va como guarda de un fragmento «opt» o «alt»`, "sugerencia");
+      else if (/^\d+(\.\d+)*[a-z]?\s*:/.test(t)) ver(m, "17.9.1.3", `Mensaje ${rot(m)}: la numeración es de los diagramas de comunicación; acá el orden lo da la altura`, "sugerencia");
+      else if (d) ver(m, "17.4.4", `Mensaje ${rot(m)}: la asignación va en la respuesta (${t}), y la llamada queda ${d[2]}`, "sugerencia");
+      else if (r.error) ver(m, "17.4.4", `Mensaje ${rot(m)}: ${r.error}`);
+    }
   }
   // una respuesta sin una llamada previa abierta
   const contesta = parejas(msj, excluyen, m => m.type === "sinc" || m.type === "asinc");

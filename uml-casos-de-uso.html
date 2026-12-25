@@ -166,6 +166,15 @@ textarea{width:100%;height:190px;font-family:var(--mono);font-size:11px;border:1
 .sel-box{fill:none;stroke:var(--accent);stroke-width:1;stroke-dasharray:4 3}
 .band{fill:rgba(13,91,214,.08);stroke:var(--accent);stroke-width:1;stroke-dasharray:4 3;pointer-events:none}
 .ghostline{stroke:var(--accent);stroke-width:1.6;stroke-dasharray:5 4;fill:none;pointer-events:none}
+/* ---------- imprimir (o guardar como PDF): sólo el dibujo ---------- */
+#papel{display:none}
+@media print{
+  html,body{height:auto;background:#fff}
+  body{display:block;overflow:visible}
+  body > *:not(#papel){display:none !important}
+  #papel{display:flex;align-items:flex-start;justify-content:center;height:calc(100vh - 1px);overflow:hidden}
+  #papel svg{width:100%;height:100%}
+}
 /* ======================= diagramas UML ======================= */
 button,select,input,textarea{font-family:var(--ui);font-size:12px;color:var(--ink)}
 #palette{gap:1px;max-height:calc(100% - 24px);overflow:auto;scrollbar-width:thin}
@@ -203,6 +212,16 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent-soft);bor
 .obs .cl{display:block;font-family:var(--mono);font-size:10.5px;color:var(--ink-2);margin-bottom:2px}
 .obs.mal .cl{color:var(--warn)}
 .modal{max-width:620px;max-height:82vh}
+#ov-mas .modal{max-width:760px}
+#ov-mas.ancha .modal{max-width:1080px}
+#mas-pie{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:16px}
+#mas-cuerpo h3{font-size:12.5px;margin:18px 0 6px}
+#mas-cuerpo p{font-size:12.5px;line-height:1.5}
+.fuente{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font-size:12.5px;margin-bottom:12px}
+.fuente .cual{flex:1;min-width:180px}
+.con-boton{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line-2)}
+.con-boton .obs{border:0;flex:1}
+.con-boton > .btn{flex:none}
 #ov-io .modal{max-width:560px}
 .modal table{width:100%;border-collapse:collapse;font-size:12.5px}
 .modal td{padding:6px 0;border-bottom:1px solid var(--line-2);vertical-align:top}
@@ -389,6 +408,7 @@ svg#canvas.poniendo,svg#canvas.poniendo .uml{cursor:crosshair}
   <div class="group">
     <span class="glab">Diagrama</span>
     <button class="btn" id="b-revision" title="Qué no cumple la norma">Revisión</button>
+    <span id="acciones" style="display:contents"></span>
     <button class="btn ghost" id="b-example">Ejemplo</button>
     <button class="btn ghost" id="b-clear">Vaciar</button>
   </div>
@@ -400,6 +420,8 @@ svg#canvas.poniendo,svg#canvas.poniendo .uml{cursor:crosshair}
     <select id="b-hoja" style="width:128px" title="Área de impresión: marca en la hoja lo que va a entrar en el SVG y en el PNG"></select>
     <button class="btn ghost" id="b-svg">SVG</button>
     <button class="btn ghost" id="b-png">PNG</button>
+    <button class="btn ghost" id="b-copiar" title="Copiar como imagen, para pegarla en un informe">Copiar</button>
+    <button class="btn ghost" id="b-imprimir" title="Imprimir o guardar como PDF: sale sólo el dibujo">Imprimir</button>
     <button class="btn ghost" id="b-save">Guardar</button>
     <button class="btn ghost" id="b-open">Abrir</button>
     <button class="btn ghost" id="b-help">?</button>
@@ -457,6 +479,13 @@ svg#canvas.poniendo,svg#canvas.poniendo .uml{cursor:crosshair}
     No dice si el modelo es bueno. Un clic en una observación lleva al elemento.</p>
   <div id="rev-cuerpo"></div>
   <div style="margin-top:16px;text-align:right"><button class="btn" data-cerrar="ov-revision">Cerrar</button></div>
+</div></div>
+
+<div class="overlay" id="ov-mas"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="mas-titulo">
+  <h2 id="mas-titulo"></h2>
+  <p class="sub" id="mas-sub"></p>
+  <div id="mas-cuerpo"></div>
+  <div id="mas-pie"></div>
 </div></div>
 
 <div class="overlay" id="ov-help"><div class="modal">
@@ -887,6 +916,32 @@ $("#b-png").onclick = () => {
   const { svg: s, W, H } = buildExportSVG();
   descargarPNG(s, W, H, HERRAMIENTA.fondoPNG(), nombreArchivo("png"));
 };
+/* Copiar: la misma imagen del PNG, al portapapeles, para pegarla en un informe. Va una promesa y no la
+   imagen lista porque el navegador sólo deja escribir en el portapapeles mientras dura el clic. */
+if ($("#b-copiar")) $("#b-copiar").onclick = () => {
+  if (!S[HERRAMIENTA.nodos].length) return toast(HERRAMIENTA.textos.vacio);
+  const { svg: s, W, H } = buildExportSVG(), sinCopiar = () => toast("El navegador no dejó copiar la imagen: descargala con «PNG»");
+  if (!navigator.clipboard || typeof ClipboardItem === "undefined") return sinCopiar();
+  return navigator.clipboard.write([new ClipboardItem({ "image/png": armarPNG(s, W, H, HERRAMIENTA.fondoPNG()).then(r => r.blob) })])
+    .then(() => toast("Imagen copiada: pegala en tu documento"), sinCopiar);
+};
+/* Imprimir: en el papel (o en el PDF) sale sólo lo dibujado, ajustado a la página. #papel existe
+   mientras se imprime; lo demás lo esconde @media print (comun/base.css). */
+function ponerPapel() {
+  sacarPapel();
+  if (!S[HERRAMIENTA.nodos].length) return;
+  const d = document.createElement("div"), { svg: s, W, H } = buildExportSVG();
+  d.id = "papel"; s.setAttribute("preserveAspectRatio", "xMidYMid meet");
+  // a tamaño real si entra: un diagrama de tres cajas no se agranda hasta llenar la hoja
+  s.style.maxWidth = W + "px"; s.style.maxHeight = H + "px";
+  d.appendChild(s); document.body.appendChild(d);
+  const pag = document.createElement("style"); pag.id = "papel-orientacion"; pag.textContent = `@page{size:${W > H ? "landscape" : "portrait"};margin:12mm}`;
+  document.head.appendChild(pag);
+}
+const sacarPapel = () => document.querySelectorAll("#papel, #papel-orientacion").forEach(e => e.remove());
+window.addEventListener("beforeprint", ponerPapel);
+window.addEventListener("afterprint", sacarPapel);
+if ($("#b-imprimir")) $("#b-imprimir").onclick = () => S[HERRAMIENTA.nodos].length ? window.print() : toast(HERRAMIENTA.textos.vacio);
 $("#b-save").onclick = () => {
   download(nombreArchivo("json"), new Blob([JSON.stringify(docDatos(), null, 1)], { type: "application/json" }));
   toast(HERRAMIENTA.textos.guardado);
@@ -1883,7 +1938,8 @@ function leerAtributo(t0) {
   delete r.resto;
   return e ? { error: e } : r;
 }
-/* 9.4.4: [in|out|inout] nombre ':' tipo ['['mult']'] ['=' valor] ['{'propiedad…'}'] */
+/* 9.4.4: [in|out|inout] nombre ':' tipo ['['mult']'] ['=' valor] ['{'propiedad…'}']. El tipo es
+   obligatorio, pero se dibuja mucho sin él: se lee igual, con sinTipo, y la revisión lo sugiere */
 function leerParametro(t0) {
   let t = String(t0).trim();
   const r = { dir: "in", tipo: "", mult: null, defecto: "", mods: [] }, d = /^(inout|in|out|return)\s+/.exec(t);
@@ -1893,7 +1949,8 @@ function leerParametro(t0) {
   if (!r.nombre) return { error: "hay un parámetro sin nombre" };
   const e = f < 0 ? "" : leerCola(t.slice(f), r, "parametro");
   if (e) return { error: `en el parámetro «${r.nombre}», ${e}` };
-  return r.tipo ? r : { error: `al parámetro «${r.nombre}» le falta el tipo (${r.nombre}: Tipo)` };
+  if (!r.tipo) r.sinTipo = true;
+  return r;
 }
 /* 9.6.4: [vis] nombre '(' [parámetros] ')' [':' [tipo] ['['mult']'] ['{'propiedad…'}']] */
 function leerOperacion(t0) {
@@ -1973,6 +2030,9 @@ function leerCiclo(t0) {
   const [min, max] = v.length === 2 ? v : v[0] === Infinity ? [0, Infinity] : [v[0], v[0]];
   return max < min ? { error: `el máximo (${max}) es menor que el mínimo (${min})` } : { min, max };
 }
+/* Un compartimento es un texto con un miembro por renglón */
+const renglonesDe = (t) => String(t || "").split("\n").filter(x => x.trim());
+const esClasificador = (n) => ["clase", "interfaz", "enum", "dato"].includes(n.type);
 /* ======================= ciclos entre relaciones =======================
    Los grupos de elementos que se alcanzan entre sí siguiendo relaciones de ese tipo (una herencia
    en círculo, un include que vuelve). Sin DOM: lo prueba tests/unidades/uml.test.js. */
@@ -3132,10 +3192,17 @@ $("#b-example").onclick = () => {
   if (S.nodes.length && undoStack.length && !confirm("¿Cargar el ejemplo? Reemplaza lo que hay en la hoja (se puede deshacer).")) return;
   cargarEjemplo(); commit(); fit(); toast("Ejemplo cargado");
 };
+/* Los botones propios de cada diagrama, al lado de «Revisión»: UML.acciones = [{ id, texto, titulo, al }] */
+for (const a of UML.acciones || []) {
+  const b = document.createElement("button");
+  b.className = "btn ghost"; b.id = a.id; b.textContent = a.texto; b.title = a.titulo; b.onclick = () => a.al();
+  $("#acciones").appendChild(b);
+}
 (function armarAyuda() {
   const fila = (a, b) => `<tr><td>${a}</td><td>${b}</td></tr>`;
   $("#ayuda-propia").innerHTML = Object.values(UML.tipos).map(T => fila(`<kbd>${T.tecla}</kbd> ${esc(T.nombre)}`, esc(T.ayuda || ""))).join("") +
-    UML.menu.map(m => fila(`<kbd>${m.tecla}</kbd> ${esc(m.nombre)}`, esc(m.pista))).join("");
+    UML.menu.map(m => fila(`<kbd>${m.tecla}</kbd> ${esc(m.nombre)}`, esc(m.pista))).join("") +
+    (UML.acciones || []).map(a => fila(esc(a.texto), esc(a.titulo))).join("") + (UML.ayuda || []).map(([a, b]) => fila(a, b)).join("");
 })();
 function teclaPropia(k, ev) {
   if (UML.tecla && UML.tecla(k, ev)) return true;
