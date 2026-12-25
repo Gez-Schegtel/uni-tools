@@ -103,10 +103,11 @@ const ICONO_LINEA = (d, resto = "") => `<path${d ? ' class="d"' : ""} d="M2 17L3
 const PUNTA_ICONO = '<path d="M23.5 4.6L30 5l-4.2 5"/>';
 const UML = {
   marco: "uc", conMarco: false, suelto: false,
+  acciones: [{ id: "b-describir", texto: "Descripción", titulo: "Escribir la descripción del caso de uso: precondición, caminos y poscondición", al: () => describir() }],
   tipos: {
     actor: { nombre: "Actor", tecla: "A", nuevo: () => ({ label: "Actor", forma: "monigote" }), campos: { forma: ["monigote", "rectangulo"] },
       icono: '<circle class="h" cx="17" cy="4.5" r="3"/><path d="M17 7.5v7M11.5 10h11M17 14.5l-4.5 6M17 14.5l4.5 6"/>', ayuda: "Quien usa el sistema: una persona u otro sistema" },
-    caso: { nombre: "Caso de uso", corto: "Caso", tecla: "U", nuevo: () => ({ label: "Caso de uso", estereotipo: "", puntos: "" }),
+    caso: { nombre: "Caso de uso", corto: "Caso", tecla: "U", nuevo: () => ({ label: "Caso de uso", estereotipo: "", puntos: "", desc: null }), campos: { desc: descValida },
       icono: '<ellipse class="h" cx="17" cy="11" rx="15" ry="8.5"/>', ayuda: "Algo que el sistema hace para un actor" },
     sistema: { nombre: "Sistema", tecla: "S", atras: true, contiene: true, redim: true, recuadro: true, sinLinea: true, calcula: [], nuevo: () => ({ label: "Sistema", clave: "", w: 300, h: 260 }),
       icono: '<rect class="h" x="3" y="2" width="28" height="18"/><path d="M6 6.5h11"/>', ayuda: "El límite: los casos van adentro y se mueven con él" },
@@ -157,7 +158,7 @@ const UML = {
   alCancelar: (d) => { const e = d.kind === "nota-extend" && getEdge(d.id); if (e) { e.ndx = d.dx; e.ndy = d.dy; } },
   dondeNombre: (n) => n.type === "sistema" ? { x: n.x - n.w / 2 + Math.min(n.w / 2, 90), y: n.y - n.h / 2 + 18 }
     : n.type === "actor" && n.forma !== "rectangulo" ? { x: n.x, y: n.y - n.h / 2 + ALTO_FIGURA + 10 } : { x: n.x, y: n.y },
-  revisar: revisarCasos,
+  revisar: (nodes, edges) => revisarCasos(nodes, edges).concat(nodes.filter(n => n.type === "caso").flatMap(n => revisarDescripcion(n, nodes, edges).map(texto => ({ id: n.id, nivel: "sugerencia", texto, clausula: "18.1.3.1" })))),
   panel: panelCasos,
 };
 function panelCasos(o) {
@@ -167,7 +168,9 @@ function panelCasos(o) {
     if (o.type === "actor") return [{ titulo: "Actor", campos: [nombre, { de: o, k: "forma", et: "Se dibuja", tipo: "opcion", tabla: { monigote: "Monigote", rectangulo: "Rectángulo «actor»" } }] }];
     if (o.type === "sistema") return [{ titulo: "Sistema", campos: [nombre, { de: o, k: "clave", et: "Palabra clave", tipo: "texto", pista: "Subsystem" }], pista: "Al moverlo se mueven los casos que tiene adentro. Se estira de las esquinas y los lados." }];
     return [{ titulo: "Caso de uso", campos: [nombre, { de: o, k: "estereotipo", et: "Estereotipo", tipo: "texto" }] },
-      { titulo: "Puntos de extensión", campos: [{ de: o, k: "puntos", et: "Uno por renglón: nombre: explicación", tipo: "area", filas: 3 }], pista: "Son los lugares donde otro caso puede extender a éste." }];
+      { titulo: "Puntos de extensión", campos: [{ de: o, k: "puntos", et: "Uno por renglón: nombre: explicación", tipo: "area", filas: 3 }], pista: "Son los lugares donde otro caso puede extender a éste." },
+      { titulo: "Descripción", campos: [{ tipo: "boton", id: "f-describir", et: hayDescripcion(o) ? "Ver la descripción…" : "Escribir la descripción…", al: () => setTimeout(() => describir(o.id)) }],
+        pista: hayDescripcion(o) ? resumenDescripcion(o.desc) : "Precondición, camino estándar, alternativos y poscondición." }];
   }
   const a = getNode(o.from.id), b = getNode(o.to.id), nom = (n) => esc(n.label || "sin nombre");
   const s = [{ titulo: RELACION[o.type], campos: [], pista: `De <b>${nom(a)}</b> a <b>${nom(b)}</b>.` }];

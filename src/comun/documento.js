@@ -167,8 +167,16 @@ if ($("#b-copiar")) $("#b-copiar").onclick = () => {
 };
 /* Imprimir: en el papel (o en el PDF) sale sólo lo dibujado, ajustado a la página. #papel existe
    mientras se imprime; lo demás lo esconde @media print (comun/base.css). */
+let papelPropio = "";                               // lo que se imprime en vez del dibujo (imprimirHTML)
+function imprimirHTML(html) { papelPropio = html; try { window.print(); } finally { papelPropio = ""; } }
 function ponerPapel() {
   sacarPapel();
+  if (papelPropio) {
+    const d = document.createElement("div"); d.id = "papel"; d.className = "texto"; d.innerHTML = papelPropio;
+    const pag = document.createElement("style"); pag.id = "papel-orientacion"; pag.textContent = "@page{size:portrait;margin:15mm}";
+    document.body.appendChild(d); document.head.appendChild(pag);
+    return;
+  }
   if (!S[HERRAMIENTA.nodos].length) return;
   const d = document.createElement("div"), { svg: s, W, H } = buildExportSVG();
   d.id = "papel"; s.setAttribute("preserveAspectRatio", "xMidYMid meet");

@@ -122,16 +122,19 @@ function puntasClases(e) {
   return [null, deHerencia(e) ? "triangulo" : e.type === "dependencia" ? "abierta" : null];
 }
 
-const MIEMBROS = { label: "Clase", estereotipo: "", abstracta: false, activa: false, attrs: "", ops: "", recs: "", lits: "", primitivo: false, verAttrs: true, verOps: true, verRecs: false };
+const MIEMBROS = { label: "Clase", estereotipo: "", abstracta: false, activa: false, attrs: "", ops: "", recs: "", lits: "", primitivo: false, verAttrs: true, verOps: true, verRecs: false, crc: null };
 const ICONO_CAJA = (t) => `<rect class="h" x="4" y="1.5" width="26" height="19"/><path d="M4 9.5h26M4 15h26"/>${t ? `<text x="17" y="7.6">${t}</text>` : ""}`;
 const ICONO_REL = (d, punta = "") => `<path${d ? ' class="d"' : ""} d="M3 11H31"/>${punta}`;
 const UML = {
   marco: "class", conMarco: false, suelto: false, tramos: true,
+  acciones: [{ id: "b-crc", texto: "Tarjetas CRC", titulo: "Propósito, responsabilidades y colaboradores de cada clase", al: () => mostrarTarjetas() },
+    { id: "b-patrones", texto: "Patrones", titulo: "Los once patrones: cuándo sirven, y su estructura para insertar", al: () => verPatrones() },
+    { id: "b-codigo", texto: "Código", titulo: "El esqueleto de las clases, con lo que guarda cada una según la navegabilidad", al: () => verCodigo() }],
   tipos: {
-    clase: { nombre: "Clase", tecla: "C", nuevo: () => Object.assign({}, MIEMBROS), icono: ICONO_CAJA(""), ayuda: "Con sus atributos y operaciones" },
-    interfaz: { nombre: "Interfaz", tecla: "I", nuevo: () => Object.assign({}, MIEMBROS, { label: "Interfaz", verAttrs: false }), icono: ICONO_CAJA("«I»"), ayuda: "«interface»" },
-    enum: { nombre: "Enumeración", tecla: "E", nuevo: () => Object.assign({}, MIEMBROS, { label: "Enumeración", lits: "UNO\nDOS", verAttrs: false, verOps: false }), icono: ICONO_CAJA("«E»"), ayuda: "«enumeration», con sus literales" },
-    dato: { nombre: "Tipo de dato", tecla: "D", nuevo: () => Object.assign({}, MIEMBROS, { label: "Tipo", verOps: false }), icono: ICONO_CAJA("«D»"), ayuda: "«dataType» o «primitive»" },
+    clase: { nombre: "Clase", tecla: "C", campos: { crc: crcValida }, nuevo: () => Object.assign({}, MIEMBROS), icono: ICONO_CAJA(""), ayuda: "Con sus atributos y operaciones" },
+    interfaz: { nombre: "Interfaz", tecla: "I", campos: { crc: crcValida }, nuevo: () => Object.assign({}, MIEMBROS, { label: "Interfaz", verAttrs: false }), icono: ICONO_CAJA("«I»"), ayuda: "«interface»" },
+    enum: { nombre: "Enumeración", tecla: "E", campos: { crc: crcValida }, nuevo: () => Object.assign({}, MIEMBROS, { label: "Enumeración", lits: "UNO\nDOS", verAttrs: false, verOps: false }), icono: ICONO_CAJA("«E»"), ayuda: "«enumeration», con sus literales" },
+    dato: { nombre: "Tipo de dato", tecla: "D", campos: { crc: crcValida }, nuevo: () => Object.assign({}, MIEMBROS, { label: "Tipo", verOps: false }), icono: ICONO_CAJA("«D»"), ayuda: "«dataType» o «primitive»" },
     paquete: { nombre: "Paquete", tecla: "P", atras: true, contiene: true, redim: true, recuadro: true, calcula: [], nuevo: () => ({ label: "Paquete", w: 300, h: 220 }),
       icono: '<path class="h" d="M3 7h28v13H3z"/><path class="h" d="M3 2.5h12V7H3z"/>', ayuda: "Lo que tiene adentro se mueve con él" },
     naria: { nombre: "Asociación n-aria", corto: "N-aria", tecla: "R", nuevo: () => ({}), icono: '<path class="h" d="M5 11l12-7 12 7-12 7z"/>', ayuda: "Un rombo unido a tres clases o más" },

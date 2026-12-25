@@ -1,0 +1,18 @@
+/* La ventana de la descripción (describir.js) */
+.desc textarea{height:auto;min-height:29px;resize:none;overflow:hidden;font:13px/1.45 var(--ui);padding:5px 8px;border-radius:6px;background:var(--paper)}
+.dfila{display:grid;grid-template-columns:110px 1fr;gap:10px;align-items:start;margin-bottom:8px;font-size:12.5px}
+.dfila > span{padding-top:6px;font-weight:600}
+.dfila select{justify-self:start;max-width:100%}
+.dpasos{list-style:none;margin:0 0 8px;padding:0}
+.dpasos li{display:flex;align-items:flex-start;gap:8px;margin-bottom:4px}
+.dnum{flex:none;min-width:26px;padding-top:6px;text-align:right;font-size:12.5px;font-variant-numeric:tabular-nums;color:var(--ink-2)}
+.dbot{flex:none;display:flex;padding-top:2px}
+.btn.mini{padding:3px 6px;font-size:11.5px;white-space:nowrap;color:var(--ink-2)}
+.dalt{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:10px}
+.dcab{display:flex;align-items:flex-start;gap:8px;margin-bottom:8px}
+.dcab label,.dfin label{flex:none;padding-top:5px}
+.dfin{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding-left:34px}
+.dalt .dpasos{padding-left:8px}
+.dcab select,.dfin select{max-width:220px}
+#desc-obs ul{margin:0;padding-left:18px;font-size:12.5px;line-height:1.6}
+@media (max-width:720px){.dfila{grid-template-columns:1fr;gap:2px}.dpasos li,.dcab{flex-wrap:wrap}.dpasos textarea,.dcab textarea{flex:1 1 70%}}

@@ -16,4 +16,12 @@ function abrirVentana({ titulo, sub, cuerpo, pie, ancha }) {
   $("#ov-mas").classList.toggle("ancha", !!ancha);
   $("#ov-mas").classList.add("show");
 }
+/* Al portapapeles con formato (una tabla se pega como tabla) y también como texto pelado */
+function copiarRico(html, texto, aviso) {
+  const mal = () => toast("El navegador no dejó copiar: probá con «Imprimir»"), blob = (t, tipo) => new Blob([t], { type: tipo });
+  if (!navigator.clipboard || typeof ClipboardItem === "undefined") return mal();
+  return navigator.clipboard.write([new ClipboardItem({ "text/html": blob(html, "text/html"), "text/plain": blob(texto, "text/plain") })]).then(() => toast(aviso), mal);
+}
 function cerrarVentana() { $("#ov-mas").classList.remove("show"); $("#mas-cuerpo").textContent = ""; }
+/* Un <textarea> del alto de lo que tiene escrito */
+const altoJusto = (t) => { t.style.height = "auto"; t.style.height = t.scrollHeight + 2 + "px"; };

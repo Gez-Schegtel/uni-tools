@@ -174,6 +174,8 @@ textarea{width:100%;height:190px;font-family:var(--mono);font-size:11px;border:1
   body > *:not(#papel){display:none !important}
   #papel{display:flex;align-items:flex-start;justify-content:center;height:calc(100vh - 1px);overflow:hidden}
   #papel svg{width:100%;height:100%}
+  #papel.texto{display:block;height:auto;overflow:visible;color:#000}
+  #papel.texto tr,#papel.texto .tarjeta{break-inside:avoid}
 }
 /* ======================= diagramas UML ======================= */
 button,select,input,textarea{font-family:var(--ui);font-size:12px;color:var(--ink)}
@@ -214,11 +216,15 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent-soft);bor
 .modal{max-width:620px;max-height:82vh}
 #ov-mas .modal{max-width:760px}
 #ov-mas.ancha .modal{max-width:1080px}
+/* anclada arriba: si al escribir cambia lo que hay más abajo, lo de arriba no se corre debajo del mouse */
+#ov-mas.ancha{align-items:flex-start}
+#ov-mas.ancha .modal{margin-top:3vh}
 #mas-pie{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:16px}
 #mas-cuerpo h3{font-size:12.5px;margin:18px 0 6px}
 #mas-cuerpo p{font-size:12.5px;line-height:1.5}
 .fuente{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font-size:12.5px;margin-bottom:12px}
 .fuente .cual{flex:1;min-width:180px}
+.fuente select{width:auto;max-width:100%}
 .con-boton{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line-2)}
 .con-boton .obs{border:0;flex:1}
 .con-boton > .btn{flex:none}
@@ -297,6 +303,24 @@ svg#canvas.poniendo,svg#canvas.poniendo .uml{cursor:crosshair}
 .pcol.sel{box-shadow:0 0 0 2px var(--paper),0 0 0 3.5px var(--accent)}
 .pcol.grande{width:24px;height:24px}
 .pcol.quitable:hover{border-color:var(--warn);transform:scale(1.12)}
+/* La ventana de la descripción (describir.js) */
+.desc textarea{height:auto;min-height:29px;resize:none;overflow:hidden;font:13px/1.45 var(--ui);padding:5px 8px;border-radius:6px;background:var(--paper)}
+.dfila{display:grid;grid-template-columns:110px 1fr;gap:10px;align-items:start;margin-bottom:8px;font-size:12.5px}
+.dfila > span{padding-top:6px;font-weight:600}
+.dfila select{justify-self:start;max-width:100%}
+.dpasos{list-style:none;margin:0 0 8px;padding:0}
+.dpasos li{display:flex;align-items:flex-start;gap:8px;margin-bottom:4px}
+.dnum{flex:none;min-width:26px;padding-top:6px;text-align:right;font-size:12.5px;font-variant-numeric:tabular-nums;color:var(--ink-2)}
+.dbot{flex:none;display:flex;padding-top:2px}
+.btn.mini{padding:3px 6px;font-size:11.5px;white-space:nowrap;color:var(--ink-2)}
+.dalt{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:10px}
+.dcab{display:flex;align-items:flex-start;gap:8px;margin-bottom:8px}
+.dcab label,.dfin label{flex:none;padding-top:5px}
+.dfin{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding-left:34px}
+.dalt .dpasos{padding-left:8px}
+.dcab select,.dfin select{max-width:220px}
+#desc-obs ul{margin:0;padding-left:18px;font-size:12.5px;line-height:1.6}
+@media (max-width:720px){.dfila{grid-template-columns:1fr;gap:2px}.dpasos li,.dcab{flex-wrap:wrap}.dpasos textarea,.dcab textarea{flex:1 1 70%}}
 /* ======================= modo oscuro =======================
    comun/tema.js pone data-tema="oscuro" o "claro" en <html> (botón de la luna y el sol).
    En oscuro cambian los tokens de la interfaz; el dibujo NO cambia: svg#canvas vuelve a
@@ -927,8 +951,16 @@ if ($("#b-copiar")) $("#b-copiar").onclick = () => {
 };
 /* Imprimir: en el papel (o en el PDF) sale sólo lo dibujado, ajustado a la página. #papel existe
    mientras se imprime; lo demás lo esconde @media print (comun/base.css). */
+let papelPropio = "";                               // lo que se imprime en vez del dibujo (imprimirHTML)
+function imprimirHTML(html) { papelPropio = html; try { window.print(); } finally { papelPropio = ""; } }
 function ponerPapel() {
   sacarPapel();
+  if (papelPropio) {
+    const d = document.createElement("div"); d.id = "papel"; d.className = "texto"; d.innerHTML = papelPropio;
+    const pag = document.createElement("style"); pag.id = "papel-orientacion"; pag.textContent = "@page{size:portrait;margin:15mm}";
+    document.body.appendChild(d); document.head.appendChild(pag);
+    return;
+  }
   if (!S[HERRAMIENTA.nodos].length) return;
   const d = document.createElement("div"), { svg: s, W, H } = buildExportSVG();
   d.id = "papel"; s.setAttribute("preserveAspectRatio", "xMidYMid meet");
@@ -2110,6 +2142,94 @@ function revisarCasos(nodes, edges) {
   ciclo("generalizacion", "9.9.4", "La generalización no puede formar un ciclo");
   return obs;
 }
+/* ======================= la descripción de un caso de uso =======================
+   UML admite describir un caso con texto, precondiciones y poscondiciones (18.1.3.1) y no fija una
+   plantilla. Ésta es la de la cátedra (SPEC-66): actor, precondición, camino estándar numerado, caminos
+   alternativos enganchados a un paso (3.a) y poscondición. Los números no se guardan: se guarda a qué
+   paso apunta cada cosa, así insertar un paso no rompe las referencias.
+   Sin DOM: lo prueba tests/unidades/descripcion.test.js.
+
+   { actores, pre, pos, pasos: [{ id, t }], alts: [{ paso: id, cond, pasos: [texto], fin: "" | id }] }
+   fin es a qué paso vuelve; vacío, el caso termina ahí. */
+const TOPE_TEXTO = 2000;
+const textoCorto = (v) => typeof v === "string" ? v.slice(0, TOPE_TEXTO) : "";
+const descVacia = () => ({ actores: "", pre: "", pos: "", pasos: [{ id: "p1", t: "" }], alts: [] });
+/* Lo que llega de un archivo: null si no hay descripción */
+function descValida(v) {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return null;
+  const lista = (x) => (Array.isArray(x) ? x : []).slice(0, 200), objeto = (x) => !!x && typeof x === "object", ids = new Set();
+  const pasos = lista(v.pasos).filter(objeto).map((p, i) => {
+    let id = typeof p.id === "string" && /^p\d{1,6}$/.test(p.id) && !ids.has(p.id) ? p.id : "";
+    for (let k = i + 1; !id; k++) if (!ids.has("p" + k) && !lista(v.pasos).some(q => objeto(q) && q.id === "p" + k)) id = "p" + k;
+    ids.add(id);
+    return { id, t: textoCorto(p.t) };
+  });
+  const alts = lista(v.alts).filter(objeto).map(a => ({ paso: ids.has(a.paso) ? a.paso : "", cond: textoCorto(a.cond), pasos: lista(a.pasos).map(textoCorto), fin: ids.has(a.fin) ? a.fin : "" }));
+  return { actores: textoCorto(v.actores), pre: textoCorto(v.pre), pos: textoCorto(v.pos), pasos, alts };
+}
+function pasoNuevo(d, t) { let k = 1; while (d.pasos.some(p => p.id === "p" + k)) k++; return { id: "p" + k, t: t || "" }; }
+/* Sacar un paso: lo que apuntaba a él pasa al de antes (o al que quede) */
+function sacarPaso(d, i) {
+  const [p] = d.pasos.splice(i, 1), otro = d.pasos[Math.max(0, i - 1)], id = otro ? otro.id : "";
+  for (const a of d.alts) { if (a.paso === p.id) a.paso = id; if (a.fin === p.id) a.fin = id; }
+}
+/* Lo pegado de un apunte: un paso por renglón, sin su número ni su viñeta */
+function partirPasos(t) { return String(t).split(/\r?\n/).map(x => x.replace(/^\s*(?:\d+(?:\.[a-z\d]+)*[.)\-:]|[-•*])\s+/i, "").trim()).filter(Boolean); }
+
+/* Los números: el camino estándar 1, 2, 3 y los alternativos por paso, 3.a, 3.b. Los del mismo paso van
+   en el orden en que están; i es su lugar en la lista original */
+function numerarDescripcion(d) {
+  const lugar = new Map(d.pasos.map((p, i) => [p.id, i + 1])), letras = new Map();
+  const alts = d.alts.map((a, i) => ({ a, i, n: lugar.get(a.paso) || 0 })).sort((x, y) => x.n - y.n || x.i - y.i).map(({ a, i, n }) => {
+    const k = letras.get(n) || 0; letras.set(n, k + 1);
+    return { i, num: (n || "?") + "." + (k < 26 ? String.fromCharCode(97 + k) : "z" + (k - 25)), cond: a.cond, pasos: a.pasos, fin: a.fin ? "Ir a " + lugar.get(a.fin) : "Finaliza el caso de uso" };
+  });
+  return { pasos: d.pasos.map((p, i) => ({ num: i + 1, t: p.t })), alts };
+}
+/* Quiénes participan, según el diagrama: los actores asociados al caso, y los de quien lo incluye */
+function actoresDe(id, nodes, edges) {
+  const porId = new Map(nodes.map(n => [n.id, n])), otro = (e) => e.from.id === id ? porId.get(e.to.id) : e.to.id === id ? porId.get(e.from.id) : null;
+  return [...new Set(edges.filter(e => e.type === "asociacion").map(otro).filter(n => n && n.type === "actor").map(n => n.label.trim()).filter(Boolean))];
+}
+const hayDescripcion = (n) => !!n.desc && !!(n.desc.actores.trim() || n.desc.pre.trim() || n.desc.pos.trim() || n.desc.alts.length || n.desc.pasos.some(p => p.t.trim()));
+const resumenDescripcion = (d) => { const p = d.pasos.filter(x => x.t.trim()).length, a = d.alts.length; return `${p} ${p === 1 ? "paso" : "pasos"} y ${a} ${a === 1 ? "camino alternativo" : "caminos alternativos"}.`; };
+
+/* Lo que se puede comprobar. Son sugerencias: la norma no fija la plantilla (18.1.3.1) */
+function revisarDescripcion(n, nodes, edges) {
+  if (!hayDescripcion(n)) return [];
+  const d = n.desc, num = numerarDescripcion(d), obs = [], ver = (texto) => obs.push(`En la descripción de «${n.label.trim()}», ${texto}`);
+  if (!d.pasos.some(p => p.t.trim())) ver("falta el camino estándar");
+  else num.pasos.filter(p => !p.t.trim()).forEach(p => ver(`el paso ${p.num} está vacío`));
+  for (const a of num.alts) {
+    if (a.num[0] === "?") ver(`el alternativo «${a.cond.trim() || "sin condición"}» no dice en qué paso ocurre`);
+    if (!a.cond.trim()) ver(`al alternativo ${a.num} le falta la condición`);
+    if (!a.pasos.some(t => t.trim())) ver(`el alternativo ${a.num} no dice qué pasa`);
+  }
+  if (!d.actores.trim() && !actoresDe(n.id, nodes, edges).length) ver("falta el actor: no está escrito ni unido al caso en el diagrama");
+  // lo que incluye se ejecuta siempre (18.1.3.3): algún paso tiene que decir dónde
+  const todo = parejoDesc(d.pasos.map(p => p.t).concat(d.alts.flatMap(a => a.pasos)).join(" "));
+  for (const e of edges) if (e.type === "include" && e.from.id === n.id) {
+    const b = nodes.find(x => x.id === e.to.id);
+    if (b && b.label.trim() && !todo.includes(parejoDesc(b.label.trim()))) ver(`ningún paso nombra a «${b.label.trim()}», que este caso incluye`);
+  }
+  return obs;
+}
+const parejoDesc = (t) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ");
+
+/* Para el informe: las mismas filas como tabla de HTML (lo que se pega en un documento) y como texto */
+function filasDescripcion(n, actores) {
+  const d = n.desc, num = numerarDescripcion(d), alt = (a) => [`${a.num}. ${a.cond.trim()}`].concat(a.pasos.filter(t => t.trim()).map((t, i) => `    ${a.num}.${i + 1}. ${t.trim()}`), `    ${a.num}.${a.pasos.filter(t => t.trim()).length + 1}. ${a.fin}`);
+  return [["Caso de uso", [n.label.trim()]], ["Actor" + (/[,;]| y /.test(d.actores.trim() || actores.join(", ")) ? "es" : ""), [d.actores.trim() || actores.join(", ")]], ["Precondición", d.pre.trim().split("\n")],
+    ["Camino estándar", num.pasos.filter(p => p.t.trim()).map(p => `${p.num}. ${p.t.trim()}`)], ["Caminos alternativos", num.alts.flatMap(alt)], ["Poscondición", d.pos.trim().split("\n")]]
+    .filter(([t, r]) => r.some(x => x.trim()) || t !== "Caminos alternativos");
+}
+function descripcionTexto(n, actores) { return filasDescripcion(n, actores).map(([t, r]) => r.length > 1 ? `${t}:\n${r.join("\n")}` : `${t}: ${r[0] || ""}`).join("\n") + "\n"; }
+function descripcionHTML(n, actores) {
+  const c = "border:1px solid #444;padding:5px 8px;vertical-align:top;text-align:left";
+  const renglon = (t) => { const s = /^ */.exec(t)[0].length; return `<p style="margin:0 0 3px${s ? ";margin-left:" + s * 5 + "px" : ""}">${esc(t.trim()) || "&nbsp;"}</p>`; };
+  return `<table style="border-collapse:collapse;width:100%;font-family:Arial,Helvetica,sans-serif;font-size:11pt;color:#000"><tbody>${filasDescripcion(n, actores).map(([t, r]) =>
+    `<tr><th style="${c};width:24%;font-weight:bold">${esc(t)}</th><td style="${c}">${r.map(renglon).join("")}</td></tr>`).join("")}</tbody></table>`;
+}
 /* ======================= texto medido, puntas, notas y marco =======================
    Las piezas de dibujo que comparten los tres diagramas. */
 /* Medir es lo más caro de dibujar una caja: cada texto se mide una vez y se recuerda, con tope */
@@ -2468,10 +2588,11 @@ const ICONO_LINEA = (d, resto = "") => `<path${d ? ' class="d"' : ""} d="M2 17L3
 const PUNTA_ICONO = '<path d="M23.5 4.6L30 5l-4.2 5"/>';
 const UML = {
   marco: "uc", conMarco: false, suelto: false,
+  acciones: [{ id: "b-describir", texto: "Descripción", titulo: "Escribir la descripción del caso de uso: precondición, caminos y poscondición", al: () => describir() }],
   tipos: {
     actor: { nombre: "Actor", tecla: "A", nuevo: () => ({ label: "Actor", forma: "monigote" }), campos: { forma: ["monigote", "rectangulo"] },
       icono: '<circle class="h" cx="17" cy="4.5" r="3"/><path d="M17 7.5v7M11.5 10h11M17 14.5l-4.5 6M17 14.5l4.5 6"/>', ayuda: "Quien usa el sistema: una persona u otro sistema" },
-    caso: { nombre: "Caso de uso", corto: "Caso", tecla: "U", nuevo: () => ({ label: "Caso de uso", estereotipo: "", puntos: "" }),
+    caso: { nombre: "Caso de uso", corto: "Caso", tecla: "U", nuevo: () => ({ label: "Caso de uso", estereotipo: "", puntos: "", desc: null }), campos: { desc: descValida },
       icono: '<ellipse class="h" cx="17" cy="11" rx="15" ry="8.5"/>', ayuda: "Algo que el sistema hace para un actor" },
     sistema: { nombre: "Sistema", tecla: "S", atras: true, contiene: true, redim: true, recuadro: true, sinLinea: true, calcula: [], nuevo: () => ({ label: "Sistema", clave: "", w: 300, h: 260 }),
       icono: '<rect class="h" x="3" y="2" width="28" height="18"/><path d="M6 6.5h11"/>', ayuda: "El límite: los casos van adentro y se mueven con él" },
@@ -2522,7 +2643,7 @@ const UML = {
   alCancelar: (d) => { const e = d.kind === "nota-extend" && getEdge(d.id); if (e) { e.ndx = d.dx; e.ndy = d.dy; } },
   dondeNombre: (n) => n.type === "sistema" ? { x: n.x - n.w / 2 + Math.min(n.w / 2, 90), y: n.y - n.h / 2 + 18 }
     : n.type === "actor" && n.forma !== "rectangulo" ? { x: n.x, y: n.y - n.h / 2 + ALTO_FIGURA + 10 } : { x: n.x, y: n.y },
-  revisar: revisarCasos,
+  revisar: (nodes, edges) => revisarCasos(nodes, edges).concat(nodes.filter(n => n.type === "caso").flatMap(n => revisarDescripcion(n, nodes, edges).map(texto => ({ id: n.id, nivel: "sugerencia", texto, clausula: "18.1.3.1" })))),
   panel: panelCasos,
 };
 function panelCasos(o) {
@@ -2532,7 +2653,9 @@ function panelCasos(o) {
     if (o.type === "actor") return [{ titulo: "Actor", campos: [nombre, { de: o, k: "forma", et: "Se dibuja", tipo: "opcion", tabla: { monigote: "Monigote", rectangulo: "Rectángulo «actor»" } }] }];
     if (o.type === "sistema") return [{ titulo: "Sistema", campos: [nombre, { de: o, k: "clave", et: "Palabra clave", tipo: "texto", pista: "Subsystem" }], pista: "Al moverlo se mueven los casos que tiene adentro. Se estira de las esquinas y los lados." }];
     return [{ titulo: "Caso de uso", campos: [nombre, { de: o, k: "estereotipo", et: "Estereotipo", tipo: "texto" }] },
-      { titulo: "Puntos de extensión", campos: [{ de: o, k: "puntos", et: "Uno por renglón: nombre: explicación", tipo: "area", filas: 3 }], pista: "Son los lugares donde otro caso puede extender a éste." }];
+      { titulo: "Puntos de extensión", campos: [{ de: o, k: "puntos", et: "Uno por renglón: nombre: explicación", tipo: "area", filas: 3 }], pista: "Son los lugares donde otro caso puede extender a éste." },
+      { titulo: "Descripción", campos: [{ tipo: "boton", id: "f-describir", et: hayDescripcion(o) ? "Ver la descripción…" : "Escribir la descripción…", al: () => setTimeout(() => describir(o.id)) }],
+        pista: hayDescripcion(o) ? resumenDescripcion(o.desc) : "Precondición, camino estándar, alternativos y poscondición." }];
   }
   const a = getNode(o.from.id), b = getNode(o.to.id), nom = (n) => esc(n.label || "sin nombre");
   const s = [{ titulo: RELACION[o.type], campos: [], pista: `De <b>${nom(a)}</b> a <b>${nom(b)}</b>.` }];
@@ -3111,6 +3234,140 @@ function irA(id) {
   render();
 }
 $("#b-rev").onclick = $("#b-revision").onclick = mostrarRevision;
+/* ======================= la ventana de las acciones propias =======================
+   Una sola (#ov-mas) para comparar, escribir la descripción, ver el código… cuerpo es HTML ya
+   escapado; pie, los botones: [{ texto, al, principal, titulo }]. Un botón cuyo al() devuelve true
+   deja la ventana abierta; «Cerrar» se agrega solo. */
+function abrirVentana({ titulo, sub, cuerpo, pie, ancha }) {
+  $("#mas-titulo").textContent = titulo;
+  $("#mas-sub").textContent = sub || "";
+  $("#mas-cuerpo").innerHTML = cuerpo;
+  const p = $("#mas-pie"); p.textContent = "";
+  for (const b of (pie || []).concat({ texto: "Cerrar", al: () => false })) {
+    const x = document.createElement("button");
+    x.type = "button"; x.className = "btn" + (b.principal ? " on" : ""); x.textContent = b.texto; if (b.titulo) x.title = b.titulo;
+    x.onclick = () => { if (b.al() !== true) cerrarVentana(); };
+    p.appendChild(x);
+  }
+  $("#ov-mas").classList.toggle("ancha", !!ancha);
+  $("#ov-mas").classList.add("show");
+}
+/* Al portapapeles con formato (una tabla se pega como tabla) y también como texto pelado */
+function copiarRico(html, texto, aviso) {
+  const mal = () => toast("El navegador no dejó copiar: probá con «Imprimir»"), blob = (t, tipo) => new Blob([t], { type: tipo });
+  if (!navigator.clipboard || typeof ClipboardItem === "undefined") return mal();
+  return navigator.clipboard.write([new ClipboardItem({ "text/html": blob(html, "text/html"), "text/plain": blob(texto, "text/plain") })]).then(() => toast(aviso), mal);
+}
+function cerrarVentana() { $("#ov-mas").classList.remove("show"); $("#mas-cuerpo").textContent = ""; }
+/* Un <textarea> del alto de lo que tiene escrito */
+const altoJusto = (t) => { t.style.height = "auto"; t.style.height = t.scrollHeight + 2 + "px"; };
+/* ======================= escribir la descripción =======================
+   La ventana que edita n.desc. El modelo, los números y las reglas están en descripcion.js. Al escribir
+   se cambia el modelo sin rehacer la ventana; al agregar, sacar o mover un paso se rehace y el foco va
+   a donde corresponde. */
+let descTarde = 0, descDe = null, descD = null;                    // el caso que se está describiendo, y su descripción
+/* Una descripción vacía no se guarda: abrir la ventana y cerrarla no cambia el documento */
+function anotarDescripcion() { descDe.desc = descD; if (!hayDescripcion(descDe)) descDe.desc = null; }
+function describir(id) {
+  const casos = S.nodes.filter(n => n.type === "caso");
+  if (!casos.length) return toast("Agregá primero un caso de uso");
+  descDe = getNode(id) || getNode(S.sel.find(x => casos.some(c => c.id === x))) || casos.find(hayDescripcion) || casos[0];
+  descD = descDe.desc || descVacia();
+  pintarDescripcion();
+}
+const areaDesc = (clave, v, et, pista) => `<textarea rows="1" data-d="${clave}" aria-label="${esc(et)}"${pista ? ` placeholder="${esc(pista)}"` : ""} spellcheck="true">${esc(v)}</textarea>`;
+const botonDesc = (al, texto, titulo) => `<button type="button" class="btn ghost mini" data-al="${al}" title="${esc(titulo)}" aria-label="${esc(titulo)}">${texto}</button>`;
+function pintarDescripcion(foco) {
+  const n = descDe, d = descD, num = numerarDescripcion(d), casos = S.nodes.filter(x => x.type === "caso"), quienes = actoresDe(n.id, S.nodes, S.edges);
+  const pasoOpc = (sel, vacio) => `<option value="">${vacio}</option>` + num.pasos.map((p, i) => `<option value="${esc(d.pasos[i].id)}"${d.pasos[i].id === sel ? " selected" : ""}>${p.num}${p.t.trim() ? ". " + esc(p.t.trim().slice(0, 40)) : ""}</option>`).join("");
+  const h = `<div class="desc">
+    <label class="dfila"><span>Caso de uso</span><select id="desc-caso">${casos.map(c => `<option value="${esc(c.id)}"${c === n ? " selected" : ""}>${esc(c.label.trim() || "sin nombre")}${hayDescripcion(c) ? " ✓" : ""}</option>`).join("")}</select></label>
+    <label class="dfila"><span>Actor</span>${areaDesc("actores", d.actores, "Actor", quienes.length ? quienes.join(", ") + " (según el diagrama)" : "Quién lo inicia y quién participa")}</label>
+    <label class="dfila"><span>Precondición</span>${areaDesc("pre", d.pre, "Precondición", "Qué tiene que ser cierto antes de empezar")}</label>
+    <h3>Camino estándar</h3>
+    <ol class="dpasos">${num.pasos.map((p, i) => `<li><span class="dnum">${p.num}</span>${areaDesc("paso-" + i, p.t, "Paso " + p.num, i ? "" : "El actor…")}<span class="dbot">${botonDesc("sube-" + i, "↑", "Subir el paso " + p.num)}${botonDesc("baja-" + i, "↓", "Bajar el paso " + p.num)}${botonDesc("alt-" + i, "+ alternativo", "Agregar un camino alternativo en el paso " + p.num)}${botonDesc("saca-" + i, "✕", "Borrar el paso " + p.num)}</span></li>`).join("")}</ol>
+    <button type="button" class="btn" data-al="nuevo">Agregar un paso</button> <span class="hint">Con Enter agregás el siguiente. Podés pegar varios renglones juntos.</span>
+    <h3>Caminos alternativos</h3>
+    ${num.alts.length ? num.alts.map(a => { const o = d.alts[a.i]; return `<div class="dalt"><div class="dcab"><b class="dnum">${esc(a.num)}</b>${areaDesc(`cond-${a.i}`, o.cond, "Condición de " + a.num, "Condición: qué pasó distinto")}
+        <label class="hint">en el paso <select data-d="en-${a.i}">${pasoOpc(o.paso, "—")}</select></label>${botonDesc("altfuera-" + a.i, "✕", "Borrar el alternativo " + a.num)}</div>
+      <ol class="dpasos">${o.pasos.map((t, j) => `<li><span class="dnum">${esc(a.num)}.${j + 1}</span>${areaDesc(`ap-${a.i}-${j}`, t, `Paso ${a.num}.${j + 1}`, j ? "" : "El sistema…")}<span class="dbot">${botonDesc(`apfuera-${a.i}-${j}`, "✕", `Borrar el paso ${a.num}.${j + 1}`)}</span></li>`).join("")}</ol>
+      <div class="dfin"><button type="button" class="btn" data-al="apnuevo-${a.i}">Agregar un paso</button><label class="hint">y después <select data-d="fin-${a.i}">${pasoOpc(o.fin, "finaliza el caso de uso").replace(/>(\d+)/g, ">vuelve al paso $1")}</select></label></div></div>`; }).join("")
+      : `<p class="hint">Qué pasa cuando algo sale distinto. Se agregan desde un paso, con «+ alternativo».</p>`}
+    <label class="dfila"><span>Poscondición</span>${areaDesc("pos", d.pos, "Poscondición", "Qué queda cierto al terminar bien")}</label>
+    <div id="desc-obs"></div></div>`;
+  const armada = { get label() { return n.label; }, desc: d };
+  abrirVentana({ titulo: "Descripción del caso de uso", ancha: true, cuerpo: h, sub: "UML admite describir un caso con texto, precondiciones y poscondiciones (18.1.3.1) y no fija una plantilla: ésta sigue la de Diseño de Sistemas de la UTN Resistencia. Queda guardada con el diagrama.",
+    pie: [{ texto: "Copiar", principal: true, titulo: "Copia la tabla, para pegarla en un documento", al: () => { copiarRico(descripcionHTML(armada, quienes), descripcionTexto(armada, quienes), "Descripción copiada: pegala en tu documento"); return true; } },
+      { texto: "Imprimir", titulo: "Imprimir o guardar como PDF", al: () => { imprimirHTML(descripcionHTML(armada, quienes)); return true; } }] });
+  observacionesDescripcion();
+  document.querySelectorAll("#mas-cuerpo textarea").forEach(altoJusto);
+  const f = foco && document.querySelector(`#mas-cuerpo [data-d="${foco}"]`);
+  if (f) { f.focus(); if (f.setSelectionRange) f.setSelectionRange(f.value.length, f.value.length); }
+}
+function observacionesDescripcion() {
+  const o = revisarDescripcion(descDe, S.nodes, S.edges).map(t => t.replace(/^En la descripción de «.*?», /, "").replace(/^./, c => c.toUpperCase()));
+  $("#desc-obs").innerHTML = o.length ? `<h3>Para revisar</h3><ul>${o.map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : "";
+}
+/* Lo que se escribe: la clave dice a qué parte del modelo va */
+function ponerEnDescripcion(clave, v) {
+  const d = descD, [k, a, b] = clave.split("-");
+  if (k === "paso") d.pasos[a].t = v; else if (k === "cond") d.alts[a].cond = v; else if (k === "ap") d.alts[a].pasos[b] = v;
+  else if (k === "en") d.alts[a].paso = v; else if (k === "fin") d.alts[a].fin = v; else d[k] = v;
+}
+/* Los botones: cada uno cambia el modelo y devuelve dónde queda el foco */
+function hacerEnDescripcion(accion) {
+  const d = descD, [k, x, y] = accion.split("-"), i = +x, j = +y;
+  if (k === "nuevo") { d.pasos.push(pasoNuevo(d)); return "paso-" + (d.pasos.length - 1); }
+  if (k === "sube" || k === "baja") {
+    const o = i + (k === "sube" ? -1 : 1);
+    if (o >= 0 && o < d.pasos.length) [d.pasos[i], d.pasos[o]] = [d.pasos[o], d.pasos[i]];
+    return "paso-" + Math.max(0, Math.min(d.pasos.length - 1, o));
+  }
+  if (k === "saca") { sacarPaso(d, i); if (!d.pasos.length) d.pasos.push(pasoNuevo(d)); return "paso-" + Math.max(0, i - 1); }
+  if (k === "alt") { d.alts.push({ paso: d.pasos[i].id, cond: "", pasos: [""], fin: "" }); return "cond-" + (d.alts.length - 1); }
+  if (k === "altfuera") { d.alts.splice(i, 1); return ""; }
+  if (k === "apnuevo") { d.alts[i].pasos.push(""); return `ap-${i}-${d.alts[i].pasos.length - 1}`; }
+  if (k === "apfuera") { d.alts[i].pasos.splice(j, 1); return j ? `ap-${i}-${j - 1}` : "cond-" + i; }
+  return "";
+}
+(function conectarDescripcion() {
+  const c = $("#mas-cuerpo"), rehacer = (foco) => { anotarDescripcion(); commit(); render(); pintarDescripcion(foco); };
+  const clave = (ev) => descDe && ev.target.closest(".desc") && ev.target.getAttribute("data-d");
+  c.addEventListener("input", ev => { const k = clave(ev); if (k && ev.target.tagName === "TEXTAREA") { ponerEnDescripcion(k, ev.target.value); anotarDescripcion(); altoJusto(ev.target); } });
+  c.addEventListener("change", ev => {
+    if (ev.target.id === "desc-caso") { anotarDescripcion(); commit(); render(); return describir(ev.target.value); }
+    const k = clave(ev); if (!k) return;
+    ponerEnDescripcion(k, ev.target.value);
+    if (ev.target.tagName === "SELECT") return rehacer(k);
+    anotarDescripcion(); commit(); render();
+    clearTimeout(descTarde); descTarde = setTimeout(() => { if ($("#desc-obs")) observacionesDescripcion(); }, 300);      // recién cuando terminó el clic que sacó el foco
+  });
+  c.addEventListener("click", ev => { const b = descDe && ev.target.closest(".desc [data-al]"); if (b) rehacer(hacerEnDescripcion(b.dataset.al)); });
+  c.addEventListener("keydown", ev => {
+    const k = clave(ev), m = k && /^(paso|ap)-(\d+)(?:-(\d+))?$/.exec(k), t = ev.target;
+    if (!m) return;
+    const d = descD, enPasos = m[1] === "paso", i = +(enPasos ? m[2] : m[3]), lista = enPasos ? d.pasos : d.alts[+m[2]].pasos, cual = (j) => enPasos ? "paso-" + j : `ap-${m[2]}-${j}`;
+    if (ev.key === "Enter" && !ev.shiftKey && !ev.isComposing) {
+      ev.preventDefault();
+      const corte = t.selectionStart, antes = t.value.slice(0, corte).trimEnd(), resto = t.value.slice(t.selectionEnd).trimStart();
+      ponerEnDescripcion(k, antes); lista.splice(i + 1, 0, enPasos ? pasoNuevo(d, resto) : resto);
+      rehacer(cual(i + 1));
+    } else if (ev.key === "Backspace" && !t.value && lista.length > 1) {
+      ev.preventDefault();
+      if (enPasos) sacarPaso(d, i); else lista.splice(i, 1);
+      rehacer(cual(Math.max(0, i - 1)));
+    }
+  });
+  c.addEventListener("paste", ev => {
+    const k = clave(ev), m = k && /^(paso|ap)-(\d+)(?:-(\d+))?$/.exec(k), f = m && partirPasos(ev.clipboardData.getData("text"));
+    if (!m || f.length < 2) return;                 // un renglón solo se pega como siempre
+    ev.preventDefault();
+    const d = descD, enPasos = m[1] === "paso", i = +(enPasos ? m[2] : m[3]), lista = enPasos ? d.pasos : d.alts[+m[2]].pasos, vacio = !ev.target.value.trim();
+    if (vacio) ponerEnDescripcion(k, f.shift());
+    let j = i; for (const t of f) lista.splice(++j, 0, enPasos ? pasoNuevo(d, t) : t);
+    rehacer(enPasos ? "paso-" + j : `ap-${m[2]}-${j}`);
+  });
+})();
 /* ======================= teclado =======================
    Lo común a las tres herramientas. Lo propio (insertar, cambiar de modo, análisis)
    lo atiende teclaPropia(k, ev) de cada una, que devuelve true si la usó, y Esc lo
@@ -3224,7 +3481,12 @@ function cargarEjemplo() {
     n("n1", "sistema", 480, 300, "Cajero automático", { w: 520, h: 520 }),
     n("n2", "actor", 90, 200, "Cliente"), n("n3", "actor", 90, 430, "Cliente con caja de ahorro"), n("n4", "actor", 850, 200, "Banco"),
     n("n5", "caso", 360, 130, "Consultar saldo"),
-    n("n6", "caso", 360, 270, "Extraer dinero", { puntos: "comprobante: al entregar el dinero" }),
+    n("n6", "caso", 360, 270, "Extraer dinero", { puntos: "comprobante: al entregar el dinero", desc: {
+      pre: "El cliente puso su tarjeta en el cajero.", pos: "El dinero está entregado y descontado de la cuenta.", pasos: [
+        { id: "p1", t: "El cliente elige extraer dinero." }, { id: "p2", t: "Incluye «Validar la clave»." }, { id: "p3", t: "El cliente ingresa el monto." },
+        { id: "p4", t: "El sistema comprueba que haya saldo." }, { id: "p5", t: "El sistema descuenta el monto y entrega el dinero." }, { id: "p6", t: "El cliente retira la tarjeta." }],
+      alts: [{ paso: "p3", cond: "El cajero no puede juntar ese monto", pasos: ["El sistema avisa qué billetes tiene."], fin: "p3" },
+        { paso: "p4", cond: "El saldo no alcanza", pasos: ["El sistema muestra el saldo disponible.", "El sistema devuelve la tarjeta."], fin: "" }] } }),
     n("n7", "caso", 610, 200, "Validar la clave"),
     n("n8", "caso", 610, 420, "Imprimir comprobante"), n("n9", "caso", 360, 470, "Transferir entre cuentas"),
   ], edges: [

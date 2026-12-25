@@ -139,4 +139,6 @@ textarea{width:100%;height:190px;font-family:var(--mono);font-size:11px;border:1
   body > *:not(#papel){display:none !important}
   #papel{display:flex;align-items:flex-start;justify-content:center;height:calc(100vh - 1px);overflow:hidden}
   #papel svg{width:100%;height:100%}
+  #papel.texto{display:block;height:auto;overflow:visible;color:#000}
+  #papel.texto tr,#papel.texto .tarjeta{break-inside:avoid}
 }

@@ -174,6 +174,8 @@ textarea{width:100%;height:190px;font-family:var(--mono);font-size:11px;border:1
   body > *:not(#papel){display:none !important}
   #papel{display:flex;align-items:flex-start;justify-content:center;height:calc(100vh - 1px);overflow:hidden}
   #papel svg{width:100%;height:100%}
+  #papel.texto{display:block;height:auto;overflow:visible;color:#000}
+  #papel.texto tr,#papel.texto .tarjeta{break-inside:avoid}
 }
 /* ======================= diagramas UML ======================= */
 button,select,input,textarea{font-family:var(--ui);font-size:12px;color:var(--ink)}
@@ -214,11 +216,15 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent-soft);bor
 .modal{max-width:620px;max-height:82vh}
 #ov-mas .modal{max-width:760px}
 #ov-mas.ancha .modal{max-width:1080px}
+/* anclada arriba: si al escribir cambia lo que hay más abajo, lo de arriba no se corre debajo del mouse */
+#ov-mas.ancha{align-items:flex-start}
+#ov-mas.ancha .modal{margin-top:3vh}
 #mas-pie{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:16px}
 #mas-cuerpo h3{font-size:12.5px;margin:18px 0 6px}
 #mas-cuerpo p{font-size:12.5px;line-height:1.5}
 .fuente{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font-size:12.5px;margin-bottom:12px}
 .fuente .cual{flex:1;min-width:180px}
+.fuente select{width:auto;max-width:100%}
 .con-boton{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line-2)}
 .con-boton .obs{border:0;flex:1}
 .con-boton > .btn{flex:none}
@@ -297,6 +303,38 @@ svg#canvas.poniendo,svg#canvas.poniendo .uml{cursor:crosshair}
 .pcol.sel{box-shadow:0 0 0 2px var(--paper),0 0 0 3.5px var(--accent)}
 .pcol.grande{width:24px;height:24px}
 .pcol.quitable:hover{border-color:var(--warn);transform:scale(1.12)}
+/* Las ventanas propias de clases: tarjetas CRC, código y patrones */
+#mas-cuerpo textarea{height:auto;min-height:29px;resize:none;overflow:hidden;font:13px/1.45 var(--ui);padding:5px 8px;border-radius:6px;background:var(--paper)}
+.btn.mini{padding:3px 6px;font-size:11.5px;white-space:nowrap;color:var(--ink-2)}
+.crc{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:12px}
+.ctit{display:flex;justify-content:space-between;align-items:center;font-size:14px;margin-bottom:6px}
+.cprop{display:grid;grid-template-columns:80px 1fr;gap:8px;align-items:start;font-size:12.5px;margin-bottom:8px}
+.cprop span{padding-top:6px;font-weight:600}
+.cgrid{display:grid;grid-template-columns:3fr 2fr auto;gap:4px 8px;align-items:start;font-size:12.5px}
+.cgrid input{width:100%}
+.cpie{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
+.cobs{color:var(--warn)}
+.codigo{border:1px solid var(--line);border-radius:8px;padding:10px 0;overflow:auto;font-size:12.5px;line-height:1.6}
+.cr{display:flex;gap:20px;padding:0 12px;min-width:max-content}
+.cr code{font-family:var(--mono);white-space:pre}
+.cr span{font-size:11.5px;color:var(--ink-2);align-self:center}
+.cr.rel{cursor:pointer}
+.cr.rel:hover{background:var(--line-2)}
+.cr.rel span::before{content:"← "}
+.cavisos{margin:0 0 12px;padding-left:18px;font-size:12.5px;line-height:1.5}
+.cavisos button{font:inherit;color:inherit;background:none;border:0;padding:0;text-align:left;cursor:pointer}
+.cavisos button:hover{text-decoration:underline}
+.patrones{display:grid;grid-template-columns:190px 1fr;gap:20px;min-height:380px}
+.plista h3{margin:10px 0 4px;color:var(--ink-2)}
+.plista h3:first-child{margin-top:0}
+.plista button{display:block;width:100%;text-align:left;font-size:13px;background:none;border:0;border-radius:6px;padding:5px 8px;cursor:pointer}
+.plista button:hover{background:var(--line-2)}
+.plista button.on{background:var(--accent-soft);color:var(--ink);font-weight:600}
+.pficha h3:first-child{margin-top:0;font-size:15px}
+.pficha dl{margin:0;font-size:12.5px;line-height:1.5}
+.pficha dt{font-weight:600;margin-top:10px}
+.pficha dd{margin:0}
+@media (max-width:720px){.patrones{grid-template-columns:1fr}.cgrid{grid-template-columns:1fr 1fr auto}}
 /* ======================= modo oscuro =======================
    comun/tema.js pone data-tema="oscuro" o "claro" en <html> (botón de la luna y el sol).
    En oscuro cambian los tokens de la interfaz; el dibujo NO cambia: svg#canvas vuelve a
@@ -929,8 +967,16 @@ if ($("#b-copiar")) $("#b-copiar").onclick = () => {
 };
 /* Imprimir: en el papel (o en el PDF) sale sólo lo dibujado, ajustado a la página. #papel existe
    mientras se imprime; lo demás lo esconde @media print (comun/base.css). */
+let papelPropio = "";                               // lo que se imprime en vez del dibujo (imprimirHTML)
+function imprimirHTML(html) { papelPropio = html; try { window.print(); } finally { papelPropio = ""; } }
 function ponerPapel() {
   sacarPapel();
+  if (papelPropio) {
+    const d = document.createElement("div"); d.id = "papel"; d.className = "texto"; d.innerHTML = papelPropio;
+    const pag = document.createElement("style"); pag.id = "papel-orientacion"; pag.textContent = "@page{size:portrait;margin:15mm}";
+    document.body.appendChild(d); document.head.appendChild(pag);
+    return;
+  }
   if (!S[HERRAMIENTA.nodos].length) return;
   const d = document.createElement("div"), { svg: s, W, H } = buildExportSVG();
   d.id = "papel"; s.setAttribute("preserveAspectRatio", "xMidYMid meet");
@@ -2291,6 +2337,154 @@ function ciclos(nodes, edges, tipo) {
   }
   return grupos;
 }
+/* ======================= la secuencia contra las clases =======================
+   Lo que un diagrama de secuencia le pide a cada clase tiene que estar en el de clases: que la clase
+   exista (17.3.4), que tenga la operación, con el mismo nombre (17.12.18.7, signature_refer_to) y con
+   los argumentos que corresponden a sus parámetros (signature_is_operation_request).
+   Sin DOM: lo prueba tests/unidades/cruce.test.js. Los dos documentos llegan como se guardan. */
+
+/* De un documento de otra herramienta sólo se usan textos: lo que no lo sea se descarta */
+function docLeible(d) {
+  const lista = (x) => (Array.isArray(x) ? x : []).filter(o => o && typeof o === "object" && !Array.isArray(o) && typeof o.type === "string");
+  const nodes = lista(d && d.nodes).map(n => {
+    const r = Object.assign({}, n);
+    for (const k of ["label", "attrs", "ops", "recs"]) r[k] = typeof n[k] === "string" ? n[k] : "";
+    return r;
+  });
+  const extremo = (x) => x && typeof x === "object" ? x : {};
+  return { nodes, edges: lista(d && d.edges).map(e => Object.assign({}, e, { label: typeof e.label === "string" ? e.label : "", from: extremo(e.from), to: extremo(e.to) })) };
+}
+/* A qué clase representa una línea de vida: { clase, coleccion } o null si no lo dice.
+   LP(*) : Pago es la colección de pagos y no un pago; también lo son LP[*] y : List<Pago>. En cambio
+   LP(i) es uno de ellos. Sin dos puntos, vale el nombre si es el de una clase (existe). */
+function claseDeLinea(n, existe) {
+  const r = leerLineaDeVida(n.label);
+  if (r.error) return null;
+  const g = /^(?:List|Lista|Set|Conjunto|Collection|Colecci[oó]n|ArrayList|Array)\s*<\s*(.+?)\s*>$/i.exec(r.tipo) || /^(.+?)\s*\[(?:\d+\.\.)?\*?\]$/.exec(r.tipo);
+  const clase = g ? g[1] : r.tipo || (existe && existe(r.nombre) ? r.nombre : "");
+  return clase ? { clase, coleccion: !!g || r.selector === "*" || /\(\s*\*\s*\)$/.test(r.nombre) } : null;
+}
+const DE_COLECCION = new Set(["create", "crear", "new", "destroy", "destruir", "add", "agregar", "remove", "quitar", "eliminar", "get", "getall", "obtener", "set", "next", "siguiente", "hasnext", "first", "primero", "size", "cantidad", "contains", "contiene", "isempty", "estavacia", "iterator"]);
+const CONSTRUCTORES = new Set(["create", "crear", "new", "<<create>>", "«create»"]), DESTRUCTORES = new Set(["destroy", "destruir", "delete", "«destroy»"]);
+const parejo = (t) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+/* Cuántos cambios de una letra hay entre dos nombres, hasta 3 */
+function distancia(a, b) {
+  if (Math.abs(a.length - b.length) > 2) return 3;
+  let fila = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const nueva = [i];
+    for (let j = 1; j <= b.length; j++) nueva[j] = Math.min(fila[j] + 1, nueva[j - 1] + 1, fila[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    fila = nueva;
+  }
+  return Math.min(3, fila[b.length]);
+}
+const parecido = (t, nombres) => nombres.find(x => { const a = parejo(t), b = parejo(x); return a === b || a.length > 4 && distancia(a, b) <= 2; }) || "";
+
+/* Cuántos argumentos acepta una operación: los parámetros in e inout, menos los que tienen valor por defecto */
+const ABREVIADO = /^(…|\.{2,})$/;                 // create(…): los argumentos se dejaron para después
+function aridadDe(op) {
+  if (op.params.some(x => ABREVIADO.test(x.nombre))) return { min: 0, max: Infinity };
+  const p = op.params.filter(x => x.dir === "in" || x.dir === "inout");
+  return { min: p.filter(x => !x.defecto).length, max: p.length };
+}
+/* Las clases del diagrama por nombre, cada una con lo suyo y lo que hereda (9.2.3.2) */
+function indiceDeClases(cla) {
+  const porNombre = new Map(), porId = new Map(cla.nodes.map(n => [n.id, n]));
+  for (const n of cla.nodes) if (esClasificador(n) && n.label.trim() && !porNombre.has(n.label.trim())) porNombre.set(n.label.trim(), n);
+  const padres = (n) => cla.edges.filter(e => (e.type === "generalizacion" || e.type === "realizacion") && e.from.id === n.id).map(e => porId.get(e.to.id)).filter(Boolean);
+  const linaje = (n) => { const v = []; for (const c = [n]; c.length;) { const x = c.shift(); if (!v.includes(x)) { v.push(x); c.push(...padres(x)); } } return v; };
+  const operaciones = (n, conRecs) => linaje(n).flatMap(c => ["ops"].concat(conRecs ? "recs" : []).flatMap(k => renglonesDe(c[k]).map(t => ({ clase: c, texto: t.trim(), op: leerOperacion(t) })))).filter(o => !o.op.error);
+  const duenio = (nombre) => [...porNombre].filter(([, n]) => operaciones(n).some(o => o.clase === n && o.op.nombre === nombre)).map(([k]) => k)[0] || "";
+  return { porNombre, linaje, operaciones, duenio };
+}
+
+/* Compara. Devuelve { obs, ajena, faltan, sinUso, comparados }:
+     obs       [{ id, nivel, clausula, texto, agregar? }]; agregar = { clase, renglon } es lo que lo resuelve
+     ajena     la mayoría de las clases de la secuencia no está: es de otro diagrama y va un solo aviso
+     sinUso    [{ clase, ops }] de las clases que participan */
+function compararConClases(secuencia, clasesDoc) {
+  const s = docLeible(secuencia), I = indiceDeClases(docLeible(clasesDoc)), obs = [], ya = new Map(), usadas = new Set();
+  const porId = new Map(s.nodes.map(n => [n.id, n])), de = new Map();
+  /* una sola observación por cosa que falta, aunque se la pida diez veces */
+  const ver = (clave, o) => { if (ya.has(clave)) ya.get(clave).veces++; else { o.veces = 1; ya.set(clave, o); obs.push(o); } };
+  const lineas = s.nodes.filter(n => n.type === "linea").sort((a, b) => a.x - b.x);
+  for (const n of lineas) {
+    const r = claseDeLinea(n, t => I.porNombre.has(t));
+    if (r) de.set(n.id, Object.assign(r, { n: I.porNombre.get(r.clase) }));
+    else ver("sin" + n.id, { id: n.id, nivel: "sugerencia", clausula: "17.3.4", texto: `La línea «${n.label.trim()}» no dice de qué clase es (nombre : Clase), así que sus mensajes no se comparan` });
+  }
+  const pedidas = [...new Set([...de.values()].map(r => r.clase))], faltan = pedidas.filter(c => !I.porNombre.has(c));
+  const base = { faltan, sinUso: [], comparados: 0 };
+  if (pedidas.length > 1 && faltan.length > pedidas.length / 2)
+    return Object.assign(base, { ajena: true, obs: [{ id: lineas[0].id, nivel: "error", clausula: "17.3.4", veces: 1, texto: `Parecen ser de trabajos distintos: de las ${pedidas.length} clases de esta secuencia, ${faltan.length} no están en el diagrama de clases (${faltan.join(", ")})` }] });
+  for (const c of faltan) {
+    const n = lineas.find(l => de.has(l.id) && de.get(l.id).clase === c), p = parecido(c, [...I.porNombre.keys()]);
+    ver("clase" + c, { id: n.id, nivel: "error", clausula: "17.3.4", texto: `La clase «${c}» no está en el diagrama de clases${p ? `: ¿es «${p}»?` : ""}`, agregar: p ? null : { clase: c, renglon: "" } });
+  }
+  for (const m of s.edges.filter(e => ["sinc", "asinc", "crear", "destruir"].includes(e.type)).sort((a, b) => a.y - b.y)) {
+    const r = de.get(m.to.id), quien = de.get(m.from.id);
+    if (!r || !r.n) continue;
+    const t = m.label.trim(), p = leerPedido(t);
+    if (p.error || p.nombre === "*") continue;
+    base.comparados++;
+    const nace = m.type === "crear" || CONSTRUCTORES.has(p.nombre.toLowerCase()), nombre = `«${p.nombre}»`;
+    if (r.coleccion) {
+      if (!DE_COLECCION.has(p.nombre.toLowerCase())) ver("col" + r.clase + p.nombre, { id: m.id, nivel: "sugerencia", clausula: "17.12.18.7", texto: `${nombre} se le pide a la lista de «${r.clase}» y no a uno de sus elementos: si es de «${r.clase}», va a la línea de un elemento, como L(i) : ${r.clase}` });
+      continue;
+    }
+    if (nace && (r.n.abstracta || r.n.type === "interfaz")) ver("abs" + r.clase, { id: m.id, nivel: "error", clausula: "9.2.3.2", texto: `Se crea un objeto de «${r.clase}», que es ${r.n.type === "interfaz" ? "una interfaz" : "abstracta"} y no tiene instancias propias: se crea una de sus clases concretas` });
+    const todas = I.operaciones(r.n, m.type === "asinc"), iguales = todas.filter(o => o.op.nombre === p.nombre);
+    iguales.forEach(o => usadas.add(o.clase.id + "|" + o.texto));
+    if (!iguales.length) {
+      if (nace || m.type === "destruir" || DESTRUCTORES.has(p.nombre.toLowerCase())) continue;      // crear y destruir no hace falta escribirlos
+      const q = parecido(p.nombre, todas.map(o => o.op.nombre)), otra = q ? "" : I.duenio(p.nombre), args = p.args.map((a, i) => nombreDeParametro(a, i));
+      ver("op" + r.clase + p.nombre, { id: m.id, nivel: "error", clausula: "17.12.18.7", texto: `«${r.clase}» no tiene la operación ${nombre}${q ? `: ¿es «${q}»?` : otra ? ` (sí está en «${otra}»)` : ""}`, agregar: q && parejo(q) === parejo(p.nombre) ? null : { clase: r.clase, renglon: `+ ${p.nombre}(${args.join(", ")})` } });
+      continue;
+    }
+    // m sin paréntesis o con puntos suspensivos no dice cuántos argumentos lleva
+    if (t.includes("(") && !p.args.some(a => ABREVIADO.test(a))) {
+      const k = p.args.length, L = iguales.map(o => aridadDe(o.op));
+      if (!L.some(a => k >= a.min && k <= a.max)) ver("ar" + r.clase + p.nombre + k, { id: m.id, nivel: "error", clausula: "17.12.18.7", texto: `«${t}» lleva ${k === 1 ? "1 argumento" : k + " argumentos"} y en «${iguales[0].clase.label.trim()}» la operación es ${iguales.map(o => o.texto.replace(/^static\s+/, "")).join(" o ")}` });
+    }
+    // privada, sólo la propia clase; protegida, también las que heredan
+    if (quien && quien.clase !== r.clase) {
+      const suya = quien.n ? I.linaje(quien.n) : [], veda = (o) => o.op.vis === "-" || o.op.vis === "#" && !suya.includes(o.clase);
+      if (iguales.every(veda)) ver("vis" + r.clase + p.nombre + quien.clase, { id: m.id, nivel: "error", clausula: "7.4.3", texto: `«${quien.clase}» le pide ${nombre} a «${r.clase}», pero ahí es ${iguales[0].op.vis === "-" ? "privada (-)" : "protegida (#)"}` });
+    }
+  }
+  for (const c of new Set([...de.values()].filter(r => r.n && !r.coleccion).map(r => r.n))) {
+    const ops = I.operaciones(c).filter(o => o.clase === c && !usadas.has(c.id + "|" + o.texto) && !CONSTRUCTORES.has(o.op.nombre.toLowerCase()) && !DESTRUCTORES.has(o.op.nombre.toLowerCase())).map(o => o.op.nombre + "()");
+    if (ops.length) base.sinUso.push({ clase: c.label.trim(), ops });
+  }
+  return Object.assign(base, { ajena: false, obs });
+}
+/* El argumento, si sirve de nombre de parámetro; un valor ("Ana", 14) no */
+const nombreDeParametro = (a, i) => { const m = /^([\p{L}_][\p{L}\d_]*)(\s*=.*)?$/u.exec(a); return m ? m[1] : "p" + (i + 1); };
+
+/* Escribe en el documento de clases lo que falta: { clase, renglon }. La clase se crea si no está */
+function agregarAClases(doc, { clase, renglon }) {
+  let n = doc.nodes.find(x => x && esClasificador(x) && String(x.label || "").trim() === clase);
+  if (!n) {
+    const xs = doc.nodes.filter(x => x && typeof x.y === "number"), ids = new Set(doc.nodes.concat(doc.edges || []).map(x => x && x.id));
+    let k = 1; while (ids.has("n" + k)) k++;
+    n = { id: "n" + k, type: "clase", label: clase, x: xs.length ? Math.min(...xs.map(x => x.x)) : 0, y: xs.length ? Math.max(...xs.map(x => x.y + (x.h || 160))) + 60 : 0, attrs: "", ops: "" };
+    doc.nodes.push(n);
+  }
+  if (renglon) { n.ops = (String(n.ops || "").trimEnd() + "\n" + renglon).trim(); n.verOps = true; }
+  return doc;
+}
+/* Lo que la secuencia dice de cada clase, para las tarjetas CRC: a quiénes les manda mensajes (sus
+   colaboradores) y qué le piden. Map(clase -> { a: [clases], le: [operaciones] }) */
+function vistoEnSecuencia(secuencia) {
+  const s = docLeible(secuencia), de = new Map(), r = new Map(), ficha = (c) => { if (!r.has(c)) r.set(c, { a: [], le: [] }); return r.get(c); }, pon = (l, x) => { if (!l.includes(x)) l.push(x); };
+  for (const n of s.nodes) if (n.type === "linea") { const c = claseDeLinea(n, () => true); if (c) de.set(n.id, c); }
+  for (const m of s.edges.filter(e => ["sinc", "asinc", "crear", "destruir"].includes(e.type)).sort((a, b) => a.y - b.y)) {
+    const a = de.get(m.from.id), b = de.get(m.to.id), p = leerPedido(m.label);
+    if (a && b && a.clase !== b.clase && !a.coleccion) pon(ficha(a.clase).a, b.clase);
+    if (b && !b.coleccion && a !== b && !p.error && !CONSTRUCTORES.has(p.nombre.toLowerCase()) && !DESTRUCTORES.has(p.nombre.toLowerCase())) pon(ficha(b.clase).le, p.nombre + "()");
+  }
+  return r;
+}
 /* ======================= clases: qué se puede unir y qué revisar =======================
    Restricciones de UML 2.5.1, cláusulas 7, 9, 10, 11 y 12. Sin DOM: lo prueba
    tests/unidades/uml.test.js. */
@@ -2382,6 +2576,214 @@ function revisarClases(nodes, edges, paqueteDe) {
   if (sinTipo.length) ver(sinTipo[0], "9.4.4", `Hay parámetros sin tipo (la norma pide fecha: Date) en ${sinTipo.slice(0, 4).map(nombre).join(", ")}${sinTipo.length > 4 ? ` y ${sinTipo.length - 4} más` : ""}`, "sugerencia");
   for (const g of ciclos(nodes, edges, "generalizacion")) ver(g[0], "9.9.4", "La jerarquía de generalización forma un ciclo: " + g.map(nombre).join(", "));
   return obs;
+}
+/* ======================= tarjetas CRC =======================
+   Clase, responsabilidades y colaboradores: K. Beck y W. Cunningham, «A laboratory for teaching
+   object-oriented thinking», OOPSLA '89. No son de UML. El propósito lo agrega la cátedra (SPEC-66).
+   Se guardan en la clase: crc = { prop, filas: [{ r: responsabilidad, c: "Clase, Clase" }] } o null.
+   Sin DOM: lo prueba tests/unidades/descripcion.test.js. */
+function crcValida(v) {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return null;
+  const t = (x) => typeof x === "string" ? x.slice(0, 2000) : "";
+  return { prop: t(v.prop), filas: (Array.isArray(v.filas) ? v.filas : []).slice(0, 60).filter(f => f && typeof f === "object").map(f => ({ r: t(f.r), c: t(f.c) })) };
+}
+const crcVacia = () => ({ prop: "", filas: [{ r: "", c: "" }] });
+const colaboradores = (f) => f.c.split(/[,;\n]/).map(x => x.trim()).filter(Boolean);
+/* Lo que se puede mirar en una tarjeta. visto es lo que dice la secuencia de esa clase, si se la tiene */
+function revisarCRC(n, nombres, visto) {
+  const c = n.crc, obs = [], filas = c.filas.filter(f => f.r.trim() || f.c.trim()), puestos = new Set(filas.flatMap(colaboradores));
+  if (!c.prop.trim()) obs.push("Falta el propósito");
+  if (!filas.some(f => f.r.trim())) obs.push("No tiene ninguna responsabilidad");
+  for (const f of filas) {
+    if (!f.r.trim()) obs.push(`Hay colaboradores sin su responsabilidad (${f.c.trim()})`);
+    else if (/^[\p{L}_][\p{L}\d_]*\s*\(.*\)$/u.test(f.r.trim())) obs.push(`«${f.r.trim()}» es una operación: la responsabilidad va en palabras`);
+  }
+  for (const x of puestos) { if (x === n.label.trim()) obs.push("Una clase no colabora consigo misma"); else if (!nombres.includes(x)) obs.push(`«${x}» no es una clase del diagrama`); }
+  if (visto) { const faltan = visto.a.filter(x => !puestos.has(x)); if (faltan.length) obs.push(`En la secuencia también le habla a ${faltan.join(", ")}`); }
+  return obs;
+}
+const filasCRC = (n) => n.crc.filas.filter(f => f.r.trim() || f.c.trim());
+function crcHTML(tarjetas) {
+  const c = "border:1px solid #444;padding:5px 8px;vertical-align:top;text-align:left";
+  return tarjetas.map(n => `<table class="tarjeta" style="border-collapse:collapse;width:100%;margin-bottom:16px;font-family:Arial,Helvetica,sans-serif;font-size:11pt;color:#000"><tbody>
+    <tr><td colspan="2" style="${c}"><b>Clase:</b> ${esc(n.label.trim())}</td></tr><tr><td colspan="2" style="${c}"><b>Propósito:</b> ${esc(n.crc.prop.trim())}</td></tr>
+    <tr><th style="${c};width:60%">Responsabilidades</th><th style="${c}">Colaboración</th></tr>${(filasCRC(n).length ? filasCRC(n) : [{ r: "", c: "" }]).map(f => `<tr><td style="${c}">${esc(f.r.trim()) || "&nbsp;"}</td><td style="${c}">${esc(colaboradores(f).join(", ")) || "&nbsp;"}</td></tr>`).join("")}</tbody></table>`).join("<p></p>");
+}
+function crcTexto(tarjetas) {
+  return tarjetas.map(n => `Clase: ${n.label.trim()}\nPropósito: ${n.crc.prop.trim()}\nResponsabilidades | Colaboración\n${filasCRC(n).map(f => `- ${f.r.trim()} | ${colaboradores(f).join(", ")}`).join("\n")}\n`).join("\n");
+}
+/* ======================= de las clases al código =======================
+   UML no dice cómo se pasa a un lenguaje: la tabla de equivalencias es de la SPEC-67. Dos estilos:
+   "pseudo", como se escribe en la cursada (sin punto y coma ni cuerpos), y "java" (Java SE 21), que
+   compila si los tipos existen.
+   Sin DOM: lo prueba tests/unidades/codigo.test.js.
+
+   codigoDeClases(nodes, edges, estilo) -> { clases: [{ id, nombre, renglones: [{ t, de?, porque? }] }], avisos }
+   de es el id de la relación de la que sale un renglón, y porque, el motivo. */
+const VIS_JAVA = { "+": "public ", "-": "private ", "#": "protected ", "~": "" };
+const minuscula = (t) => /^[A-ZÁÉÍÓÚÑ]{2,}/.test(t) ? t.toLowerCase() : t.charAt(0).toLowerCase() + t.slice(1);
+function plural(t) {
+  if (/[aeiouáéó]$/i.test(t)) return t + "s";
+  if (/z$/i.test(t)) return t.slice(0, -1) + "ces";
+  if (/[sx]$/i.test(t)) return t;
+  return t.replace(/ón$/, "on") + "es";
+}
+const enLista = (t) => `List<${{ int: "Integer", boolean: "Boolean", double: "Double", float: "Float", long: "Long", char: "Character" }[t] || t}>`;
+function codigoDeClases(nodes, edges, estilo) {
+  const java = estilo === "java", fin = java ? ";" : "", porId = new Map(nodes.map(n => [n.id, n])), avisos = [], out = [];
+  const nom = (n) => n.label.trim().replace(/\s+/g, "") || "SinNombre", avisar = (de, t) => { if (!avisos.some(a => a.t === t)) avisos.push({ de, t }); };
+  const gen = edges.filter(e => e.type === "generalizacion"), rea = edges.filter(e => e.type === "realizacion"), tieneHijas = (n) => gen.some(e => e.to.id === n.id);
+
+  /* ---- lo que una clase guarda por una asociación: { de, tipo, nombre, vis, porque } ---- */
+  const guarda = new Map(nodes.map(n => [n.id, []]));
+  for (const e of edges.filter(x => x.type === "asociacion")) {
+    const a = porId.get(e.from.id), b = porId.get(e.to.id);
+    if (!a || !b) continue;
+    if (a.type === "naria" || b.type === "naria") { avisar(e.id, "Una asociación n-aria no se pasa sola: suele ser una clase más, con una referencia a cada participante"); continue; }
+    const conNav = [e.from, e.to].some(x => x.nav === "si"), A = `«${nom(a)}»`, B = `«${nom(b)}»`;
+    // hacia el otro extremo se navega si tiene flecha; en una composición sin flechas, del todo a la parte
+    const va = (x) => x.nav === "si" || x === e.to && !!e.agr && !conNav && x.nav !== "no";
+    if (!va(e.from) && !va(e.to)) { avisar(e.id, e.from.nav === "no" && e.to.nav === "no" ? `Entre ${A} y ${B} ninguna guarda a la otra: los dos extremos tienen ×` : `Entre ${A} y ${B} no hay flecha, así que no está dicho quién guarda a quién (11.5.4)`); }
+    const clase = e.clase && porId.get(e.clase);
+    for (const [duenio, otro, x] of [[a, b, e.to], [b, a, e.from]]) if (va(x)) {
+      const m = (x.mult || "").trim() ? leerMultiplicidad(x.mult) : null, muchos = !!m && !m.error && m.max > 1, tipo = clase ? nom(clase) : nom(otro);
+      if (!m) avisar(e.id, `Falta la multiplicidad del lado de «${nom(otro)}»: se tomó una sola`);
+      const r = leerAtributo((x.rol || "").trim()), rol = !r.error && /^[\p{L}_][\p{L}\d_]*$/u.test(r.nombre) ? r.nombre : "";
+      const cal = (x === e.to ? e.from : e.to).cal || "", clave = cal.trim() && leerAtributo(cal.split(",")[0]);
+      const flecha = x.nav === "si" ? `flecha hacia ${nom(otro)}` : `${e.agr === "compuesta" ? "composición" : "agregación"}: el todo guarda sus partes`;
+      const base = clase ? nom(clase) : nom(otro);
+      guarda.get(duenio.id).push({ de: e.id, vis: !r.error && r.vis ? VIS_JAVA[r.vis] : tieneHijas(duenio) ? "protected " : "private ",
+        tipo: clave && !clave.error ? `Map<${clave.tipo || "String"}, ${muchos ? enLista(tipo) : tipo}>` : muchos ? enLista(tipo) : tipo, muchos,
+        nombre: rol && !clase ? rol : minuscula(muchos || clave ? plural(base) : base), porque: flecha + (m ? `, ${x.mult.trim()}` : "") + (clase ? ", por la clase asociación" : "") });
+    }
+    if (clase) for (const [n] of [[a], [b]]) guarda.get(clase.id).push({ de: e.id, vis: "private ", tipo: nom(n), nombre: minuscula(nom(n)), porque: "clase asociación: cada objeto une uno de cada lado" });
+  }
+
+  for (const n of nodes) {
+    if (!esClasificador(n)) continue;
+    const R = [], renglon = (t, mas) => R.push(Object.assign({ t }, mas)), interfaz = n.type === "interfaz";
+    const de = (es) => es.filter(e => e.from.id === n.id && porId.has(e.to.id)).map(e => nom(porId.get(e.to.id))), padres = de(gen), ifs = de(rea);
+    if (!interfaz && padres.length > 1) avisar(n.id, `«${nom(n)}» hereda de ${padres.length} clases: en Java se hereda de una sola`);
+    const cola = (padres.length ? " extends " + padres.join(", ") : "") + (ifs.length ? " implements " + ifs.join(", ") : "");
+    const abstracta = n.abstracta && !interfaz && n.type !== "enum" ? "abstract " : "";
+    renglon(`public ${interfaz ? "interface" : n.type === "enum" ? "enum" : abstracta + "class"} ${nom(n)}${cola} {`);
+    if (n.type === "enum") { const l = renglonesDe(n.lits).map(t => t.trim().split(/[\s=]/)[0]); renglon("    " + l.join(", ") + (java && (renglonesDe(n.attrs).length || renglonesDe(n.ops).length) ? ";" : "")); }
+    const usados = new Set();
+    for (const t of renglonesDe(n.attrs)) {
+      const r = leerAtributo(t);
+      if (r.error) { avisar(n.id, `En «${nom(n)}» no se entiende «${t.trim()}»: ${r.error}`); continue; }
+      const muchos = r.mult && r.mult.max > 1, tipo = r.tipo || (java ? "Object" : ""), nombre = r.nombre.replace(/\s+/g, "_");
+      usados.add(nombre);
+      renglon(`    ${VIS_JAVA[r.vis] === undefined ? "private " : VIS_JAVA[r.vis]}${r.estatico ? "static " : ""}${r.mods.includes("readOnly") ? "final " : ""}${tipo ? (muchos ? enLista(tipo) : tipo) + " " : ""}${nombre}${r.defecto ? " = " + r.defecto : ""}${fin}`,
+        r.derivado ? { porque: "derivado: se calcula, no hace falta guardarlo" } : {});
+    }
+    for (const g of guarda.get(n.id) || []) {
+      // si ya está escrito como atributo es el mismo dato dibujado dos veces
+      if (usados.has(g.nombre)) { avisar(g.de, `En «${nom(n)}», «${g.nombre}» está como atributo y también como relación: alcanza con uno`); continue; }
+      usados.add(g.nombre);
+      renglon(`    ${g.vis}${g.tipo} ${g.nombre}${java && g.muchos && g.tipo.startsWith("List") ? " = new ArrayList<>()" : ""}${fin}`, { de: g.de, porque: g.porque });
+    }
+    if (R.length > 1 && renglonesDe(n.ops).length) renglon("");
+    for (const t of renglonesDe(n.ops)) {
+      const r = leerOperacion(t);
+      if (r.error) { avisar(n.id, `En «${nom(n)}» no se entiende «${t.trim()}»: ${r.error}`); continue; }
+      const constructor = r.nombre === nom(n) || /^(create|crear|new)$/i.test(r.nombre), muchos = (x) => x.mult && x.mult.max > 1, tipoDe = (x) => x.tipo ? (muchos(x) ? enLista(x.tipo) : x.tipo) : "";
+      const ps = r.params.filter(p => p.dir !== "return").map(p => ((tipoDe(p) || (java ? "Object" : "")) + " " + p.nombre).trim()).join(", ");
+      const abs = r.mods.includes("abstract") && !interfaz, tipo = tipoDe(r) || (java ? "void" : ""), firma = `${VIS_JAVA[r.vis] === undefined ? "public " : VIS_JAVA[r.vis]}`;
+      if (java && constructor) { renglon(`    ${firma}${nom(n)}(${ps}) { }`); continue; }
+      const devuelve = tipo && tipo !== "void" ? /^(int|long|double|float|short|byte|char)$/.test(tipo) ? "return 0; " : tipo === "boolean" ? "return false; " : "return null; " : "";
+      renglon(`    ${interfaz && java ? "" : firma}${r.estatico ? "static " : ""}${abs ? "abstract " : ""}${tipo ? tipo + " " : ""}${r.nombre}(${ps})${!java ? "" : abs || interfaz ? ";" : ` { ${devuelve}}`}`);
+      if (abs && !n.abstracta) avisar(n.id, `«${nom(n)}» tiene una operación abstracta, así que la clase también tiene que serlo`);
+    }
+    renglon("}");
+    out.push({ id: n.id, nombre: nom(n), renglones: R });
+  }
+  return { clases: out, avisos };
+}
+function textoDelCodigo(r, estilo) {
+  const cuerpo = r.clases.map(c => c.renglones.map(x => x.t).join("\n")).join("\n\n") + "\n", usa = ["ArrayList", "List", "Map"].filter(x => new RegExp("\\b" + x + "<").test(cuerpo));
+  return (estilo === "java" && usa.length ? usa.map(x => `import java.util.${x};`).join("\n") + "\n\n" : "") + cuerpo;
+}
+/* ======================= patrones de diseño =======================
+   Los once del programa. El catálogo es de E. Gamma, R. Helm, R. Johnson y J. Vlissides, «Design
+   Patterns» (1994); los textos son propios. «Insertar» pone las clases con el papel como nombre, para
+   renombrarlas. En las estructuras, los roles son atributos de la clase del otro extremo (11.5.4).
+   Sin DOM: lo prueba tests/unidades/codigo.test.js.
+
+   c(papel, x, y, { ops, attrs, abstracta, interfaz }) y r(tipo, de, a, { rol, mult, nav, agr… }) */
+const c_ = (papel, x, y, mas) => Object.assign({ papel, x, y }, mas);
+const r_ = (tipo, de, a, mas) => Object.assign({ tipo, de, a }, mas);
+const PATRONES = [
+  { id: "factory", nombre: "Factory Method", familia: "Creación", problema: "Una clase tiene que crear objetos, pero no conviene que sepa de qué clase concreta son.",
+    solucion: "La creación va en una operación aparte, y cada subclase decide qué crear.", ejemplo: "Un sistema de envíos que según la modalidad crea un envío por moto o por correo, sin un «if» por cada tipo.",
+    gana: "Se agrega un producto nuevo sin tocar el código que lo usa.", cuesta: "Hace falta una subclase por producto, aunque sólo cambie qué se crea.",
+    papeles: { Creador: "Usa el producto y declara la operación que lo crea.", CreadorConcreto: "Decide qué producto crear.", Producto: "Lo que tienen en común los productos.", ProductoConcreto: "Uno de los productos." },
+    clases: [c_("Creador", 0, 0, { abstracta: true, ops: "+operar()\n+crearProducto(): Producto {abstract}" }), c_("Producto", 380, 0, { interfaz: true, ops: "+usar()" }), c_("CreadorConcreto", 0, 200, { ops: "+crearProducto(): Producto" }), c_("ProductoConcreto", 380, 200, { ops: "+usar()" })],
+    relaciones: [r_("generalizacion", "CreadorConcreto", "Creador"), r_("realizacion", "ProductoConcreto", "Producto"), r_("dependencia", "CreadorConcreto", "ProductoConcreto", { clave: "create" }), r_("dependencia", "Creador", "Producto", { clave: "use" })] },
+  { id: "abstracta", nombre: "Abstract Factory", familia: "Creación", problema: "Hay que crear varios objetos que van juntos, y mezclarlos estaría mal.",
+    solucion: "Una fábrica por familia, todas con las mismas operaciones. Quien la usa conoce sólo la fábrica abstracta.", ejemplo: "Botones y ventanas de una interfaz clara o de una oscura: nunca un botón claro en una ventana oscura.",
+    gana: "Garantiza que los productos sean de la misma familia, y la familia se cambia en un solo lugar.", cuesta: "Agregar un producto nuevo obliga a tocar todas las fábricas.",
+    papeles: { FabricaAbstracta: "Declara cómo se crea cada producto.", FabricaConcreta: "Crea los de una familia.", ProductoA: "Un tipo de producto.", ProductoB: "Otro, de la misma familia.", Cliente: "Usa la fábrica y los productos sin saber cuáles son." },
+    clases: [c_("Cliente", -60, 0), c_("FabricaAbstracta", 240, 0, { interfaz: true, ops: "+crearA(): ProductoA\n+crearB(): ProductoB" }), c_("FabricaConcreta", 240, 220, { ops: "+crearA(): ProductoA\n+crearB(): ProductoB" }), c_("ProductoA", 580, 0, { interfaz: true }), c_("ProductoAConcreto", 580, 140), c_("ProductoB", 820, 0, { interfaz: true }), c_("ProductoBConcreto", 820, 140)],
+    relaciones: [r_("asociacion", "Cliente", "FabricaAbstracta", { nav: "si", mult: "1" }), r_("realizacion", "FabricaConcreta", "FabricaAbstracta"), r_("realizacion", "ProductoAConcreto", "ProductoA"), r_("realizacion", "ProductoBConcreto", "ProductoB"), r_("dependencia", "FabricaConcreta", "ProductoAConcreto", { clave: "create" }), r_("dependencia", "FabricaConcreta", "ProductoBConcreto", { clave: "create" })] },
+  { id: "singleton", nombre: "Singleton", familia: "Creación", problema: "De una clase tiene que haber un solo objeto, y todos tienen que llegar a él.",
+    solucion: "La clase guarda su única instancia y la entrega con una operación estática. El constructor es privado.", ejemplo: "La configuración del sistema, o la conexión con una impresora fiscal.",
+    gana: "Asegura que haya uno solo y le da un acceso conocido.", cuesta: "Es una variable global con otro nombre: esconde dependencias y complica probar por separado.",
+    papeles: { Unica: "Se crea a sí misma una sola vez y se entrega." }, clases: [c_("Unica", 0, 0, { attrs: "static -instancia: Unica", ops: "-Unica()\nstatic +obtenerInstancia(): Unica" })], relaciones: [] },
+  { id: "adapter", nombre: "Adapter", familia: "Estructura", problema: "Hay que usar una clase que ya existe, pero sus operaciones no son las que el sistema espera.",
+    solucion: "Una clase en el medio que ofrece lo esperado y por dentro llama a la otra.", ejemplo: "Un sistema que cobra con «pagar(monto)» y una empresa de pagos que se usa con otros nombres y otros datos.",
+    gana: "Se usa lo que ya está sin modificarlo, y si cambia se toca un solo lugar.", cuesta: "Una clase más por cada cosa que se adapta.",
+    papeles: { Cliente: "Usa la interfaz que conoce.", Objetivo: "Lo que el cliente espera.", Adaptador: "Traduce un pedido en el otro.", Adaptado: "La clase que ya existía." },
+    clases: [c_("Cliente", 0, 0), c_("Objetivo", 300, 0, { interfaz: true, ops: "+pedir()" }), c_("Adaptador", 300, 180, { ops: "+pedir()" }), c_("Adaptado", 640, 180, { ops: "+pedirDeOtraForma()" })],
+    relaciones: [r_("asociacion", "Cliente", "Objetivo", { nav: "si", mult: "1" }), r_("realizacion", "Adaptador", "Objetivo"), r_("asociacion", "Adaptador", "Adaptado", { nav: "si", mult: "1", rol: "-adaptado" })] },
+  { id: "facade", nombre: "Facade", familia: "Estructura", problema: "Para hacer algo simple hay que conocer y coordinar muchas clases.",
+    solucion: "Una clase que ofrece las operaciones que hacen falta y por dentro habla con las demás.", ejemplo: "«inscribir(alumno, materia)», que por atrás revisa correlativas, cupo y arancel.",
+    gana: "Quien la usa depende de una sola clase y no de todas.", cuesta: "Si se le agrega de todo termina siendo una clase que sabe demasiado.",
+    papeles: { Cliente: "Le habla sólo a la fachada.", Fachada: "Sabe a quién pedirle cada cosa.", SubsistemaA: "Hace una parte del trabajo.", SubsistemaB: "Hace otra.", SubsistemaC: "Y otra. Ninguna conoce a la fachada." },
+    clases: [c_("Cliente", 260, -150), c_("Fachada", 260, 0, { ops: "+operar()" }), c_("SubsistemaA", 0, 180), c_("SubsistemaB", 260, 180), c_("SubsistemaC", 520, 180)],
+    relaciones: [r_("asociacion", "Cliente", "Fachada", { nav: "si", mult: "1" }), r_("asociacion", "Fachada", "SubsistemaA", { nav: "si", mult: "1" }), r_("asociacion", "Fachada", "SubsistemaB", { nav: "si", mult: "1" }), r_("asociacion", "Fachada", "SubsistemaC", { nav: "si", mult: "1" })] },
+  { id: "proxy", nombre: "Proxy", familia: "Estructura", problema: "Hay que controlar cómo se llega a un objeto: porque es caro de crear, está en otra máquina o no cualquiera puede usarlo.",
+    solucion: "Un objeto con las mismas operaciones que se pone delante, y pasa el pedido cuando corresponde.", ejemplo: "Un documento pesado que se carga recién cuando alguien lo abre, o que antes comprueba el permiso.",
+    gana: "Quien lo usa no se entera: es la misma interfaz.", cuesta: "Un paso más en cada pedido.",
+    papeles: { Cliente: "Usa el sujeto sin saber si es el real.", Sujeto: "Lo que tienen en común el real y su representante.", Representante: "Controla el acceso y, si va, le pasa el pedido.", SujetoReal: "Hace el trabajo." },
+    clases: [c_("Cliente", -80, 0), c_("Sujeto", 260, 0, { interfaz: true, ops: "+pedir()" }), c_("Representante", 100, 200, { ops: "+pedir()\n-comprobarAcceso(): boolean" }), c_("SujetoReal", 460, 200, { ops: "+pedir()" })],
+    relaciones: [r_("asociacion", "Cliente", "Sujeto", { nav: "si", mult: "1" }), r_("realizacion", "Representante", "Sujeto"), r_("realizacion", "SujetoReal", "Sujeto"), r_("asociacion", "Representante", "SujetoReal", { nav: "si", mult: "0..1", rol: "-real" })] },
+  { id: "composite", nombre: "Composite", familia: "Estructura", problema: "Hay cosas que contienen a otras del mismo tipo, y se quiere tratar igual a una sola que a un grupo.",
+    solucion: "Un componente común; el compuesto guarda componentes y les pasa el pedido a todos.", ejemplo: "Una carpeta con archivos y carpetas: «tamaño()» funciona en las dos.",
+    gana: "Quien lo usa no pregunta si es uno o muchos, y se arman árboles de cualquier profundidad.", cuesta: "Cuesta limitar qué puede ir adentro de qué.",
+    papeles: { Componente: "Lo que se le puede pedir a cualquiera.", Hoja: "No contiene a nadie.", Compuesto: "Guarda a sus hijos y les reparte el pedido." },
+    clases: [c_("Componente", 200, 0, { abstracta: true, ops: "+operar() {abstract}" }), c_("Hoja", 0, 200, { ops: "+operar()" }), c_("Compuesto", 380, 200, { ops: "+operar()\n+agregar(c: Componente)\n+quitar(c: Componente)" })],
+    relaciones: [r_("generalizacion", "Hoja", "Componente"), r_("generalizacion", "Compuesto", "Componente"), r_("asociacion", "Compuesto", "Componente", { agr: "compartida", nav: "si", mult: "0..*", rol: "-hijos", lados: ["r", "r"] })] },
+  { id: "iterator", nombre: "Iterator", familia: "Comportamiento", problema: "Hay que recorrer una colección sin saber cómo está guardada por dentro.",
+    solucion: "El recorrido lo lleva otro objeto, que sabe por dónde va.", ejemplo: "Recorrer los pagos de un socio, estén en una lista, en un árbol o en una base de datos.",
+    gana: "Varios recorridos a la vez y de distinta forma sobre la misma colección.", cuesta: "Para una lista común es más de lo que hace falta: los lenguajes ya lo traen.",
+    papeles: { Coleccion: "Sabe crear un iterador.", ColeccionConcreta: "Guarda los elementos.", Iterador: "Las operaciones para recorrer.", IteradorConcreto: "Lleva la posición actual." },
+    clases: [c_("Coleccion", 0, 0, { interfaz: true, ops: "+crearIterador(): Iterador" }), c_("Iterador", 420, 0, { interfaz: true, ops: "+siguiente(): Elemento\n+haySiguiente(): boolean" }), c_("ColeccionConcreta", 0, 200, { ops: "+crearIterador(): Iterador" }), c_("IteradorConcreto", 420, 200, { attrs: "-posicion: int", ops: "+siguiente(): Elemento\n+haySiguiente(): boolean" })],
+    relaciones: [r_("realizacion", "ColeccionConcreta", "Coleccion"), r_("realizacion", "IteradorConcreto", "Iterador"), r_("asociacion", "IteradorConcreto", "ColeccionConcreta", { nav: "si", mult: "1" }), r_("dependencia", "Coleccion", "Iterador", { clave: "create" })] },
+  { id: "observer", nombre: "Observer", familia: "Comportamiento", problema: "Cuando un objeto cambia hay que avisarles a otros, y no se sabe de antemano a cuántos ni a cuáles.",
+    solucion: "Los interesados se suscriben. El que cambia les avisa a todos con la misma operación.", ejemplo: "Un producto que vuelve a tener existencias y les avisa a quienes lo esperaban.",
+    gana: "Se agregan interesados sin tocar al que avisa.", cuesta: "No se ve a simple vista quién reacciona, y un aviso puede disparar otros en cadena.",
+    papeles: { Sujeto: "Guarda a los observadores y les avisa.", SujetoConcreto: "El que cambia.", Observador: "La operación con la que se avisa.", ObservadorConcreto: "Reacciona al aviso." },
+    clases: [c_("Sujeto", 0, 0, { abstracta: true, ops: "+suscribir(o: Observador)\n+desuscribir(o: Observador)\n+notificar()" }), c_("Observador", 440, 0, { interfaz: true, ops: "+actualizar()" }), c_("SujetoConcreto", 0, 220, { attrs: "-estado: Estado", ops: "+obtenerEstado(): Estado" }), c_("ObservadorConcreto", 440, 220, { ops: "+actualizar()" })],
+    relaciones: [r_("generalizacion", "SujetoConcreto", "Sujeto"), r_("realizacion", "ObservadorConcreto", "Observador"), r_("asociacion", "Sujeto", "Observador", { nav: "si", mult: "0..*", rol: "-observadores" }), r_("asociacion", "ObservadorConcreto", "SujetoConcreto", { nav: "si", mult: "1", rol: "-sujeto" })] },
+  { id: "strategy", nombre: "Strategy", familia: "Comportamiento", problema: "Algo se puede hacer de varias maneras, y hay que poder elegir o cambiar cuál.",
+    solucion: "Cada manera es una clase con la misma operación. El contexto tiene una y le pide el trabajo.", ejemplo: "Calcular un descuento por jubilado, por estudiante o por cantidad.",
+    gana: "Saca los «if» según el tipo, y una manera nueva es una clase nueva.", cuesta: "Quien la elige tiene que conocer las diferencias.",
+    papeles: { Contexto: "Usa la estrategia que le pusieron.", Estrategia: "Lo que todas saben hacer.", EstrategiaA: "Una manera.", EstrategiaB: "Otra." },
+    clases: [c_("Contexto", 0, 0, { ops: "+operar()\n+cambiarEstrategia(e: Estrategia)" }), c_("Estrategia", 440, 0, { interfaz: true, ops: "+calcular()" }), c_("EstrategiaA", 320, 180, { ops: "+calcular()" }), c_("EstrategiaB", 560, 180, { ops: "+calcular()" })],
+    relaciones: [r_("asociacion", "Contexto", "Estrategia", { nav: "si", mult: "1", rol: "-estrategia" }), r_("realizacion", "EstrategiaA", "Estrategia"), r_("realizacion", "EstrategiaB", "Estrategia")] },
+  { id: "state", nombre: "State", familia: "Comportamiento", problema: "Un objeto se comporta distinto según en qué estado está, y el código se llena de preguntas por el estado.",
+    solucion: "Cada estado es una clase que sabe qué hacer y a cuál se pasa. El contexto le delega.", ejemplo: "Un préstamo reservado, activo o vencido: «renovar()» hace algo distinto en cada uno.",
+    gana: "Lo de cada estado queda junto, y sale directo de una máquina de estados.", cuesta: "Una clase por estado. Con dos estados y poca lógica es demasiado.",
+    papeles: { Contexto: "Tiene un estado actual y le pasa los pedidos.", Estado: "Lo que se le puede pedir en cualquier estado.", EstadoA: "Qué hace en ese estado, y a cuál pasa.", EstadoB: "Otro estado." },
+    clases: [c_("Contexto", 0, 0, { ops: "+pedir()\n+cambiarEstado(e: Estado)" }), c_("Estado", 440, 0, { abstracta: true, ops: "+manejar(c: Contexto) {abstract}" }), c_("EstadoA", 300, 200, { ops: "+manejar(c: Contexto)" }), c_("EstadoB", 580, 200, { ops: "+manejar(c: Contexto)" })],
+    relaciones: [r_("asociacion", "Contexto", "Estado", { nav: "si", mult: "1", rol: "-actual" }), r_("generalizacion", "EstadoA", "Estado"), r_("generalizacion", "EstadoB", "Estado")] },
+];
+/* La estructura como un pedazo de diagrama, con las claves del documento: { nodes, edges } */
+function patronComoDiagrama(p) {
+  const ids = new Map(p.clases.map((c, i) => [c.papel, "k" + (i + 1)]));
+  return { nodes: p.clases.map(c => ({ id: ids.get(c.papel), type: c.interfaz ? "interfaz" : "clase", x: c.x, y: c.y, label: c.papel, attrs: c.attrs || "", ops: c.ops || "", abstracta: !!c.abstracta, verAttrs: !!c.attrs, verOps: !!c.ops })),
+    edges: p.relaciones.map((r, i) => Object.assign({ id: "v" + (i + 1), type: r.tipo, label: "", from: { id: ids.get(r.de) }, to: { id: ids.get(r.a), mult: r.mult || "", rol: r.rol || "", nav: r.nav || "" } }, r.agr ? { agr: r.agr } : {}, r.clave ? { clave: r.clave } : {})) };
 }
 /* ======================= texto medido, puntas, notas y marco =======================
    Las piezas de dibujo que comparten los tres diagramas. */
@@ -2917,16 +3319,19 @@ function puntasClases(e) {
   return [null, deHerencia(e) ? "triangulo" : e.type === "dependencia" ? "abierta" : null];
 }
 
-const MIEMBROS = { label: "Clase", estereotipo: "", abstracta: false, activa: false, attrs: "", ops: "", recs: "", lits: "", primitivo: false, verAttrs: true, verOps: true, verRecs: false };
+const MIEMBROS = { label: "Clase", estereotipo: "", abstracta: false, activa: false, attrs: "", ops: "", recs: "", lits: "", primitivo: false, verAttrs: true, verOps: true, verRecs: false, crc: null };
 const ICONO_CAJA = (t) => `<rect class="h" x="4" y="1.5" width="26" height="19"/><path d="M4 9.5h26M4 15h26"/>${t ? `<text x="17" y="7.6">${t}</text>` : ""}`;
 const ICONO_REL = (d, punta = "") => `<path${d ? ' class="d"' : ""} d="M3 11H31"/>${punta}`;
 const UML = {
   marco: "class", conMarco: false, suelto: false, tramos: true,
+  acciones: [{ id: "b-crc", texto: "Tarjetas CRC", titulo: "Propósito, responsabilidades y colaboradores de cada clase", al: () => mostrarTarjetas() },
+    { id: "b-patrones", texto: "Patrones", titulo: "Los once patrones: cuándo sirven, y su estructura para insertar", al: () => verPatrones() },
+    { id: "b-codigo", texto: "Código", titulo: "El esqueleto de las clases, con lo que guarda cada una según la navegabilidad", al: () => verCodigo() }],
   tipos: {
-    clase: { nombre: "Clase", tecla: "C", nuevo: () => Object.assign({}, MIEMBROS), icono: ICONO_CAJA(""), ayuda: "Con sus atributos y operaciones" },
-    interfaz: { nombre: "Interfaz", tecla: "I", nuevo: () => Object.assign({}, MIEMBROS, { label: "Interfaz", verAttrs: false }), icono: ICONO_CAJA("«I»"), ayuda: "«interface»" },
-    enum: { nombre: "Enumeración", tecla: "E", nuevo: () => Object.assign({}, MIEMBROS, { label: "Enumeración", lits: "UNO\nDOS", verAttrs: false, verOps: false }), icono: ICONO_CAJA("«E»"), ayuda: "«enumeration», con sus literales" },
-    dato: { nombre: "Tipo de dato", tecla: "D", nuevo: () => Object.assign({}, MIEMBROS, { label: "Tipo", verOps: false }), icono: ICONO_CAJA("«D»"), ayuda: "«dataType» o «primitive»" },
+    clase: { nombre: "Clase", tecla: "C", campos: { crc: crcValida }, nuevo: () => Object.assign({}, MIEMBROS), icono: ICONO_CAJA(""), ayuda: "Con sus atributos y operaciones" },
+    interfaz: { nombre: "Interfaz", tecla: "I", campos: { crc: crcValida }, nuevo: () => Object.assign({}, MIEMBROS, { label: "Interfaz", verAttrs: false }), icono: ICONO_CAJA("«I»"), ayuda: "«interface»" },
+    enum: { nombre: "Enumeración", tecla: "E", campos: { crc: crcValida }, nuevo: () => Object.assign({}, MIEMBROS, { label: "Enumeración", lits: "UNO\nDOS", verAttrs: false, verOps: false }), icono: ICONO_CAJA("«E»"), ayuda: "«enumeration», con sus literales" },
+    dato: { nombre: "Tipo de dato", tecla: "D", campos: { crc: crcValida }, nuevo: () => Object.assign({}, MIEMBROS, { label: "Tipo", verOps: false }), icono: ICONO_CAJA("«D»"), ayuda: "«dataType» o «primitive»" },
     paquete: { nombre: "Paquete", tecla: "P", atras: true, contiene: true, redim: true, recuadro: true, calcula: [], nuevo: () => ({ label: "Paquete", w: 300, h: 220 }),
       icono: '<path class="h" d="M3 7h28v13H3z"/><path class="h" d="M3 2.5h12V7H3z"/>', ayuda: "Lo que tiene adentro se mueve con él" },
     naria: { nombre: "Asociación n-aria", corto: "N-aria", tecla: "R", nuevo: () => ({}), icono: '<path class="h" d="M5 11l12-7 12 7-12 7z"/>', ayuda: "Un rombo unido a tres clases o más" },
@@ -3696,6 +4101,166 @@ function irA(id) {
   render();
 }
 $("#b-rev").onclick = $("#b-revision").onclick = mostrarRevision;
+/* ======================= la ventana de las acciones propias =======================
+   Una sola (#ov-mas) para comparar, escribir la descripción, ver el código… cuerpo es HTML ya
+   escapado; pie, los botones: [{ texto, al, principal, titulo }]. Un botón cuyo al() devuelve true
+   deja la ventana abierta; «Cerrar» se agrega solo. */
+function abrirVentana({ titulo, sub, cuerpo, pie, ancha }) {
+  $("#mas-titulo").textContent = titulo;
+  $("#mas-sub").textContent = sub || "";
+  $("#mas-cuerpo").innerHTML = cuerpo;
+  const p = $("#mas-pie"); p.textContent = "";
+  for (const b of (pie || []).concat({ texto: "Cerrar", al: () => false })) {
+    const x = document.createElement("button");
+    x.type = "button"; x.className = "btn" + (b.principal ? " on" : ""); x.textContent = b.texto; if (b.titulo) x.title = b.titulo;
+    x.onclick = () => { if (b.al() !== true) cerrarVentana(); };
+    p.appendChild(x);
+  }
+  $("#ov-mas").classList.toggle("ancha", !!ancha);
+  $("#ov-mas").classList.add("show");
+}
+/* Al portapapeles con formato (una tabla se pega como tabla) y también como texto pelado */
+function copiarRico(html, texto, aviso) {
+  const mal = () => toast("El navegador no dejó copiar: probá con «Imprimir»"), blob = (t, tipo) => new Blob([t], { type: tipo });
+  if (!navigator.clipboard || typeof ClipboardItem === "undefined") return mal();
+  return navigator.clipboard.write([new ClipboardItem({ "text/html": blob(html, "text/html"), "text/plain": blob(texto, "text/plain") })]).then(() => toast(aviso), mal);
+}
+function cerrarVentana() { $("#ov-mas").classList.remove("show"); $("#mas-cuerpo").textContent = ""; }
+/* Un <textarea> del alto de lo que tiene escrito */
+const altoJusto = (t) => { t.style.height = "auto"; t.style.height = t.scrollHeight + 2 + "px"; };
+/* ======================= el diagrama de otra herramienta =======================
+   Para comparar hace falta el otro diagrama: el último que quedó guardado en este navegador o un
+   archivo. Con doble clic (file://) algunos navegadores le dan a cada página su propio guardado:
+   entonces no aparece nada y queda el archivo. */
+const claveGuardado = (clave) => "uni-tools-autoguardado-" + clave;
+const esDocDe = (d, clave) => esObj(d) && d.herramienta === clave && Array.isArray(d.nodes);
+function guardadoDe(clave) {
+  try {
+    const g = JSON.parse(localStorage.getItem(claveGuardado(clave)) || "null");
+    return g && esDocDe(g.doc, clave) && g.doc.nodes.length ? { doc: g.doc, cuando: num(g.guardado, 0) } : null;
+  } catch (e) { return null; }
+}
+function guardarEnOtra(clave, doc) {
+  try { localStorage.setItem(claveGuardado(clave), JSON.stringify({ guardado: Date.now(), doc })); return true; }
+  catch (e) { return false; }
+}
+/* Pide un archivo de esa herramienta (.json, o el .svg exportado) y lo entrega leído: al(doc, nombre) */
+function pedirArchivoDe(clave, cual, al) {
+  const i = document.createElement("input");
+  i.type = "file"; i.accept = ".json,.svg,application/json,image/svg+xml";
+  i.onchange = async () => {
+    const f = i.files && i.files[0];
+    if (!f) return;
+    let d = null;
+    try { const t = (await f.text()).trim(); d = t[0] === "<" ? datosDeSVG(t) : JSON.parse(t); } catch (e) { /* no se pudo leer: lo dice abajo */ }
+    if (esDocDe(d, clave)) al(d, f.name); else toast("Ese archivo no es " + cual);
+  };
+  i.click();
+}
+const haceCuanto = (t) => {
+  const m = Math.round((Date.now() - t) / 60000);
+  return !t || m < 0 ? "" : m < 1 ? "recién" : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : `hace ${Math.round(m / 1440)} ${m < 2160 ? "día" : "días"}`;
+};
+/* La franja que dice con qué se está trabajando y deja cambiarlo. otro: { doc, nombre, cuando, deArchivo } o null */
+const franjaDelOtro = (otro, cual) => `<div class="fuente"><span class="cual">${otro
+  ? `<b>${esc(otro.nombre || otro.doc.nombre || cual)}</b> <span class="hint">${otro.deArchivo ? "del archivo" : "el último de este navegador" + (haceCuanto(otro.cuando) ? ", guardado " + esc(haceCuanto(otro.cuando)) : "")}</span>`
+  : `No hay ${esc(cual)} guardado en este navegador.`}</span><button type="button" class="btn" id="otro-archivo">Abrir un archivo…</button></div>`;
+/* ======================= escribir las tarjetas CRC =======================
+   Una ventana con las tarjetas de las clases que las tienen. Los colaboradores se proponen con lo que
+   dice la última secuencia guardada (uml/cruce.js). El modelo está en crc.js. */
+let crcFila = null;                                 // { id, i }: el renglón donde se escribió último, para agregarle un colaborador
+const conCRC = () => S.nodes.filter(n => n.crc);
+function mostrarTarjetas(foco) {
+  const clases = S.nodes.filter(n => n.type === "clase" || n.type === "interfaz"), nombres = clases.map(n => n.label.trim());
+  if (!clases.length) return toast("Agregá primero una clase");
+  const g = guardadoDe("secuencia"), visto = g ? vistoEnSecuencia(g.doc) : new Map(), sin = clases.filter(n => !n.crc);
+  const campo = (clave, v, et, pista, lista) => lista ? `<input type="text" data-c="${clave}" value="${esc(v)}" list="crc-clases" aria-label="${esc(et)}" placeholder="${esc(pista)}">`
+    : `<textarea rows="1" data-c="${clave}" aria-label="${esc(et)}" placeholder="${esc(pista)}">${esc(v)}</textarea>`;
+  const tarjeta = (n) => {
+    const v = visto.get(n.label.trim()), puestos = new Set(n.crc.filas.flatMap(colaboradores)), faltan = v ? v.a.filter(x => !puestos.has(x)) : [], obs = revisarCRC(n, nombres);
+    return `<div class="crc" data-crc="${esc(n.id)}"><div class="ctit"><b>${esc(n.label.trim() || "sin nombre")}</b>${`<button type="button" class="btn ghost mini" data-crc-al="fuera|${esc(n.id)}" title="Sacar la tarjeta">✕</button>`}</div>
+      <label class="cprop"><span>Propósito</span>${campo(`${esc(n.id)}|prop`, n.crc.prop, "Propósito de " + n.label, "Para qué está esta clase, en una frase")}</label>
+      <div class="cgrid"><b>Responsabilidades</b><b>Colaboración</b><span></span>${n.crc.filas.map((f, i) => campo(`${esc(n.id)}|r|${i}`, f.r, "Responsabilidad " + (i + 1), i ? "" : "Saber o hacer algo, en palabras") + campo(`${esc(n.id)}|c|${i}`, f.c, "Colaboradores " + (i + 1), i ? "" : "Con qué clases", true) +
+        `<button type="button" class="btn ghost mini" data-crc-al="menos|${esc(n.id)}|${i}" title="Borrar el renglón" aria-label="Borrar el renglón ${i + 1}">✕</button>`).join("")}</div>
+      <div class="cpie"><button type="button" class="btn" data-crc-al="mas|${esc(n.id)}">Agregar un renglón</button>${faltan.length ? `<span class="hint">En la secuencia le habla a:</span>${faltan.map(x => `<button type="button" class="btn mini" data-crc-al="col|${esc(n.id)}|${esc(x)}" title="Agregar como colaborador">+ ${esc(x)}</button>`).join("")}` : ""}</div>
+      ${v && v.le.length ? `<p class="hint">Le piden: ${esc(v.le.join(", "))}</p>` : ""}${obs.length && filasCRC(n).length ? `<p class="hint cobs">${obs.map(esc).join(" · ")}</p>` : ""}</div>`;
+  };
+  const h = `<datalist id="crc-clases">${nombres.map(x => `<option value="${esc(x)}">`).join("")}</datalist>${conCRC().map(tarjeta).join("") || `<p class="hint">Elegí de qué clases hacer la tarjeta: las más importantes suelen ser el controlador, la clase principal y la entidad del caso de uso.</p>`}` +
+    (sin.length ? `<div class="fuente"><span class="cual">Agregar la tarjeta de</span><select id="crc-nueva"><option value="">Elegir una clase…</option>${sin.map(n => `<option value="${esc(n.id)}">${esc(n.label.trim() || "sin nombre")}</option>`).join("")}</select></div>` : "");
+  abrirVentana({ titulo: "Tarjetas CRC", ancha: true, cuerpo: h, sub: "Clase, responsabilidades y colaboradores (Beck y Cunningham, 1989). No son de UML: ayudan a repartir las responsabilidades antes de dibujar las clases. Quedan guardadas con el diagrama.",
+    pie: conCRC().length ? [{ texto: "Copiar", principal: true, titulo: "Copia las tarjetas como tablas, para pegarlas en un documento", al: () => { copiarRico(crcHTML(conCRC()), crcTexto(conCRC()), "Tarjetas copiadas: pegalas en tu documento"); return true; } },
+      { texto: "Imprimir", titulo: "Imprimir o guardar como PDF", al: () => { imprimirHTML(crcHTML(conCRC())); return true; } }] : [] });
+  document.querySelectorAll("#mas-cuerpo textarea").forEach(altoJusto);
+  const f = foco && [...document.querySelectorAll("#mas-cuerpo [data-c]")].find(x => x.dataset.c === foco);
+  if (f) f.focus();
+}
+(function conectarTarjetas() {
+  const c = $("#mas-cuerpo"), rehacer = (foco) => { commit(); render(); mostrarTarjetas(foco); };
+  const poner = (t) => {
+    const [id, k, i] = t.dataset.c.split("|"), n = getNode(id);
+    if (!n || !n.crc) return;
+    if (k === "prop") n.crc.prop = t.value; else { n.crc.filas[i][k] = t.value; crcFila = { id, i: +i }; }
+  };
+  c.addEventListener("input", ev => { if (ev.target.dataset.c) { poner(ev.target); if (ev.target.tagName === "TEXTAREA") altoJusto(ev.target); } });
+  c.addEventListener("focusin", ev => { const [id, k, i] = (ev.target.dataset.c || "").split("|"); if (k === "r" || k === "c") crcFila = { id, i: +i }; });
+  c.addEventListener("change", ev => {
+    if (ev.target.id === "crc-nueva") { const n = getNode(ev.target.value); if (n) { n.crc = crcVacia(); rehacer(n.id + "|prop"); } }
+    else if (ev.target.dataset.c) { poner(ev.target); commit(); }
+  });
+  c.addEventListener("keydown", ev => {
+    if (ev.key !== "Enter" || !ev.target.dataset.c || ev.isComposing) return;
+    const [id, k, i] = ev.target.dataset.c.split("|"), n = getNode(id);
+    ev.preventDefault(); poner(ev.target);
+    if (k === "prop") return rehacer(id + "|r|0");
+    if (+i === n.crc.filas.length - 1) n.crc.filas.push({ r: "", c: "" });
+    rehacer(`${id}|r|${+i + 1}`);
+  });
+  c.addEventListener("click", ev => {
+    const b = ev.target.closest("[data-crc-al]"); if (!b) return;
+    const [k, id, x] = b.dataset.crcAl.split("|"), n = getNode(id), f = n.crc.filas;
+    if (k === "fuera") { if (filasCRC(n).length && !confirm(`¿Sacar la tarjeta de «${n.label.trim()}»? La clase queda.`)) return; n.crc = null; return rehacer(); }
+    if (k === "mas") f.push({ r: "", c: "" });
+    if (k === "menos") { f.splice(+x, 1); if (!f.length) f.push({ r: "", c: "" }); }
+    if (k === "col") { const o = f[crcFila && crcFila.id === id ? crcFila.i : f.length - 1] || f[f.length - 1]; o.c = colaboradores(o).concat(x).join(", "); }
+    rehacer(k === "mas" ? `${id}|r|${f.length - 1}` : "");
+  });
+})();
+/* ======================= la ventana del código =======================
+   Cada renglón que sale de una relación dice de cuál y por qué; un clic lleva a ella. La
+   equivalencia está en codigo.js. */
+let estiloCodigo = "pseudo";
+function verCodigo() {
+  if (!S.nodes.some(esClasificador)) return toast("Agregá primero una clase");
+  // se leen de izquierda a derecha y de arriba abajo, como en el diagrama
+  const enOrden = S.nodes.slice().sort((a, b) => Math.round((a.y - a.h / 2) / 120) - Math.round((b.y - b.h / 2) / 120) || a.x - b.x);
+  const r = codigoDeClases(enOrden, S.edges, estiloCodigo);
+  const h = `<div class="fuente"><label class="cual">Escrito como <select id="codigo-estilo"><option value="pseudo">pseudocódigo</option><option value="java"${estiloCodigo === "java" ? " selected" : ""}>Java</option></select></label></div>
+    ${r.avisos.length ? `<h3>Para decidir</h3><ul class="cavisos">${r.avisos.map((a, i) => `<li><button type="button" data-codigo-ir="${esc(a.de)}">${esc(a.t)}</button></li>`).join("")}</ul>` : ""}
+    <div class="codigo">${r.clases.map(c => c.renglones.map(x => `<div class="cr${x.de ? " rel" : ""}"${x.de ? ` data-codigo-ir="${esc(x.de)}" title="Ver la relación"` : ""}><code>${esc(x.t) || " "}</code>${x.porque ? `<span>${esc(x.porque)}</span>` : ""}</div>`).join("")).join('<div class="cr"><code> </code></div>')}</div>`;
+  abrirVentana({ titulo: "Código de las clases", ancha: true, cuerpo: h, sub: "El esqueleto que sale del diagrama. UML no dice cómo se pasa a un lenguaje: lo que guarda cada clase sale de la navegabilidad y de la multiplicidad de cada relación, y al costado está el porqué.",
+    pie: [{ texto: "Copiar", principal: true, al: () => { navigator.clipboard ? navigator.clipboard.writeText(textoDelCodigo(r, estiloCodigo)).then(() => toast("Código copiado"), () => toast("El navegador no dejó copiar")) : toast("El navegador no dejó copiar"); return true; } }] });
+  $("#codigo-estilo").onchange = (ev) => { estiloCodigo = ev.target.value; verCodigo(); };
+  document.querySelectorAll("[data-codigo-ir]").forEach(b => b.onclick = () => { const id = b.dataset.codigoIr; cerrarVentana(); irA(id); });
+}
+/* ======================= la ventana de los patrones =======================
+   Las fichas están en patrones.js. «Insertar» pega la estructura al costado de lo dibujado. */
+let patronVisto = PATRONES[0].id;
+function verPatrones() {
+  const p = PATRONES.find(x => x.id === patronVisto), familias = [...new Set(PATRONES.map(x => x.familia))], dato = (t, v) => `<dt>${t}</dt><dd>${esc(v)}</dd>`;
+  abrirVentana({ titulo: "Patrones de diseño", ancha: true, sub: "El catálogo es de Gamma, Helm, Johnson y Vlissides (1994). Un patrón es una solución conocida para un problema que se repite: si no tenés el problema, no hace falta.",
+    cuerpo: `<div class="patrones"><div class="plista">${familias.map(f => `<h3>${esc(f)}</h3>` + PATRONES.filter(x => x.familia === f).map(x => `<button type="button" data-patron="${x.id}"${x === p ? ' class="on" aria-current="true"' : ""}>${esc(x.nombre)}</button>`).join("")).join("")}</div>
+      <div class="pficha"><h3>${esc(p.nombre)}</h3><dl>${dato("El problema", p.problema)}${dato("La solución", p.solucion)}${dato("Por ejemplo", p.ejemplo)}${dato("Qué se gana", p.gana)}${dato("Qué cuesta", p.cuesta)}
+        <dt>Quién hace qué</dt>${Object.entries(p.papeles).map(([k, v]) => `<dd><b>${esc(k)}</b>: ${esc(v)}</dd>`).join("")}</dl></div></div>`,
+    pie: [{ texto: "Insertar en el diagrama", principal: true, al: () => { insertarPatron(p); return false; } }] });
+  document.querySelectorAll("[data-patron]").forEach(b => b.onclick = () => { patronVisto = b.dataset.patron; verPatrones(); const x = document.querySelector(`[data-patron="${patronVisto}"]`); if (x) x.focus(); });
+}
+function insertarPatron(p) {
+  const d = patronComoDiagrama(p), nodes = d.nodes.map(completarNodo), edges = d.edges.map(completarRelacion), izq = Math.min(...nodes.map(n => n.x)), arr = Math.min(...nodes.map(n => n.y));
+  const B = S.nodes.length ? bboxAll() : null, x0 = B ? Math.ceil((B.r + 200) / 20) * 20 : 0, y0 = B ? Math.ceil((B.t + 60) / 20) * 20 : 0;
+  nodes.forEach(n => { n.x += x0 - izq; n.y += y0 - arr; });
+  insertar({ nodes, edges }, 0);
+  commit(); fit(); toast(`${p.nombre}: cambiá los papeles por los nombres de tus clases`);
+}
 /* ======================= teclado =======================
    Lo común a las tres herramientas. Lo propio (insertar, cambiar de modo, análisis)
    lo atiende teclaPropia(k, ev) de cada una, que devuelve true si la usó, y Esc lo

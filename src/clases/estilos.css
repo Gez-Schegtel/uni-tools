@@ -1,0 +1,32 @@
+/* Las ventanas propias de clases: tarjetas CRC, código y patrones */
+#mas-cuerpo textarea{height:auto;min-height:29px;resize:none;overflow:hidden;font:13px/1.45 var(--ui);padding:5px 8px;border-radius:6px;background:var(--paper)}
+.btn.mini{padding:3px 6px;font-size:11.5px;white-space:nowrap;color:var(--ink-2)}
+.crc{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:12px}
+.ctit{display:flex;justify-content:space-between;align-items:center;font-size:14px;margin-bottom:6px}
+.cprop{display:grid;grid-template-columns:80px 1fr;gap:8px;align-items:start;font-size:12.5px;margin-bottom:8px}
+.cprop span{padding-top:6px;font-weight:600}
+.cgrid{display:grid;grid-template-columns:3fr 2fr auto;gap:4px 8px;align-items:start;font-size:12.5px}
+.cgrid input{width:100%}
+.cpie{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
+.cobs{color:var(--warn)}
+.codigo{border:1px solid var(--line);border-radius:8px;padding:10px 0;overflow:auto;font-size:12.5px;line-height:1.6}
+.cr{display:flex;gap:20px;padding:0 12px;min-width:max-content}
+.cr code{font-family:var(--mono);white-space:pre}
+.cr span{font-size:11.5px;color:var(--ink-2);align-self:center}
+.cr.rel{cursor:pointer}
+.cr.rel:hover{background:var(--line-2)}
+.cr.rel span::before{content:"← "}
+.cavisos{margin:0 0 12px;padding-left:18px;font-size:12.5px;line-height:1.5}
+.cavisos button{font:inherit;color:inherit;background:none;border:0;padding:0;text-align:left;cursor:pointer}
+.cavisos button:hover{text-decoration:underline}
+.patrones{display:grid;grid-template-columns:190px 1fr;gap:20px;min-height:380px}
+.plista h3{margin:10px 0 4px;color:var(--ink-2)}
+.plista h3:first-child{margin-top:0}
+.plista button{display:block;width:100%;text-align:left;font-size:13px;background:none;border:0;border-radius:6px;padding:5px 8px;cursor:pointer}
+.plista button:hover{background:var(--line-2)}
+.plista button.on{background:var(--accent-soft);color:var(--ink);font-weight:600}
+.pficha h3:first-child{margin-top:0;font-size:15px}
+.pficha dl{margin:0;font-size:12.5px;line-height:1.5}
+.pficha dt{font-weight:600;margin-top:10px}
+.pficha dd{margin:0}
+@media (max-width:720px){.patrones{grid-template-columns:1fr}.cgrid{grid-template-columns:1fr 1fr auto}}

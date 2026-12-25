@@ -134,3 +134,15 @@ function agregarAClases(doc, { clase, renglon }) {
   if (renglon) { n.ops = (String(n.ops || "").trimEnd() + "\n" + renglon).trim(); n.verOps = true; }
   return doc;
 }
+/* Lo que la secuencia dice de cada clase, para las tarjetas CRC: a quiénes les manda mensajes (sus
+   colaboradores) y qué le piden. Map(clase -> { a: [clases], le: [operaciones] }) */
+function vistoEnSecuencia(secuencia) {
+  const s = docLeible(secuencia), de = new Map(), r = new Map(), ficha = (c) => { if (!r.has(c)) r.set(c, { a: [], le: [] }); return r.get(c); }, pon = (l, x) => { if (!l.includes(x)) l.push(x); };
+  for (const n of s.nodes) if (n.type === "linea") { const c = claseDeLinea(n, () => true); if (c) de.set(n.id, c); }
+  for (const m of s.edges.filter(e => ["sinc", "asinc", "crear", "destruir"].includes(e.type)).sort((a, b) => a.y - b.y)) {
+    const a = de.get(m.from.id), b = de.get(m.to.id), p = leerPedido(m.label);
+    if (a && b && a.clase !== b.clase && !a.coleccion) pon(ficha(a.clase).a, b.clase);
+    if (b && !b.coleccion && a !== b && !p.error && !CONSTRUCTORES.has(p.nombre.toLowerCase()) && !DESTRUCTORES.has(p.nombre.toLowerCase())) pon(ficha(b.clase).le, p.nombre + "()");
+  }
+  return r;
+}
