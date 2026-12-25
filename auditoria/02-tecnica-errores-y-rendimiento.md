@@ -205,6 +205,7 @@ La spec 48 dejó `'unsafe-inline'` porque cada página es un único `<script>` e
 
 - **Orden de las columnas de la tabla de verdad.** `truthTable()` ordena las entradas por `x` y después por `y`. Con las entradas en una columna, si A está 20 px a la derecha de B, la tabla sale «B A». Convendría ordenar por `y`, como ya hacen las salidas.
 - **Asociación entre dos casos de uso.** La herramienta la prohíbe siempre, y el aviso dice «Dos casos del mismo sistema», aunque estén en sistemas distintos. La norma sólo la prohíbe si los dos describen el mismo sujeto (18.2.5.6, `no_association_to_use_case`).
+- **La × de una destrucción a sí mismo.** Queda a la altura donde sale el mensaje, 20 px más arriba de donde llega, y la punta de la flecha termina debajo de la ×. `vidaDe()` (`src/secuencia/reglas.js`) usa `m.y` y no suma `BAJA`, que es lo que baja un mensaje a sí mismo.
 - **La grilla termina.** El fondo cuadriculado cubre de −6000 a 8000; más allá la hoja queda lisa.
 - **La revisión corre dos veces.** `renderInspector()` y `pintarRevision()` llaman cada una a `UML.revisar()`. Con 80 clases son 1,6 ms de más en cada redibujado completo. No se nota, pero se arregla en una línea.
 
