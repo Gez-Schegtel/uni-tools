@@ -14,6 +14,7 @@ const ESTILO_UML = {
   "u-marco":  { fill: "none", stroke: "@borde", "stroke-width": 1.2, "stroke-linejoin": "round" },
   "u-ceja":   { fill: "@fondo", stroke: "@borde", "stroke-width": 1.2, "stroke-linejoin": "round" },
   "u-texto":  { "font-family": LETRA, fill: "@texto", stroke: "none" },
+  "u-inverso":{ "font-family": LETRA, fill: "@fondo", stroke: "none" },              // sobre algo pintado con el color de las líneas
   "u-rel":    { fill: "none", stroke: "@linea", "stroke-width": 1.4, "stroke-linejoin": "round" },
   "u-rayada": { "stroke-dasharray": "7 4.5" },
   "u-abierta":{ fill: "none", stroke: "@linea", "stroke-width": 1.4, "stroke-linecap": "round", "stroke-linejoin": "round" },

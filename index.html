@@ -70,7 +70,8 @@ p.bajada{
   color: var(--texto-suave);
 }
 .grupos .nota{ margin: 12px 2px 0; font-size: 12px; color: var(--texto-suave); }
-.grupos section{ min-width: 0; }
+.grupos section, .columna{ min-width: 0; }
+.columna{ display: grid; gap: 20px; align-content: start; }          /* dos grupos en la misma columna */
 
 /* Cada botón es un enlace <a> con esta clase */
 a.boton{
@@ -238,6 +239,7 @@ a.boton .flecha{
   </a>
   </section>
 
+  <div class="columna">
   <section aria-labelledby="g-uml">
   <h2 id="g-uml">UML</h2>
   <a class="boton" href="uml-casos-de-uso.html" data-auto="casos">
@@ -298,6 +300,23 @@ a.boton .flecha{
   </a>
   <p class="nota">Con la notación de UML 2.5.1, la última versión de la OMG</p>
   </section>
+
+  <section aria-labelledby="g-diseno">
+  <h2 id="g-diseno">Diseño de salidas y entradas</h2>
+  <a class="boton" href="informes-y-pantallas.html" data-auto="pantallas">
+    <svg class="icono" viewBox="0 0 48 48">
+      <rect x="4" y="6" width="22" height="36" rx="2"/>
+      <path d="M9 13h12M9 20v3h12v-3M9 28v3h12v-3"/>
+      <path d="M36 10c-4 0-4 2-4 5v5c0 3-1 4-3 4 2 0 3 1 3 4v5c0 3 0 5 4 5M40 14h4M40 24h4M40 34h4"/>
+    </svg>
+    <span>
+      <span class="titulo">Informes y pantallas</span>
+      <span class="desc">Layout con su Warnier-Orr, y pantallas con el porqué de cada decisión</span>
+    </span>
+    <span class="flecha">&rarr;</span>
+  </a>
+  </section>
+  </div>
   </div>
 
   <script>

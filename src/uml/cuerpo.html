@@ -1,6 +1,6 @@
 <header>
 <!-- @incluir comun/inicio.html -->
-  <div class="brand"><b>{{titulo}}</b><span>UML 2.5.1</span></div>
+  <div class="brand"><b>{{titulo}}</b><span>{{sello}}</span></div>
 
   <div class="group collapsed">
     <span class="glab">Edición</span>
@@ -32,7 +32,7 @@
 
   <div class="group">
     <span class="glab">Diagrama</span>
-    <button class="btn" id="b-revision" title="Qué no cumple la norma">Revisión</button>
+    <button class="btn" id="b-revision" title="Qué hay para revisar, y por qué">Revisión</button>
     <span id="acciones" style="display:contents"></span>
     <button class="btn ghost" id="b-example">Ejemplo</button>
     <button class="btn ghost" id="b-clear">Vaciar</button>
@@ -77,15 +77,14 @@
   <span><span class="k">Elementos</span> <span id="st-n">0</span></span>
   <span><span class="k">{{lineas}}</span> <span id="st-e">0</span></span>
   <span><span class="k">Selección</span> <span id="st-s">—</span></span>
-  <button type="button" id="b-rev" title="Qué no cumple la norma">Revisión</button>
+  <button type="button" id="b-rev" title="Qué hay para revisar, y por qué">Revisión</button>
   <span class="atajos" id="atajos"></span>
   <span id="st-hint" style="margin-left:auto"></span>
 </div>
 
 <div class="overlay" id="ov-revision"><div class="modal">
   <h2>Revisión</h2>
-  <p class="sub">Notación y restricciones de UML 2.5.1 (OMG formal/2017-12-05) que se pueden comprobar en el dibujo, con su cláusula.
-    No dice si el modelo es bueno. Un clic en una observación lleva al elemento.</p>
+  <p class="sub">{{revisa}} Un clic en una observación lleva al elemento.</p>
   <div id="rev-cuerpo"></div>
   <div style="margin-top:16px;text-align:right"><button class="btn" data-cerrar="ov-revision">Cerrar</button></div>
 </div></div>
@@ -99,7 +98,7 @@
 
 <div class="overlay" id="ov-help"><div class="modal">
   <h2>Cómo se usa</h2>
-  <p class="sub">Elegí un elemento de la paleta y hacé clic en la hoja. La notación es la de UML 2.5.1.</p>
+  <p class="sub">Elegí un elemento de la paleta y hacé clic en la hoja. {{notacion}}</p>
   <table>
     <tbody id="ayuda-propia"></tbody>
     <tbody>

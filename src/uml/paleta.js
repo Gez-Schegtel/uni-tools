@@ -25,8 +25,9 @@ function pintarPista(t) {
     return b;
   };
   const titulo = (t) => { const d = document.createElement("div"); d.className = "ptitle"; d.textContent = t; p.appendChild(d); };
-  titulo("ELEMENTOS");
+  let grupo = "";
   for (const [k, T] of Object.entries(UML.tipos)) {
+    if ((T.grupo || "ELEMENTOS") !== grupo) titulo(grupo = T.grupo || "ELEMENTOS");
     p.appendChild(boton("add", k, T.icono, T.nombre, T.tecla));
     const c = document.createElement("button");
     c.type = "button"; c.dataset.add = k; c.title = `${T.nombre} (tecla ${T.tecla})`; c.innerHTML = `<kbd>${T.tecla}</kbd> ${T.corto || T.nombre}`;

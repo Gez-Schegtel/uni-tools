@@ -434,7 +434,7 @@ svg#canvas.poniendo,svg#canvas.poniendo .uml{cursor:crosshair}
 
   <div class="group">
     <span class="glab">Diagrama</span>
-    <button class="btn" id="b-revision" title="Qué no cumple la norma">Revisión</button>
+    <button class="btn" id="b-revision" title="Qué hay para revisar, y por qué">Revisión</button>
     <span id="acciones" style="display:contents"></span>
     <button class="btn ghost" id="b-example">Ejemplo</button>
     <button class="btn ghost" id="b-clear">Vaciar</button>
@@ -495,15 +495,14 @@ svg#canvas.poniendo,svg#canvas.poniendo .uml{cursor:crosshair}
   <span><span class="k">Elementos</span> <span id="st-n">0</span></span>
   <span><span class="k">Relaciones</span> <span id="st-e">0</span></span>
   <span><span class="k">Selección</span> <span id="st-s">—</span></span>
-  <button type="button" id="b-rev" title="Qué no cumple la norma">Revisión</button>
+  <button type="button" id="b-rev" title="Qué hay para revisar, y por qué">Revisión</button>
   <span class="atajos" id="atajos"></span>
   <span id="st-hint" style="margin-left:auto"></span>
 </div>
 
 <div class="overlay" id="ov-revision"><div class="modal">
   <h2>Revisión</h2>
-  <p class="sub">Notación y restricciones de UML 2.5.1 (OMG formal/2017-12-05) que se pueden comprobar en el dibujo, con su cláusula.
-    No dice si el modelo es bueno. Un clic en una observación lleva al elemento.</p>
+  <p class="sub">Notación y restricciones de UML 2.5.1 (OMG formal/2017-12-05) que se pueden comprobar en el dibujo, con su cláusula. No dice si el modelo es bueno. Un clic en una observación lleva al elemento.</p>
   <div id="rev-cuerpo"></div>
   <div style="margin-top:16px;text-align:right"><button class="btn" data-cerrar="ov-revision">Cerrar</button></div>
 </div></div>
@@ -707,6 +706,7 @@ const ESTILO_UML = {
   "u-marco":  { fill: "none", stroke: "@borde", "stroke-width": 1.2, "stroke-linejoin": "round" },
   "u-ceja":   { fill: "@fondo", stroke: "@borde", "stroke-width": 1.2, "stroke-linejoin": "round" },
   "u-texto":  { "font-family": LETRA, fill: "@texto", stroke: "none" },
+  "u-inverso":{ "font-family": LETRA, fill: "@fondo", stroke: "none" },              // sobre algo pintado con el color de las líneas
   "u-rel":    { fill: "none", stroke: "@linea", "stroke-width": 1.4, "stroke-linejoin": "round" },
   "u-rayada": { "stroke-dasharray": "7 4.5" },
   "u-abierta":{ fill: "none", stroke: "@linea", "stroke-width": 1.4, "stroke-linecap": "round", "stroke-linejoin": "round" },
@@ -2807,7 +2807,7 @@ function htmlCampo(c) {
   if (c.tipo === "boton") return `<button type="button" class="btn" id="${id}">${esc(c.et)}</button>`;
   if (c.tipo === "casilla") return `<label class="casilla"><input type="checkbox" id="${id}"${v ? " checked" : ""}> ${esc(c.et)}</label>`;
   if (c.tipo === "area") return `<label class="arriba" for="${id}">${esc(c.et)}</label>
-    <textarea id="${id}" rows="${c.filas || 3}" spellcheck="false"${pista}>${esc(v)}</textarea>`;
+    <textarea id="${id}"${c.clase ? ` class="${esc(c.clase)}"` : ""} rows="${c.filas || 3}" spellcheck="false"${pista}>${esc(v)}</textarea>`;
   const adentro = c.tipo === "opcion" ? `<select id="${id}">${Object.entries(c.tabla).map(([k, t]) => `<option value="${esc(k)}"${k === String(v || "") ? " selected" : ""}>${esc(t)}</option>`).join("")}</select>`
     : `<input type="${c.tipo === "num" ? "number" : "text"}" id="${id}" value="${esc(v)}"${pista}>`;
   return `<div class="row"><label for="${id}">${esc(c.et)}</label><div class="fill">${adentro}</div></div>`;
@@ -2833,7 +2833,7 @@ function renderInspector() {
   if (inspLock || UML.panelPropio && UML.panelPropio()) return;
   const uno = S.sel.length + S.selEdges.length === 1 ? getNode(S.sel[0]) || getEdge(S.selEdges[0]) : null;
   const varios = S.sel.map(getNode).concat(S.selEdges.map(getEdge)).filter(Boolean);
-  const secciones = uno ? UML.panel(uno) : varios.length ? [] : [seccionDiagrama()].concat(UML.panelVacio ? UML.panelVacio() : []);
+  const secciones = uno ? UML.panel(uno) : varios.length ? [] : (UML.marco ? [seccionDiagrama()] : []).concat(UML.panelVacio ? UML.panelVacio() : []);
   let h = uno ? seccionObservaciones(uno.id) : "";
   for (const s of secciones) h += `<div class="sec"><h3>${esc(s.titulo)}</h3>` + s.campos.map(htmlCampo).join("") + (s.pista ? `<div class="hint">${s.pista}</div>` : "") + "</div>";
   if (varios.length > 1) h += `<div class="sec"><h3>${varios.length} elegidos</h3><div class="hint">Se mueven, copian y borran juntos. En «Alinear» se acomodan entre sí.</div></div>`;
@@ -3008,8 +3008,9 @@ function pintarPista(t) {
     return b;
   };
   const titulo = (t) => { const d = document.createElement("div"); d.className = "ptitle"; d.textContent = t; p.appendChild(d); };
-  titulo("ELEMENTOS");
+  let grupo = "";
   for (const [k, T] of Object.entries(UML.tipos)) {
+    if ((T.grupo || "ELEMENTOS") !== grupo) titulo(grupo = T.grupo || "ELEMENTOS");
     p.appendChild(boton("add", k, T.icono, T.nombre, T.tecla));
     const c = document.createElement("button");
     c.type = "button"; c.dataset.add = k; c.title = `${T.nombre} (tecla ${T.tecla})`; c.innerHTML = `<kbd>${T.tecla}</kbd> ${T.corto || T.nombre}`;
