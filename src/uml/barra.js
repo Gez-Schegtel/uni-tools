@@ -28,6 +28,7 @@ function teclaPropia(k, ev) {
 }
 function alEscape() {
   if (drag) cancelarDrag();                        // lo que se estaba arrastrando vuelve a su lugar
+  else if (UML.alEscape && UML.alEscape()) return;
   if (herr) setHerr(null); else { S.sel = []; S.selEdges = []; }
   render();
 }

@@ -1,0 +1,26 @@
+/* Lo propio de estados: la simulación (simular.js) y la tabla (tabla.js) */
+.simulando #palette,.simulando #atajos{opacity:.4;pointer-events:none}
+.sdonde{margin:0;font-size:14px;font-weight:600;line-height:1.4}
+.sop{display:block;width:100%;text-align:left;border:1px solid var(--line);border-radius:7px;background:var(--paper);padding:7px 10px;margin-bottom:6px;cursor:pointer;line-height:1.4}
+.sop:hover{background:var(--accent-soft);border-color:var(--accent)}
+.sop b{display:block;font-size:12.5px}
+.sop kbd{float:right;color:var(--ink-2)}
+.sop span{font-size:11.5px;color:var(--ink-2)}
+.spasos{margin:0;padding-left:20px;font-size:12px;line-height:1.5}
+.spasos li{margin-bottom:8px;color:var(--ink-2)}
+.spasos b,.spasos .slugar{color:var(--ink)}
+.spasos div span{font-family:var(--mono);font-size:10.5px}
+.spasos .slugar::before{content:"→ "}
+.spasos .hoy .slugar{font-weight:600}
+.sim-aca{fill:rgba(13,91,214,.09);stroke:var(--accent);stroke-width:3;pointer-events:none}
+.sim-aca.afuera{fill:none;stroke-width:1.6;stroke-dasharray:6 4}
+.sim-op{cursor:pointer}
+.sim-linea{fill:none;stroke:var(--accent);stroke-width:2.4;pointer-events:none}
+.sim-punta path{fill:none;stroke:var(--accent);stroke-width:2.4;pointer-events:none}
+.sim-op:hover .sim-linea{stroke-width:4}
+.tcaja{overflow:auto}
+.testados th,.testados td{border:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top;width:auto}
+.modal .testados td:first-child{width:auto}
+.testados td div + div{margin-top:6px}
+.testados thead th{background:var(--line-2);font-weight:600}
+.testados tbody th{font-weight:600;white-space:nowrap}

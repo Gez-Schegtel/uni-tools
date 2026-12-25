@@ -34,6 +34,7 @@ const PAGINAS = {
   "uml-casos-de-uso.html": "casos/pagina.html",
   "uml-clases.html": "clases/pagina.html",
   "uml-secuencia.html": "secuencia/pagina.html",
+  "uml-estados.html": "estados/pagina.html",
 };
 
 const DIRECTIVA = /^[ \t]*(?:<!--|\/\*|\/\/)[ \t]*@incluir[ \t]+(\S+)((?:[ \t]+[\w-]+="[^"]*")*)[ \t]*(?:-->|\*\/)?[ \t]*$/;

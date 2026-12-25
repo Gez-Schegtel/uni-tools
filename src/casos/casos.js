@@ -107,7 +107,7 @@ const UML = {
   tipos: {
     actor: { nombre: "Actor", tecla: "A", nuevo: () => ({ label: "Actor", forma: "monigote" }), campos: { forma: ["monigote", "rectangulo"] },
       icono: '<circle class="h" cx="17" cy="4.5" r="3"/><path d="M17 7.5v7M11.5 10h11M17 14.5l-4.5 6M17 14.5l4.5 6"/>', ayuda: "Quien usa el sistema: una persona u otro sistema" },
-    caso: { nombre: "Caso de uso", corto: "Caso", tecla: "U", nuevo: () => ({ label: "Caso de uso", estereotipo: "", puntos: "", desc: null }), campos: { desc: descValida },
+    caso: { nombre: "Caso de uso", forma: "elipse", corto: "Caso", tecla: "U", nuevo: () => ({ label: "Caso de uso", estereotipo: "", puntos: "", desc: null }), campos: { desc: descValida },
       icono: '<ellipse class="h" cx="17" cy="11" rx="15" ry="8.5"/>', ayuda: "Algo que el sistema hace para un actor" },
     sistema: { nombre: "Sistema", tecla: "S", atras: true, contiene: true, redim: true, recuadro: true, sinLinea: true, calcula: [], nuevo: () => ({ label: "Sistema", clave: "", w: 300, h: 260 }),
       icono: '<rect class="h" x="3" y="2" width="28" height="18"/><path d="M6 6.5h11"/>', ayuda: "El límite: los casos van adentro y se mueven con él" },

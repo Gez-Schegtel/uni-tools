@@ -1,4 +1,4 @@
-/* ======================= por dónde sale una relación de una clase =======================
+/* ======================= por dónde sale una relación de una caja =======================
    Un puerto es el lado, a qué distancia del medio y cuánto lo aleja un calificador: "r@-20+38"
    sale por la derecha, 20 más arriba del medio y 38 afuera del borde. Así varias relaciones se
    reparten por un mismo lado. Lo usa comun/ruteo-bloques.js en lugar de comun/puertos.js. */

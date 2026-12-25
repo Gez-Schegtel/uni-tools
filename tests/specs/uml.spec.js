@@ -3,7 +3,7 @@
 const { test, expect } = require("@playwright/test");
 const { abrir, aPantalla, arrastrar } = require("./ayudas");
 
-const CASOS = "uml-casos-de-uso.html", CLASES = "uml-clases.html", SEC = "uml-secuencia.html";
+const CASOS = "uml-casos-de-uso.html", CLASES = "uml-clases.html", SEC = "uml-secuencia.html", ESTADOS = "uml-estados.html";
 test.afterEach(async ({}, info) => { if (info.errores) expect(info.errores).toEqual([]); });
 
 /* Carga un diagrama escrito corto: nodos [id, tipo, x, y, nombre, más] y uniones [id, tipo, de, a, más] */
@@ -29,7 +29,7 @@ const igualEnSVG = async (page, id, espera) => {
 const obs = (page) => page.evaluate(() => UML.revisar(S.nodes, S.edges).map((o) => o.clausula));
 
 /* ======================= lo común ======================= */
-for (const [archivo, marco] of [[CASOS, "uc"], [CLASES, "class"], [SEC, "sd"]]) test.describe(archivo, () => {
+for (const [archivo, marco] of [[CASOS, "uc"], [CLASES, "class"], [SEC, "sd"], [ESTADOS, "stm"]]) test.describe(archivo, () => {
   test("el ejemplo no tiene observaciones y usa casi toda la paleta", async ({ page }, info) => {
     await abrirCon(page, info, archivo);
     expect(await obs(page)).toEqual([]);
@@ -69,7 +69,7 @@ for (const [archivo, marco] of [[CASOS, "uc"], [CLASES, "class"], [SEC, "sd"]]) 
 
   test("la revisión cuenta, nombra la cláusula y lleva al elemento", async ({ page }, info) => {
     await abrirCon(page, info, archivo);
-    const id = await page.evaluate(() => { const n = S.nodes.find((n) => ["caso", "clase", "linea"].includes(n.type)); n.label = ""; commit(); render(); return n.id; });
+    const id = await page.evaluate(() => { const n = S.nodes.find((n) => ["caso", "clase", "linea", "estado"].includes(n.type)); n.label = ""; if (n.acts) n.acts = "entry"; commit(); render(); return n.id; });
     await expect(page.locator("#b-rev")).toHaveClass("mal");
     await page.click("#b-revision");
     const o = page.locator("#rev-cuerpo .obs").first();
@@ -98,7 +98,7 @@ for (const [archivo, marco] of [[CASOS, "uc"], [CLASES, "class"], [SEC, "sd"]]) 
   test("ningún texto se sale de su caja, tampoco con nombres largos", async ({ page }, info) => {
     await abrirCon(page, info, archivo);
     const mal = await page.evaluate(() => {
-      for (const n of S.nodes) if (["caso", "clase", "linea", "actor", "nota", "ref", "interfaz"].includes(n.type)) {
+      for (const n of S.nodes) if (["caso", "clase", "linea", "actor", "nota", "ref", "interfaz", "estado", "compuesto"].includes(n.type)) {
         n.label = "Nombre bastante largo con Palabras y unapalabrainterminablequenoentraenningunlado";
         if (n.type === "caso") n.puntos = "un punto de extensión: con su explicación larga"; if ("attrs" in n) n.attrs = "+unAtributoConNombreLargo: TipoConNombreLargo [0..*] = valorInicial {ordered}";
       }
@@ -279,6 +279,15 @@ test("clases: doble clic en un renglón lo edita, abajo del último agrega y vac
   expect(await page.evaluate(() => getNode("a").attrs)).toBe("+x: Real\nstatic -y: T\n#z: int");
   await doble(12); await escribir("");
   expect(await page.evaluate(() => getNode("a").attrs)).toBe("static -y: T\n#z: int");
+});
+
+test("clases: doble clic en el medio de una relación edita su nombre, aunque ahí tenga el tirador del tramo", async ({ page }, info) => {
+  await abrirCon(page, info, CLASES, [["a", "clase", 100, 100, "Uno"], ["b", "clase", 500, 100, "Dos"]], [["r", "asociacion", "a", "b"]]);
+  const p = await aPantalla(page, 300, 100);
+  await page.mouse.dblclick(p.x, p.y);
+  await expect(page.locator(".editor-hoja")).toBeFocused();
+  await page.keyboard.type("tiene"); await page.keyboard.press("Enter");
+  expect(await page.evaluate(() => getEdge("r").label)).toBe("tiene");
 });
 
 test("clases: al agregar un atributo la clase crece para abajo, y deshacer la deja donde estaba", async ({ page }, info) => {

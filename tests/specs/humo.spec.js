@@ -56,6 +56,17 @@ for (const archivo of PAGINAS) {
   });
 }
 
+/* Con todos los grupos abiertos y en un celular, la barra baja de renglón y no se sale de la pantalla */
+for (const archivo of ARMADAS) test(`${archivo}: la barra entra en una pantalla angosta`, async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 780 });
+  await page.goto("/" + encodeURI(archivo));
+  const r = await page.evaluate(() => {
+    document.querySelectorAll(".group.collapsed").forEach((g) => g.classList.remove("collapsed"));
+    return [...document.querySelectorAll("header .btn, header select")].filter((b) => b.offsetWidth && b.getBoundingClientRect().right > innerWidth + 1).map((b) => b.id || b.textContent);
+  });
+  expect(r).toEqual([]);
+});
+
 test("con doble clic (file://) la CSP deja ver el logo de la portada", async ({ page }) => {
   const ruta = require("path").resolve(__dirname, "..", "..", "index.html");
   await page.goto("file://" + ruta);

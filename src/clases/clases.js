@@ -52,17 +52,6 @@ function dibujarElemento(g, n) {
     for (const f of c.filas) escribir(g, f.t, R.l + 10 + a, R.t + f.dy, { tam: 12, ancla: "start", subrayado: f.subrayado });
   }
 }
-/* El espacio de nombres de un elemento es el paquete más chico que lo contiene (7.4) */
-function paqueteDe(n) {
-  const R = rectOf(n);
-  let r = "", area = Infinity;
-  for (const p of S.nodes) if (p.type === "paquete" && p !== n && p.w * p.h < area) {
-    const P = rectOf(p);
-    if (R.l >= P.l && R.r <= P.r && R.t >= P.t && R.b <= P.b) { r = p.id; area = p.w * p.h; }
-  }
-  return r;
-}
-
 /* ---------- relaciones ---------- */
 /* Hacia dónde sale la línea en ese extremo y desde qué punto */
 function extremoDibujado(e, x) {
@@ -137,7 +126,7 @@ const UML = {
     dato: { nombre: "Tipo de dato", tecla: "D", campos: { crc: crcValida }, nuevo: () => Object.assign({}, MIEMBROS, { label: "Tipo", verOps: false }), icono: ICONO_CAJA("«D»"), ayuda: "«dataType» o «primitive»" },
     paquete: { nombre: "Paquete", tecla: "P", atras: true, contiene: true, redim: true, recuadro: true, calcula: [], nuevo: () => ({ label: "Paquete", w: 300, h: 220 }),
       icono: '<path class="h" d="M3 7h28v13H3z"/><path class="h" d="M3 2.5h12V7H3z"/>', ayuda: "Lo que tiene adentro se mueve con él" },
-    naria: { nombre: "Asociación n-aria", corto: "N-aria", tecla: "R", nuevo: () => ({}), icono: '<path class="h" d="M5 11l12-7 12 7-12 7z"/>', ayuda: "Un rombo unido a tres clases o más" },
+    naria: { nombre: "Asociación n-aria", forma: "rombo", corto: "N-aria", tecla: "R", nuevo: () => ({}), icono: '<path class="h" d="M5 11l12-7 12 7-12 7z"/>', ayuda: "Un rombo unido a tres clases o más" },
     nota: { nombre: "Nota", tecla: "N", redim: true, calcula: ["h"], nuevo: () => ({ label: "Nota", w: 150, h: 50, alto: 0 }),
       icono: '<path class="h" d="M4 3h21l5 5v11H4z"/><path d="M25 3v5h5"/>', ayuda: "Un comentario, suelto o unido a un elemento" },
   },
@@ -161,7 +150,10 @@ const UML = {
   alCargar: () => { const ids = new Set(S.nodes.filter(n => n.type === "clase").map(n => n.id)); for (const e of S.edges) if (e.clase && !ids.has(e.clase)) e.clase = ""; _firmaRutas = null; },
   alPegar: (e, map) => { if (e.clase) e.clase = map[e.clase] || ""; },
   medir: medirElemento,
-  trazar: trazarClases,
+  trazar: (arrastrando) => {
+    for (const n of S.nodes) if (n.type === "paquete") n._lleno = contenidos(n).length > 0;
+    trazarRutas(arrastrando);
+  },
   dibujarNodo: dibujarElemento,
   camino: (e) => pathD(e.pts, 0),
   rayada: (e) => ["realizacion", "dependencia", "ancla"].includes(e.type),
@@ -171,7 +163,7 @@ const UML = {
   extra: (o) => { const c = o.from && o.clase && getNode(o.clase); return c ? [c.x, c.y, c.w, c.h].join() : ""; },
   dondeNombre: (n) => n.type === "paquete" ? (n._lleno ? { x: n.x - n.w / 2 + 70, y: n.y - n.h / 2 + 10 } : { x: n.x, y: n.y + 10 }) : { x: n.x, y: n.y - n.h / 2 + (n._filas ? n._filas[n._filas.length - 1].dy : n.h / 2) },
   alDobleClic: editarRenglon,
-  revisar: (nodes, edges) => revisarClases(nodes, edges, paqueteDe),
+  revisar: (nodes, edges) => revisarClases(nodes, edges, contenedorDe),
   panel: panelClases,
 };
 /* Doble clic en un compartimento: edita ese renglón o, más abajo del último, agrega uno. Vacío, lo borra */

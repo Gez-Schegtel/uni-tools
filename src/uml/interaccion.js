@@ -180,12 +180,16 @@ function tocaCaja([a, b], R) {
   return true;
 }
 /* ---- doble clic: el nombre (o el renglón que se tocó), sobre la hoja ---- */
+/* La relación que está ahí, también si lo que se tocó es el tirador de uno de sus tramos */
+function relacionEn(t) {
+  const g = cerca(t, "[data-eid],[data-seg-id]");
+  return g && getEdge(g.getAttribute("data-eid") || g.getAttribute("data-seg-id"));
+}
 svg.addEventListener("dblclick", ev => {
-  const eg = cerca(ev.target, "[data-eid]"), ng = cerca(ev.target, "[data-id]"), w = toWorld(ev);
+  const e = relacionEn(ev.target), ng = cerca(ev.target, "[data-id]"), w = toWorld(ev);
   if (UML.alDobleClic && UML.alDobleClic(ev.target, w)) return;
-  if (eg) {
-    const e = getEdge(eg.getAttribute("data-eid"));
-    if (!e || !UML.relaciones[e.type].conNombre) return;
+  if (e) {
+    if (!UML.relaciones[e.type].conNombre) return;
     const p = mitadDe(e.pts); S.selEdges = [e.id]; S.sel = []; render();
     return editarEnLaHoja(p.x, p.y, e.label, 170, v => e.label = v);
   }

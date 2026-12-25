@@ -81,6 +81,7 @@ a.btn{text-decoration:none;color:inherit;font-size:12px;line-height:normal}
   box-shadow:0 8px 24px rgba(var(--sombra),.2);outline:none}
 /* En pantallas angostas el panel flota sobre la hoja en vez de comerle el ancho */
 @media (max-width:720px){
+  .group{flex-wrap:wrap;min-width:0}               /* un grupo abierto con muchos botones no se sale de la pantalla */
   main{position:relative}
   #inspector{position:absolute;top:0;right:0;bottom:0;z-index:6;width:min(300px,86vw);
     box-shadow:-8px 0 24px rgba(var(--sombra),.14)}
@@ -219,7 +220,9 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent-soft);bor
 /* anclada arriba: si al escribir cambia lo que hay más abajo, lo de arriba no se corre debajo del mouse */
 #ov-mas.ancha{align-items:flex-start}
 #ov-mas.ancha .modal{margin-top:3vh}
-#mas-pie{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:16px}
+/* los botones quedan a la vista aunque lo de arriba sea largo */
+#mas-pie{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;position:sticky;bottom:-22px;z-index:1;
+  margin:16px -24px -22px;padding:12px 24px;background:var(--paper);border-top:1px solid var(--line-2)}
 #mas-cuerpo h3{font-size:12.5px;margin:18px 0 6px}
 #mas-cuerpo p{font-size:12.5px;line-height:1.5}
 .fuente{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font-size:12.5px;margin-bottom:12px}
@@ -2444,13 +2447,14 @@ const LARGO_PUNTA = { abierta: 11, triangulo: 15, rombo: 20, romboLleno: 20, lle
 /* ---------- por dónde sale una línea de una figura ----------
    El punto del borde al salir desde P (adentro) en la dirección u */
 function salida(n, P, u) {
-  if (n.type === "caso") {
+  const forma = (UML.tipos[n.type] || {}).forma;   // un punto suelto no es de ningún tipo
+  if (forma === "elipse") {
     const a = n.w / 2, b = n.h / 2, px = P.x - n.x, py = P.y - n.y;
     const A = (u.x / a) ** 2 + (u.y / b) ** 2, B = 2 * (px * u.x / a ** 2 + py * u.y / b ** 2), C = (px / a) ** 2 + (py / b) ** 2 - 1;
     const t = (-B + Math.sqrt(Math.max(0, B * B - 4 * A * C))) / (2 * A);
     return { x: P.x + u.x * t, y: P.y + u.y * t };
   }
-  if (n.type === "naria") {                         // rombo
+  if (forma === "rombo") {
     const a = n.w / 2, b = n.h / 2, t = 1 / ((Math.abs(u.x) / a + Math.abs(u.y) / b) || 1);
     return { x: n.x + u.x * t, y: n.y + u.y * t };
   }
@@ -2629,6 +2633,17 @@ const esContenedor = (n) => !!tipoUML(n).contiene;
 function contenidos(n) {
   const R = rectOf(n);
   return S.nodes.filter(m => { if (m === n) return false; const q = rectOf(m); return q.l >= R.l && q.r <= R.r && q.t >= R.t && q.b <= R.b && !(esContenedor(m) && m.w * m.h >= n.w * n.h); });
+}
+/* El id del contenedor más chico que encierra al elemento, o "": el espacio de nombres de una clase
+   (7.4) o el estado compuesto del que otro es subestado */
+function contenedorDe(n) {
+  const R = rectOf(n);
+  let r = "", area = Infinity;
+  for (const p of S.nodes) if (p !== n && esContenedor(p) && p.w * p.h < area && !(esContenedor(n) && n.w * n.h >= p.w * p.h)) {
+    const P = rectOf(p);
+    if (R.l >= P.l && R.r <= P.r && R.t >= P.t && R.b <= P.b) { r = p.id; area = p.w * p.h; }
+  }
+  return r;
 }
 /* ======================= los elementos y los mensajes =======================
    Notación de UML 2.5.1: 17.2.4, 17.3.4, 17.4.4, 17.6.4, 17.7.4 y 17.8. El tiempo va para
@@ -3255,7 +3270,7 @@ const seccionDiagrama = () => ({ titulo: "Diagrama", campos: [
   { id: "f-marco-ver", de: S.marco, k: "ver", et: `Marco con encabezado «${UML.marco}»`, tipo: "casilla" },
   ...(S.marco.ver ? [{ id: "f-marco-nombre", de: S.marco, k: "nombre", et: "Nombre", tipo: "texto", pista: "nombre del diagrama" }] : []) ] });
 function renderInspector() {
-  if (inspLock) return;
+  if (inspLock || UML.panelPropio && UML.panelPropio()) return;
   const uno = S.sel.length + S.selEdges.length === 1 ? getNode(S.sel[0]) || getEdge(S.selEdges[0]) : null;
   const varios = S.sel.map(getNode).concat(S.selEdges.map(getEdge)).filter(Boolean);
   const secciones = uno ? UML.panel(uno) : varios.length ? [] : [seccionDiagrama()].concat(UML.panelVacio ? UML.panelVacio() : []);
@@ -3626,12 +3641,16 @@ function tocaCaja([a, b], R) {
   return true;
 }
 /* ---- doble clic: el nombre (o el renglón que se tocó), sobre la hoja ---- */
+/* La relación que está ahí, también si lo que se tocó es el tirador de uno de sus tramos */
+function relacionEn(t) {
+  const g = cerca(t, "[data-eid],[data-seg-id]");
+  return g && getEdge(g.getAttribute("data-eid") || g.getAttribute("data-seg-id"));
+}
 svg.addEventListener("dblclick", ev => {
-  const eg = cerca(ev.target, "[data-eid]"), ng = cerca(ev.target, "[data-id]"), w = toWorld(ev);
+  const e = relacionEn(ev.target), ng = cerca(ev.target, "[data-id]"), w = toWorld(ev);
   if (UML.alDobleClic && UML.alDobleClic(ev.target, w)) return;
-  if (eg) {
-    const e = getEdge(eg.getAttribute("data-eid"));
-    if (!e || !UML.relaciones[e.type].conNombre) return;
+  if (e) {
+    if (!UML.relaciones[e.type].conNombre) return;
     const p = mitadDe(e.pts); S.selEdges = [e.id]; S.sel = []; render();
     return editarEnLaHoja(p.x, p.y, e.label, 170, v => e.label = v);
   }
@@ -3880,6 +3899,7 @@ function teclaPropia(k, ev) {
 }
 function alEscape() {
   if (drag) cancelarDrag();                        // lo que se estaba arrastrando vuelve a su lugar
+  else if (UML.alEscape && UML.alEscape()) return;
   if (herr) setHerr(null); else { S.sel = []; S.selEdges = []; }
   render();
 }

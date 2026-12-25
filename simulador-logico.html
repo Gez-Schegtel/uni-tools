@@ -81,6 +81,7 @@ a.btn{text-decoration:none;color:inherit;font-size:12px;line-height:normal}
   box-shadow:0 8px 24px rgba(var(--sombra),.2);outline:none}
 /* En pantallas angostas el panel flota sobre la hoja en vez de comerle el ancho */
 @media (max-width:720px){
+  .group{flex-wrap:wrap;min-width:0}               /* un grupo abierto con muchos botones no se sale de la pantalla */
   main{position:relative}
   #inspector{position:absolute;top:0;right:0;bottom:0;z-index:6;width:min(300px,86vw);
     box-shadow:-8px 0 24px rgba(var(--sombra),.14)}

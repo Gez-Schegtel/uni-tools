@@ -111,3 +111,14 @@ function contenidos(n) {
   const R = rectOf(n);
   return S.nodes.filter(m => { if (m === n) return false; const q = rectOf(m); return q.l >= R.l && q.r <= R.r && q.t >= R.t && q.b <= R.b && !(esContenedor(m) && m.w * m.h >= n.w * n.h); });
 }
+/* El id del contenedor más chico que encierra al elemento, o "": el espacio de nombres de una clase
+   (7.4) o el estado compuesto del que otro es subestado */
+function contenedorDe(n) {
+  const R = rectOf(n);
+  let r = "", area = Infinity;
+  for (const p of S.nodes) if (p !== n && esContenedor(p) && p.w * p.h < area && !(esContenedor(n) && n.w * n.h >= p.w * p.h)) {
+    const P = rectOf(p);
+    if (R.l >= P.l && R.r <= P.r && R.t >= P.t && R.b <= P.b) { r = p.id; area = p.w * p.h; }
+  }
+  return r;
+}

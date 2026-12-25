@@ -31,7 +31,7 @@ const seccionDiagrama = () => ({ titulo: "Diagrama", campos: [
   { id: "f-marco-ver", de: S.marco, k: "ver", et: `Marco con encabezado «${UML.marco}»`, tipo: "casilla" },
   ...(S.marco.ver ? [{ id: "f-marco-nombre", de: S.marco, k: "nombre", et: "Nombre", tipo: "texto", pista: "nombre del diagrama" }] : []) ] });
 function renderInspector() {
-  if (inspLock) return;
+  if (inspLock || UML.panelPropio && UML.panelPropio()) return;
   const uno = S.sel.length + S.selEdges.length === 1 ? getNode(S.sel[0]) || getEdge(S.selEdges[0]) : null;
   const varios = S.sel.map(getNode).concat(S.selEdges.map(getEdge)).filter(Boolean);
   const secciones = uno ? UML.panel(uno) : varios.length ? [] : [seccionDiagrama()].concat(UML.panelVacio ? UML.panelVacio() : []);

@@ -81,7 +81,7 @@ for (const archivo of DIAGRAMAS) {
     test("un documento de otra herramienta se rechaza sin tocar el que está abierto", async ({ page }) => {
       const antes = await page.evaluate(() => [JSON.stringify(docDatos()), undoStack.length]);
       const [propia, noEs] = await page.evaluate(() => [HERRAMIENTA.clave, HERRAMIENTA.textos.noEsDoc]);
-      for (const clave of ["bloque", "simulador", "senales", "lgr", "casos", "clases", "secuencia"].filter((c) => c !== propia)) {
+      for (const clave of ["bloque", "simulador", "senales", "lgr", "casos", "clases", "secuencia", "estados", "pantallas"].filter((c) => c !== propia)) {
         await page.evaluate(([c, d]) => abrirTexto(JSON.stringify(Object.assign(JSON.parse(d), { herramienta: c })), "x"), [clave, antes[0]]);
         await expect(page.locator("#toast")).toContainText(noEs);
         expect(await page.evaluate(() => [JSON.stringify(docDatos()), undoStack.length])).toEqual(antes);
@@ -143,7 +143,8 @@ for (const archivo of DIAGRAMAS) {
     });
 
     test("lo escrito en el panel entra al historial aunque se siga con un clic en la hoja", async ({ page }) => {
-      await page.evaluate(() => { const n = nodosDe()[0]; S.sel = [n.id]; n.x += 20; commit(); render(); });
+      // el primero que tenga algo para escribir (el inicial de una máquina de estados no tiene nombre)
+      await page.evaluate(() => { for (const n of nodosDe()) { S.sel = [n.id]; render(); if (document.querySelector("#insp input[type=text], #insp textarea")) { n.x += 20; break; } } commit(); render(); });
       const antes = await page.evaluate(() => [JSON.stringify(docDatos()), undoStack.length]);
       const campo = page.locator("#insp input[type=text]:visible, #insp textarea:visible").first();
       await campo.click(); await page.keyboard.press("End"); await page.keyboard.type("Z");

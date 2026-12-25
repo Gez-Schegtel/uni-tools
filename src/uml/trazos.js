@@ -65,13 +65,14 @@ const LARGO_PUNTA = { abierta: 11, triangulo: 15, rombo: 20, romboLleno: 20, lle
 /* ---------- por dónde sale una línea de una figura ----------
    El punto del borde al salir desde P (adentro) en la dirección u */
 function salida(n, P, u) {
-  if (n.type === "caso") {
+  const forma = (UML.tipos[n.type] || {}).forma;   // un punto suelto no es de ningún tipo
+  if (forma === "elipse") {
     const a = n.w / 2, b = n.h / 2, px = P.x - n.x, py = P.y - n.y;
     const A = (u.x / a) ** 2 + (u.y / b) ** 2, B = 2 * (px * u.x / a ** 2 + py * u.y / b ** 2), C = (px / a) ** 2 + (py / b) ** 2 - 1;
     const t = (-B + Math.sqrt(Math.max(0, B * B - 4 * A * C))) / (2 * A);
     return { x: P.x + u.x * t, y: P.y + u.y * t };
   }
-  if (n.type === "naria") {                         // rombo
+  if (forma === "rombo") {
     const a = n.w / 2, b = n.h / 2, t = 1 / ((Math.abs(u.x) / a + Math.abs(u.y) / b) || 1);
     return { x: n.x + u.x * t, y: n.y + u.y * t };
   }
