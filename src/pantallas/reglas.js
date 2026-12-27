@@ -16,12 +16,15 @@ function repartirEnHojas(nodes, dentroDe) {
   return hojas;
 }
 const celdas = (t) => String(t).split("|").map(x => x.trim());
+/* Una línea de detalle: las columnas y, en el segundo renglón, la dimensión de cada una */
+function columnasDe(n) { return celdas(n.label.split("\n")[0]); }
+function dimensionesDe(n) { const d = celdas(n.label.split("\n")[1] || ""); return columnasDe(n).map((_, i) => d[i] || ""); }
 /* Los datos variables y los textos fijos de un informe */
 function datosDelLayout(dentro) {
   const datos = [], fijos = [];
   for (const n of dentro) {
     if (n.type === "dato") datos.push(...(n.partes === "pagina" ? n.label.split("/").map(t => t.trim()) : [n.label.trim()]));
-    if (n.type === "detalle") datos.push(...celdas(n.label));
+    if (n.type === "detalle") datos.push(...columnasDe(n));
     if (n.type === "texto" || n.type === "grupo") fijos.push(n.label.replace(/:\s*$/, "").trim());
   }
   return { datos: datos.filter(Boolean), fijos: fijos.filter(Boolean) };
@@ -86,7 +89,12 @@ function revisarInforme(hoja, dentro, poner) {
   if (!dentro.some(n => n.type === "texto" && (n.negrita || +n.tam >= 16))) sug("no se ve el título");
   if (!hay(/pagina|hoja/) && !dentro.some(n => n.partes === "pagina")) sug("falta el número de página");
   if (!hay(/fecha|emision|emitido|dia/) && !dentro.some(n => n.partes === "fecha")) sug("falta la fecha de emisión");
-  for (const n of dentro) if (n.type === "detalle" && celdas(n.label).some(c => !c)) poner(n, "sugerencia", "layout", "Hay una columna sin nombre");
+  if (!hoja.papel) sug("falta decir el tamaño y la orientación de la hoja");
+  // la dimensión de cada dato es optativa: si se empezó a poner, se dice dónde falta. Una fecha ya la muestra
+  const medidos = dentro.flatMap(n => n.type === "detalle" ? columnasDe(n).map((t, i) => [t, dimensionesDe(n)[i]]) : n.type === "dato" && n.partes === "una" ? [[n.label.trim(), (n.medida || "").trim()]] : []);
+  const sinMedida = medidos.filter(x => !x[1] && x[0]).map(x => `«${x[0]}»`);
+  if (sinMedida.length && sinMedida.length < medidos.length) sug(`falta la dimensión de ${sinMedida.slice(0, 5).join(", ")}${sinMedida.length > 5 ? ` y ${sinMedida.length - 5} más` : ""}`);
+  for (const n of dentro) if (n.type === "detalle" && columnasDe(n).some(c => !c)) poner(n, "sugerencia", "layout", "Hay una columna sin nombre");
 }
 function revisarPantalla(hoja, dentro, nodes, poner, W, N) {
   const sug = (c, t) => poner(hoja, "sugerencia", c, `«${hoja.label}»: ${t}`), textos = dentro.filter(n => n.type === "texto").map(n => n.label);

@@ -114,8 +114,8 @@ test("clases: la revisión encuentra cada falta y cita su cláusula", () => {
   const r = (n, e = [], p) => clases.revisarClases(n, e, p);
   const A = N("a", "clase", "A", { attrs: "+x: int\n-y: T[0..*]", ops: "+f(a: int): T" }), B = N("b", "clase", "B"), I = N("i", "interfaz", "I");
   assert.deepEqual(clausulas(r([A, B, I], [E("asociacion", "a", "b", { agr: "compuesta", de: { mult: "1" }, a: { mult: "*" } }), E("realizacion", "a", "i")])), []);
-  assert.deepEqual(clausulas(r([A, B], [E("asociacion", "a", "b", { agr: "compuesta", de: { mult: "*" } })])), ["9.5.3"]);
-  assert.deepEqual(clausulas(r([A, B], [E("asociacion", "a", "b", { agr: "compartida", de: { mult: "*" } })])), []);
+  assert.deepEqual(clausulas(r([A, B], [E("asociacion", "a", "b", { agr: "compuesta", de: { mult: "*" }, a: { mult: "1" } })])), ["9.5.3"]);
+  assert.deepEqual(clausulas(r([A, B], [E("asociacion", "a", "b", { agr: "compartida", de: { mult: "*" }, a: { mult: "1" } })])), []);
   assert.deepEqual(clausulas(r([N("a", "clase", "A", { attrs: "x: ", ops: "f", recs: "g(" })])), ["10.3.4", "9.5.4", "9.6.4"]);
   assert.deepEqual(clausulas(r([A, B], [E("generalizacion", "a", "b"), E("generalizacion", "b", "a")])), ["9.9.4"]);
   assert.deepEqual(clausulas(r([A, I], [E("generalizacion", "a", "i"), E("realizacion", "i", "a")])), ["10.4", "9.9.4"]);
@@ -125,6 +125,31 @@ test("clases: la revisión encuentra cada falta y cita su cláusula", () => {
   assert.deepEqual(clonar(r([N("e", "enum", "E", { lits: "" })])).map(o => o.nivel), ["sugerencia"]);
 });
 
+test("clases: las sugerencias de diseño, una de cada una para todo el diagrama (SPEC-73)", () => {
+  const r = (n, e) => clonar(clases.revisarClases(n, e)).map(o => [o.clausula, o.nivel, o.texto]), mult = { de: { mult: "1" }, a: { mult: "*" } };
+  const C = ["A", "B", "C", "D", "E", "F"].map(x => N(x, "clase", x)), en = (mas) => C.slice(1).map(c => E("asociacion", "A", c.id, mas));
+  let o = r(C, en({ de: { mult: "1" } }));
+  assert.deepEqual(o.map(x => x.slice(0, 2)), [["7.5.4", "sugerencia"], ["diseño", "sugerencia"]]); assert.match(o[0][2], /«A» y «B», .* y 1 más/); assert.match(o[1][2], /^No tienen nombre ni rol las asociaciones/);
+  // alcanza con el nombre, un rol, la clase asociación o el rombo; y si sólo se va hacia un lado, la del otro no se pide
+  for (const mas of [{ label: "tiene" }, { a: { mult: "*", rol: "-hijos" } }, { clase: "C" }, { agr: "compuesta" }]) assert.deepEqual(r([C[0], C[1]], [E("asociacion", "A", "B", { ...mult, ...mas })]), [], JSON.stringify(mas));
+  assert.deepEqual(r([C[0], C[1]], [E("asociacion", "A", "B", { label: "usa", a: { mult: "1", nav: "si" } })]), []);
+  // la pantalla con su control y el control con la clase raíz se entienden solas
+  assert.deepEqual(r([N("u", "clase", "UIPrestar"), N("k", "clase", "CTRLPrestar"), N("b", "clase", "Biblioteca")], [E("asociacion", "u", "k", mult), E("asociacion", "k", "b", mult)]), []);
+  // el tipo de un atributo que ya es una clase del diagrama; la propia clase (Singleton) o una enumeración, no
+  o = r([N("p", "clase", "Pedido", { attrs: "- cliente: Cliente\n- lineas: List<Linea>\n- estado: Estado\n- otro: Pedido\n- x: int" }), N("c", "clase", "Cliente"), N("l", "clase", "Linea"), N("e", "enum", "Estado", { lits: "UNO" })], []);
+  assert.equal(o.length, 1); assert.match(o[0][2], /«cliente» de «Pedido», «lineas» de «Pedido»: sus tipos son clases/);
+});
+test("secuencia: el control dirige y la persona usa la pantalla, si las líneas se llaman así (SPEC-73)", () => {
+  const L = (id, x, label, type = "linea") => N(id, type, label, { x, y: 40, w: 80, h: 30 }), M = (type, a, b, y, label = "m()") => E(type, a, b, { y, label });
+  const base = [L("s", 0, "Socia", "actor"), L("u", 100, ": UIPrestar"), L("k", 200, ": CTRLPrestar"), L("p", 300, "p : Prestamo")];
+  const r = (e, n = base) => clonar(sec.revisarSecuencia(n, e)).map(o => [o.clausula, o.nivel, o.texto.split(":")[0]]);
+  assert.deepEqual(r([M("sinc", "s", "u", 80), M("sinc", "u", "k", 100), M("sinc", "k", "p", 120), M("sinc", "k", "u", 140), M("crear", "s", "k", 60, "")]), []);
+  assert.equal(r([M("sinc", "p", "k", 100), M("sinc", "p", "k", 120)]).length, 1);          // una vez por par
+  assert.deepEqual(r([M("sinc", "p", "k", 100)]), [["diseño", "sugerencia", "«p "]]);
+  assert.match(clonar(sec.revisarSecuencia(base, [M("sinc", "s", "k", 100)]))[0].texto, /una persona usa la pantalla/);
+  assert.deepEqual(r([M("sinc", "s", "k", 100)], base.filter(n => n.id !== "u")), []);         // sin pantalla dibujada, no se dice
+  for (const [t, papel] of [["UIPrestar", "pantalla"], ["UI_Prestar", "pantalla"], ["Uisge", ""], ["CTRLPrestar", "control"], ["ControladorPrestar", "control"], ["Controles", ""], ["Prestamo", ""]]) assert.equal(u.papelDeClase(t), papel, t);
+});
 test("clases: miembros repetidos, privados en una interfaz y las confusiones de siempre", () => {
   const r = (tipo, mas) => clonar(clases.revisarClases([N("a", tipo, "A", mas)], [])).map(o => [o.clausula, o.nivel]), S = "sugerencia";
   assert.deepEqual(r("interfaz", { ops: "-f()\n+g()\nh()" }), [["10.5.5.5", "error"]]);

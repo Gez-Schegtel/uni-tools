@@ -19,12 +19,12 @@ simularlos y exportarlos. Todo corre en el navegador, sin instalar nada ni neces
 
 ### UML
 
-Con la notación de **UML 2.5.1**, la última versión publicada por la OMG. Una **revisión** señala lo que no cumple la norma y nombra la cláusula.
+Con la notación de **UML 2.5.1**, la última versión publicada por la OMG. Una **revisión** señala lo que no cumple la norma y nombra la cláusula. Las convenciones de diseño, que no son de la norma, van aparte como sugerencias.
 
 | Herramienta | Para qué sirve |
 |---|---|
-| **Casos de uso** (`uml-casos-de-uso.html`) | Actores, casos con puntos de extensión, el sistema, asociaciones con multiplicidad, «include», «extend» con su condición y generalización. No deja crear las relaciones que la norma prohíbe. Cada caso puede llevar su descripción, con el camino básico y los alternativos. |
-| **Clases** (`uml-clases.html`) | Clases, interfaces, enumeraciones, tipos de dato y paquetes; atributos y operaciones con la sintaxis de la norma; asociación, agregación, composición, herencia, realización y dependencia; roles, multiplicidades, navegabilidad, calificadores, clase asociación y n-arias. Las líneas esquivan las clases y se pueden correr a mano. Además: tarjetas CRC, once patrones de diseño para insertar y el código que sale del diagrama. |
+| **Casos de uso** (`uml-casos-de-uso.html`) | Actores, casos con puntos de extensión, el sistema, asociaciones con multiplicidad, «include», «extend» con su condición y generalización. No deja crear las relaciones que la norma prohíbe. Cada caso puede llevar su descripción, con pre y poscondición, el camino estándar y los alternativos. |
+| **Clases** (`uml-clases.html`) | Clases, interfaces, enumeraciones, tipos de dato y paquetes; atributos y operaciones con la sintaxis de la norma; asociación, agregación, composición, herencia, realización y dependencia; roles, multiplicidades, navegabilidad, calificadores, clase asociación, `{xor}` y n-arias. Las líneas esquivan las clases y se pueden correr a mano. Además: tarjetas CRC, once patrones de diseño para insertar y el código que sale del diagrama. |
 | **Secuencia** (`uml-secuencia.html`) | Líneas de vida, mensajes sincrónicos, asincrónicos, de respuesta, creación y destrucción, perdidos y encontrados; las barras de ejecución se arman solas; fragmentos combinados (`alt`, `opt`, `loop`, `par`…) con sus operandos y guardas. Compara los mensajes con el diagrama de clases y dice qué operaciones faltan. |
 | **Máquina de estados** (`uml-estados.html`) | Estados simples y compuestos, transiciones con evento, guarda y efecto, decisión e historia. Se puede **hacer andar** evento por evento y ver la tabla de estados y eventos. |
 
@@ -32,7 +32,7 @@ Con la notación de **UML 2.5.1**, la última versión publicada por la OMG. Una
 
 | Herramienta | Para qué sirve |
 |---|---|
-| **Informes y pantallas** (`informes-y-pantallas.html`) | El layout de un informe y su estructura en Warnier-Orr, que se escribe con sangría y se compara con el layout; y pantallas con sus decisiones de diseño numeradas. |
+| **Informes y pantallas** (`informes-y-pantallas.html`) | El layout de un informe, con su papel y la dimensión de cada dato, y su estructura en Warnier-Orr, que se escribe con sangría y se compara con el layout; y pantallas con sus decisiones de diseño numeradas. |
 
 Lo que tienen en común las herramientas de diagramas (el LGR y la respuesta en frecuencia son calculadoras: no tienen elementos para editar. El LGR también tiene Inicio, la ayuda con **?**, autoguardado, Guardar y Abrir en JSON o SVG, y exportación a SVG y PNG):
 

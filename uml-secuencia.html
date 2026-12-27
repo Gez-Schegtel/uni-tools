@@ -2083,6 +2083,11 @@ function leerCiclo(t0) {
 }
 /* Un compartimento es un texto con un miembro por renglón */
 const renglonesDe = (t) => String(t || "").split("\n").filter(x => x.trim());
+/* Qué papel cumple una clase por cómo se llama: UIPrestar y CTRLPrestar son la pantalla y el control del
+   caso de uso «Prestar». UML no fija esos nombres: son una convención del diseño */
+function papelDeClase(t) {
+  return /^(UI|IU|GUI|Pantalla|Ventana|Formulario)(?![a-z])/.test(t) ? "pantalla" : /^(CTRL|Ctrl|Control|Controlador|Controladora)(?![a-z])/.test(t) ? "control" : "";
+}
 const esClasificador = (n) => ["clase", "interfaz", "enum", "dato"].includes(n.type);
 /* ======================= ciclos entre relaciones =======================
    Los grupos de elementos que se alcanzan entre sí siguiendo relaciones de ese tipo (una herencia
@@ -2129,7 +2134,7 @@ function claseDeLinea(n, existe) {
   const clase = g ? g[1] : r.tipo || (existe && existe(r.nombre) ? r.nombre : "");
   return clase ? { clase, coleccion: !!g || r.selector === "*" || /\(\s*\*\s*\)$/.test(r.nombre) } : null;
 }
-const DE_COLECCION = new Set(["create", "crear", "new", "destroy", "destruir", "add", "agregar", "remove", "quitar", "eliminar", "get", "getall", "obtener", "set", "next", "siguiente", "hasnext", "first", "primero", "size", "cantidad", "contains", "contiene", "isempty", "estavacia", "iterator"]);
+const DE_COLECCION = new Set(["create", "crear", "new", "destroy", "destruir", "add", "agregar", "rem", "remove", "quitar", "eliminar", "get", "getall", "obtener", "set", "next", "siguiente", "hasnext", "first", "primero", "size", "cantidad", "contains", "contiene", "isempty", "estavacia", "iterator"]);
 const CONSTRUCTORES = new Set(["create", "crear", "new", "<<create>>", "«create»"]), DESTRUCTORES = new Set(["destroy", "destruir", "delete", "«destroy»"]);
 const parejo = (t) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 /* Cuántos cambios de una letra hay entre dos nombres, hasta 3 */
@@ -2354,6 +2359,10 @@ function pieDe(n, mensajes, ejs, nodes) {
   return y;
 }
 
+function papelDe(n) {
+  const r = leerLineaDeVida(n.label);
+  return n.type === "actor" ? "actor" : r.error ? "" : papelDeClase(r.tipo || r.nombre);
+}
 function revisarSecuencia(nodes, edges) {
   const obs = [], ver = (o, clausula, texto, nivel) => obs.push({ id: o.id, nivel: nivel || "error", texto, clausula });
   const lineas = nodes.filter(esLinea), porId = new Map(nodes.map(n => [n.id, n]));
@@ -2386,6 +2395,15 @@ function revisarSecuencia(nodes, edges) {
   const contesta = parejas(msj, excluyen, m => m.type === "sinc" || m.type === "asinc");
   for (const m of msj) if (m.type === "resp" && !contesta.has(m))
     ver(m, "17.4.3", `La respuesta ${rot(m)} de ${quien(m.from)} no contesta ninguna llamada de ${quien(m.to)}`);
+  // quién le pide a quién, cuando las líneas se llaman como la pantalla o el control. Una vez por par
+  const hayPantalla = lineas.some(n => papelDe(n) === "pantalla"), dichos = new Set();
+  for (const m of msj) if ((m.type === "sinc" || m.type === "asinc") && m.from.id && m.to.id && m.from.id !== m.to.id) {
+    const a = porId.get(m.from.id), b = porId.get(m.to.id), k = m.from.id + "|" + m.to.id;
+    if (!a || !b || dichos.has(k)) continue;
+    const pa = papelDe(a), pb = papelDe(b);
+    if (!pa && pb === "control") { dichos.add(k); ver(m, "diseño", `${nombre(a)} le pide ${rot(m)} a ${nombre(b)}: es el control el que dirige a los demás, y no al revés`, "sugerencia"); }
+    if (pa === "actor" && pb !== "pantalla" && pb !== "actor" && hayPantalla) { dichos.add(k); ver(m, "diseño", `${nombre(a)} le manda ${rot(m)} a ${nombre(b)}: una persona usa la pantalla, y la pantalla le avisa al control`, "sugerencia"); }
+  }
   const frags = nodes.filter(n => n.type === "frag");
   for (const f of frags) {
     const F = cajaDe(f), adentro = (n) => n.x > F.l && n.x < F.r, k = operandosDe(f);
@@ -2651,8 +2669,9 @@ function insertar(cop, desp) {
     const c = clonar(guardable(n)); c.id = map[n.id] = uid("n"); c.x += dx; c.y += dy;
     S.nodes.push(c); medirNodo(c); nuevos.push(c.id);
   }
+  for (const e of cop.edges) map[e.id] = uid("e");  // antes de copiarlas: una puede nombrar a otra
   for (const e of cop.edges) {
-    const c = clonar(guardable(e)); c.id = uid("e");
+    const c = clonar(guardable(e)); c.id = map[e.id];
     for (const x of [c.from, c.to]) if (x.id) x.id = map[x.id]; else x.x += dx;
     if (c.manual) c.manual.c = c.manual.c.map(v => v + desp);      // las dos coordenadas se corren lo mismo
     if (UML.alPegar) UML.alPegar(c, map, dx, dy);

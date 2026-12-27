@@ -41,9 +41,14 @@ test("lo de adentro de un estado (14.2.4.4) y varias transiciones en una flecha"
   assert.deepEqual(lee("entry / setEchoInvisible()"), { tipo: "entry", accion: "setEchoInvisible()" });     // figura 14.6
   assert.deepEqual(lee("DO/contar"), { tipo: "do", accion: "contar" });
   assert.deepEqual(lee("character / handleCharacter()"), { tipo: "interna", disparadores: ["character"], guarda: "", efecto: "handleCharacter()" });
-  assert.match(lee("exit").error, /le falta la \//); assert.match(lee("mostrar menú").error, /falta decir qué hace/); assert.match(lee("/ guardar").error, /falta entry/);
+  // lo que hace es optativo, en las dos sintaxis de 14.2.4.4; con la barra puesta, no
+  assert.deepEqual(lee("exit"), { tipo: "exit", accion: "" }); assert.deepEqual(lee("cargar [abierto]"), { tipo: "interna", disparadores: ["cargar"], guarda: "abierto", efecto: "" });
+  assert.match(lee("exit /").error, /falta lo que hace/); assert.match(lee("cargar /").error, /falta lo que hace/); assert.match(lee("/ guardar").error, /falta entry/);
   assert.deepEqual(clonar(M.transicionesDe("pagar\n[completo]\n/ cerrar\ncancelar")), ["pagar [completo] / cerrar", "cancelar"]);
   assert.deepEqual(clonar(M.transicionesDe("")), [""]);
+  // una guarda larga partida en dos renglones es una sola transición
+  assert.deepEqual(clonar(M.transicionesDe("[hay lugar\ny está al día]\n/ mostrar\nvolver")), ["[hay lugar y está al día] / mostrar", "volver"]);
+  assert.deepEqual(clonar(M.transicionesDe("pagar [ok\ncancelar")).map((x) => !!M.leerTransicion(x).error), [true]);      // si nunca se cierra, se dice
 });
 
 /* La figura 14.2 de la norma: S11 -sig/t1-> salida de S1 -/t2-> borde de T1 -/t3-> T111. Sin puntos de
@@ -112,6 +117,13 @@ test("la tabla de estados por eventos pasa por las decisiones", () => {
   assert.deepEqual(r.filas, [{ id: "A", celdas: [[{ guarda: "", efecto: "mostrar", a: "" }], pago, pago, []] }, { id: "B", celdas: [[], [], [], [{ guarda: "", efecto: "", a: "f" }]] }]);
 });
 
+test("un evento interno sin acción vale: se sugiere, no se marca, y al ocurrir no hace nada (14.2.4.4)", () => {
+  const nodos = (acts) => [n("i", "inicial"), n("A", "estado", "Armando", { acts }), n("f", "final")], flechas = [t("1", "i", "A"), t("2", "A", "f", "cerrar")];
+  const rev = (acts) => clonar(M.revisarEstados(nodos(acts), flechas, () => "")).map((o) => [o.nivel, o.clausula, o.texto]);
+  for (const x of ["sumar una silla", "exit"]) { const r = rev(x); assert.equal(r.length, 1); assert.deepEqual(r[0].slice(0, 2), ["sugerencia", "14.2.4.4"]); }
+  assert.match(rev("sumar una silla")[0][2], /do \/ sumar una silla/); assert.deepEqual(rev("sumar una silla / anotar\nexit / avisar"), []);
+  const r = andar(armar(nodos("sumar una silla"), flechas), "sumar una silla"); assert.equal(r.est.donde, "A"); assert.deepEqual(hechos(r), []);
+});
 test("la revisión nombra la cláusula y no marca lo que está bien", () => {
   const rev = (nodes, edges, dentro = {}) => clonar(M.revisarEstados(nodes, edges, (x) => dentro[x.id] || ""));
   const cl = (r, nivel) => r.filter((o) => !nivel || o.nivel === nivel).map((o) => o.clausula).sort();

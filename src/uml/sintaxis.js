@@ -209,4 +209,9 @@ function leerCiclo(t0) {
 }
 /* Un compartimento es un texto con un miembro por renglón */
 const renglonesDe = (t) => String(t || "").split("\n").filter(x => x.trim());
+/* Qué papel cumple una clase por cómo se llama: UIPrestar y CTRLPrestar son la pantalla y el control del
+   caso de uso «Prestar». UML no fija esos nombres: son una convención del diseño */
+function papelDeClase(t) {
+  return /^(UI|IU|GUI|Pantalla|Ventana|Formulario)(?![a-z])/.test(t) ? "pantalla" : /^(CTRL|Ctrl|Control|Controlador|Controladora)(?![a-z])/.test(t) ? "control" : "";
+}
 const esClasificador = (n) => ["clase", "interfaz", "enum", "dato"].includes(n.type);

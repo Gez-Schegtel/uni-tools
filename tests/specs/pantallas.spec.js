@@ -31,6 +31,8 @@ test("un informe desde cero con la paleta, y su Warnier-Orr se compara solo", as
   await poner("t", 200, 40, "Ventas del mes"); await page.check("#f-negrita");
   await poner("d", 460, 40, "Número de página"); await poner("d", 460, 80, "Fecha de emisión");
   await poner("k", 280, 180, "Producto | Importe"); await poner("d", 460, 340, "Total general");
+  await expect(page.locator("#b-rev")).toHaveText("1 sugerencia");                       // falta decir en qué papel va
+  await page.evaluate(() => { S.sel = [S.nodes[0].id]; render(); }); await page.selectOption("#f-papel", "a4-h");
   await expect(page.locator("#b-rev")).toHaveText("Sin observaciones");
   await poner("w", 800, 200);
   await page.click("#b-revision");
@@ -112,6 +114,25 @@ test("cambiar de informe a celular cambia el tamaño de siempre, pero no uno ele
   await cargar(page, [HOJA]); await page.evaluate(() => { S.sel = ["h"]; render(); });
   await page.selectOption("#f-clase", "celular"); let n = await nodo(page, "h"); expect([n.w, n.h, n.x - n.w / 2, n.y - n.h / 2]).toEqual([300, 540, 0, 0]);
   await page.evaluate(() => { getNode("h").w = 340; commit(); render(); }); await page.selectOption("#f-clase", "informe"); n = await nodo(page, "h"); expect([n.w, n.h]).toEqual([340, 540]);
+});
+
+test("el papel del informe le da su proporción a la hoja, sin dejar nada afuera, y se dibuja al lado del nombre", async ({ page }) => {
+  await cargar(page, [HOJA]); await page.evaluate(() => { S.sel = ["h"]; render(); });
+  await page.selectOption("#f-papel", "a4-h"); let n = await nodo(page, "h"); expect([n.w, n.h, n.x - n.w / 2, n.y - n.h / 2]).toEqual([560, 400, 0, 0]);
+  await expect(page.locator('[data-id="h"]')).toContainText("A4 apaisada (297 × 210 mm)");
+  await page.selectOption("#f-papel", "a4"); n = await nodo(page, "h"); expect([n.w, n.h, n.y - n.h / 2]).toEqual([560, 790, 0]);
+  await page.evaluate(() => { insertar({ nodes: [{ id: "q", type: "texto", x: 200, y: 700, label: "Pie", tam: "13", lado: "izquierda" }], edges: [] }, 0); S.sel = ["h"]; commit(); render(); });
+  await page.selectOption("#f-papel", "a4-h"); const dentro = await page.evaluate(() => contenidos(getNode("h")).length); expect(dentro).toBe(1);
+  await page.selectOption("#f-clase", "pantalla"); await expect(page.locator("#f-papel")).toHaveCount(0);
+});
+
+test("la dimensión de cada dato se escribe en la cubeta y no es un dato más", async ({ page }) => {
+  await cargar(page, [HOJA, ["d", "dato", 100, 60, "Sucursal", { w: 160 }], ["k", "detalle", 280, 160, "Código | Producto\n9(6) | X(30)", { w: 500, titulos: true }], ["p", "dato", 460, 60, "Número de página / Total de páginas", { w: 120, partes: "pagina" }]]);
+  await page.evaluate(() => { S.sel = ["d"]; render(); }); await page.fill("#f-medida", "X(20)"); await page.keyboard.press("Tab");
+  await expect(page.locator('[data-id="d"] text')).toHaveText("Sucursal X(20)"); await page.uncheck("#f-ver"); await expect(page.locator('[data-id="d"] text')).toHaveText("X(20)");
+  expect((await page.locator('[data-id="k"] text').allTextContents()).filter((t) => t !== "⋮")).toEqual(["Código", "9(6)", "9(6)", "Producto", "X(30)", "X(30)"]);
+  await page.evaluate(() => { S.sel = ["p"]; render(); }); await page.fill("#f-medida", "9(3)"); await page.keyboard.press("Tab"); expect(await page.locator('[data-id="p"] text').allTextContents()).toEqual(["9(3)", "/", "9(3)"]);
+  expect(await page.evaluate(() => datosDelLayout(S.nodes).datos)).toEqual(["Sucursal", "Código", "Producto", "Número de página", "Total de páginas"]);
 });
 
 test("doble clic: en un texto lo edita en la hoja; en un Warnier o en opciones, en el panel", async ({ page }) => {

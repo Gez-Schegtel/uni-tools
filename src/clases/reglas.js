@@ -85,6 +85,19 @@ function revisarClases(nodes, edges, paqueteDe) {
     if (e.type === "generalizacion" && a.type !== b.type) ver(e, "9.9.4", `La generalización ${entre} une elementos de distinto tipo (${NOMBRE_ELEMENTO[a.type]} y ${NOMBRE_ELEMENTO[b.type]})`);
     if (e.type === "realizacion" && b.type !== "interfaz") ver(e, "10.4", `La realización ${entre} no termina en una interfaz`);
   }
+  // de diseño, no de la norma: una sola de cada una para todo el diagrama
+  const lista = (l, t) => l.slice(0, 4).map(t).join(", ") + (l.length > 4 ? ` y ${l.length - 4} más` : ""), entreDos = (e) => `${nombre(porId.get(e.from.id))} y ${nombre(porId.get(e.to.id))}`;
+  const lineas = edges.filter(e => e.type === "asociacion" && [e.from, e.to].every(x => porId.has(x.id) && porId.get(x.id).type !== "naria"));
+  const falta = (x, otro) => !(x.mult || "").trim() && !(otro.nav === "si" && x.nav !== "si");      // si sólo se va hacia el otro lado, de éste no importa
+  const sinMult = lineas.filter(e => falta(e.from, e.to) || falta(e.to, e.from)), mudas = lineas.filter(e => ![e.from.id, e.to.id].some(id => papelDeClase(porId.get(id).label.trim())) && ![e.label, e.from.rol, e.to.rol].some(t => (t || "").trim()) && !e.clase && !e.agr);
+  if (sinMult.length) ver(sinMult[0], "7.5.4", `Falta la multiplicidad entre ${lista(sinMult, entreDos)}: sin escribirla no se sabe cuántos hay`, "sugerencia");
+  if (mudas.length) ver(mudas[0], "diseño", `No ${mudas.length === 1 ? "tiene" : "tienen"} nombre ni rol ${mudas.length === 1 ? "la asociación" : "las asociaciones"} entre ${lista(mudas, entreDos)}`, "sugerencia");
+  const dibujadas = new Map(nodes.filter(n => (n.type === "clase" || n.type === "interfaz") && n.label.trim()).map(n => [n.label.trim(), n])), repetidos = [];
+  for (const n of nodes) if (esClasificador(n)) for (const t of renglonesDe(n.attrs)) {
+    const r = leerAtributo(t), g = r.error ? "" : (/^\w+\s*<\s*([^<>]+?)\s*>$/.exec(r.tipo) || [0, r.tipo])[1], otra = dibujadas.get(g);
+    if (otra && otra !== n) repetidos.push({ n, t: `«${r.nombre}» de ${nombre(n)}` });
+  }
+  if (repetidos.length) ver(repetidos[0].n, "diseño", `${lista(repetidos, x => x.t)}: ${repetidos.length === 1 ? "su tipo es una clase" : "sus tipos son clases"} del diagrama. Se muestra con una asociación, y el atributo no se repite`, "sugerencia");
   // una sola para todo el diagrama: si se dibuja sin tipos es a propósito, y una por operación taparía lo demás
   if (sinTipo.length) ver(sinTipo[0], "9.4.4", `Hay parámetros sin tipo (la norma pide fecha: Date) en ${sinTipo.slice(0, 4).map(nombre).join(", ")}${sinTipo.length > 4 ? ` y ${sinTipo.length - 4} más` : ""}`, "sugerencia");
   for (const g of ciclos(nodes, edges, "generalizacion")) ver(g[0], "9.9.4", "La jerarquía de generalización forma un ciclo: " + g.map(nombre).join(", "));

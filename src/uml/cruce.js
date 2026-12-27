@@ -25,7 +25,7 @@ function claseDeLinea(n, existe) {
   const clase = g ? g[1] : r.tipo || (existe && existe(r.nombre) ? r.nombre : "");
   return clase ? { clase, coleccion: !!g || r.selector === "*" || /\(\s*\*\s*\)$/.test(r.nombre) } : null;
 }
-const DE_COLECCION = new Set(["create", "crear", "new", "destroy", "destruir", "add", "agregar", "remove", "quitar", "eliminar", "get", "getall", "obtener", "set", "next", "siguiente", "hasnext", "first", "primero", "size", "cantidad", "contains", "contiene", "isempty", "estavacia", "iterator"]);
+const DE_COLECCION = new Set(["create", "crear", "new", "destroy", "destruir", "add", "agregar", "rem", "remove", "quitar", "eliminar", "get", "getall", "obtener", "set", "next", "siguiente", "hasnext", "first", "primero", "size", "cantidad", "contains", "contiene", "isempty", "estavacia", "iterator"]);
 const CONSTRUCTORES = new Set(["create", "crear", "new", "<<create>>", "«create»"]), DESTRUCTORES = new Set(["destroy", "destruir", "delete", "«destroy»"]);
 const parejo = (t) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 /* Cuántos cambios de una letra hay entre dos nombres, hasta 3 */

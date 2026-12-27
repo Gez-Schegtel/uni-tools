@@ -1,7 +1,7 @@
 /* ======================= la descripción de un caso de uso =======================
    UML admite describir un caso con texto, precondiciones y poscondiciones (18.1.3.1) y no fija una
-   plantilla. Ésta es la de la cátedra (SPEC-66): actor, precondición, camino estándar numerado, caminos
-   alternativos enganchados a un paso (3.a) y poscondición. Los números no se guardan: se guarda a qué
+   plantilla. Ésta es la de la cátedra (SPEC-66 y 73): actor, precondición, poscondición, camino estándar
+   numerado y caminos alternativos enganchados a un paso (3.a). Los números no se guardan: se guarda a qué
    paso apunta cada cosa, así insertar un paso no rompe las referencias.
    Sin DOM: lo prueba tests/unidades/descripcion.test.js.
 
@@ -75,8 +75,8 @@ const parejoDesc = (t) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase
 /* Para el informe: las mismas filas como tabla de HTML (lo que se pega en un documento) y como texto */
 function filasDescripcion(n, actores) {
   const d = n.desc, num = numerarDescripcion(d), alt = (a) => [`${a.num}. ${a.cond.trim()}`].concat(a.pasos.filter(t => t.trim()).map((t, i) => `    ${a.num}.${i + 1}. ${t.trim()}`), `    ${a.num}.${a.pasos.filter(t => t.trim()).length + 1}. ${a.fin}`);
-  return [["Caso de uso", [n.label.trim()]], ["Actor" + (/[,;]| y /.test(d.actores.trim() || actores.join(", ")) ? "es" : ""), [d.actores.trim() || actores.join(", ")]], ["Precondición", d.pre.trim().split("\n")],
-    ["Camino estándar", num.pasos.filter(p => p.t.trim()).map(p => `${p.num}. ${p.t.trim()}`)], ["Caminos alternativos", num.alts.flatMap(alt)], ["Poscondición", d.pos.trim().split("\n")]]
+  return [["Descripción de caso de uso", [`«${n.label.trim()}»`]], ["Actor" + (/[,;]| y /.test(d.actores.trim() || actores.join(", ")) ? "es" : ""), [d.actores.trim() || actores.join(", ")]], ["Precondición", d.pre.trim().split("\n")], ["Poscondición", d.pos.trim().split("\n")],
+    ["Camino estándar", num.pasos.filter(p => p.t.trim()).map(p => `${p.num}. ${p.t.trim()}`)], ["Caminos alternativos", num.alts.flatMap(alt)]]
     .filter(([t, r]) => r.some(x => x.trim()) || t !== "Caminos alternativos");
 }
 function descripcionTexto(n, actores) { return filasDescripcion(n, actores).map(([t, r]) => r.length > 1 ? `${t}:\n${r.join("\n")}` : `${t}: ${r[0] || ""}`).join("\n") + "\n"; }

@@ -103,7 +103,7 @@ const ICONO_LINEA = (d, resto = "") => `<path${d ? ' class="d"' : ""} d="M2 17L3
 const PUNTA_ICONO = '<path d="M23.5 4.6L30 5l-4.2 5"/>';
 const UML = {
   marco: "uc", conMarco: false, suelto: false,
-  acciones: [{ id: "b-describir", texto: "Descripción", titulo: "Escribir la descripción del caso de uso: precondición, caminos y poscondición", al: () => describir() }],
+  acciones: [{ id: "b-describir", texto: "Descripción", titulo: "Escribir la descripción del caso de uso: precondición, poscondición y caminos", al: () => describir() }],
   tipos: {
     actor: { nombre: "Actor", tecla: "A", nuevo: () => ({ label: "Actor", forma: "monigote" }), campos: { forma: ["monigote", "rectangulo"] },
       icono: '<circle class="h" cx="17" cy="4.5" r="3"/><path d="M17 7.5v7M11.5 10h11M17 14.5l-4.5 6M17 14.5l4.5 6"/>', ayuda: "Quien usa el sistema: una persona u otro sistema" },
@@ -170,7 +170,7 @@ function panelCasos(o) {
     return [{ titulo: "Caso de uso", campos: [nombre, { de: o, k: "estereotipo", et: "Estereotipo", tipo: "texto" }] },
       { titulo: "Puntos de extensión", campos: [{ de: o, k: "puntos", et: "Uno por renglón: nombre: explicación", tipo: "area", filas: 3 }], pista: "Son los lugares donde otro caso puede extender a éste." },
       { titulo: "Descripción", campos: [{ tipo: "boton", id: "f-describir", et: hayDescripcion(o) ? "Ver la descripción…" : "Escribir la descripción…", al: () => setTimeout(() => describir(o.id)) }],
-        pista: hayDescripcion(o) ? resumenDescripcion(o.desc) : "Precondición, camino estándar, alternativos y poscondición." }];
+        pista: hayDescripcion(o) ? resumenDescripcion(o.desc) : "Precondición, poscondición, camino estándar y alternativos." }];
   }
   const a = getNode(o.from.id), b = getNode(o.to.id), nom = (n) => esc(n.label || "sin nombre");
   const s = [{ titulo: RELACION[o.type], campos: [], pista: `De <b>${nom(a)}</b> a <b>${nom(b)}</b>.` }];

@@ -21,6 +21,7 @@ function pintarDescripcion(foco) {
     <label class="dfila"><span>Caso de uso</span><select id="desc-caso">${casos.map(c => `<option value="${esc(c.id)}"${c === n ? " selected" : ""}>${esc(c.label.trim() || "sin nombre")}${hayDescripcion(c) ? " ✓" : ""}</option>`).join("")}</select></label>
     <label class="dfila"><span>Actor</span>${areaDesc("actores", d.actores, "Actor", quienes.length ? quienes.join(", ") + " (según el diagrama)" : "Quién lo inicia y quién participa")}</label>
     <label class="dfila"><span>Precondición</span>${areaDesc("pre", d.pre, "Precondición", "Qué tiene que ser cierto antes de empezar")}</label>
+    <label class="dfila"><span>Poscondición</span>${areaDesc("pos", d.pos, "Poscondición", "Qué queda cierto al terminar bien")}</label>
     <h3>Camino estándar</h3>
     <ol class="dpasos">${num.pasos.map((p, i) => `<li><span class="dnum">${p.num}</span>${areaDesc("paso-" + i, p.t, "Paso " + p.num, i ? "" : "El actor…")}<span class="dbot">${botonDesc("sube-" + i, "↑", "Subir el paso " + p.num)}${botonDesc("baja-" + i, "↓", "Bajar el paso " + p.num)}${botonDesc("alt-" + i, "+ alternativo", "Agregar un camino alternativo en el paso " + p.num)}${botonDesc("saca-" + i, "✕", "Borrar el paso " + p.num)}</span></li>`).join("")}</ol>
     <button type="button" class="btn" data-al="nuevo">Agregar un paso</button> <span class="hint">Con Enter agregás el siguiente. Podés pegar varios renglones juntos.</span>
@@ -30,7 +31,6 @@ function pintarDescripcion(foco) {
       <ol class="dpasos">${o.pasos.map((t, j) => `<li><span class="dnum">${esc(a.num)}.${j + 1}</span>${areaDesc(`ap-${a.i}-${j}`, t, `Paso ${a.num}.${j + 1}`, j ? "" : "El sistema…")}<span class="dbot">${botonDesc(`apfuera-${a.i}-${j}`, "✕", `Borrar el paso ${a.num}.${j + 1}`)}</span></li>`).join("")}</ol>
       <div class="dfin"><button type="button" class="btn" data-al="apnuevo-${a.i}">Agregar un paso</button><label class="hint">y después <select data-d="fin-${a.i}">${pasoOpc(o.fin, "finaliza el caso de uso").replace(/>(\d+)/g, ">vuelve al paso $1")}</select></label></div></div>`; }).join("")
       : `<p class="hint">Qué pasa cuando algo sale distinto. Se agregan desde un paso, con «+ alternativo».</p>`}
-    <label class="dfila"><span>Poscondición</span>${areaDesc("pos", d.pos, "Poscondición", "Qué queda cierto al terminar bien")}</label>
     <div id="desc-obs"></div></div>`;
   const armada = { get label() { return n.label; }, desc: d };
   abrirVentana({ titulo: "Descripción del caso de uso", ancha: true, cuerpo: h, sub: "UML admite describir un caso con texto, precondiciones y poscondiciones (18.1.3.1) y no fija una plantilla: ésta sigue la de Diseño de Sistemas de la UTN Resistencia. Queda guardada con el diagrama.",

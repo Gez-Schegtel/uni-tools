@@ -91,10 +91,20 @@ test("las opciones: marcar, de una sola y de varias", () => {
 });
 
 test("un informe: título, página, fecha y los elementos que se pisan", () => {
-  const base = [nodo("h", "hoja", { clase: "informe", label: "Ventas" }), nodo("t", "texto", { label: "Ventas", negrita: true }), nodo("p", "dato", { label: "Número de página / Total de páginas", partes: "pagina" }), nodo("f", "dato", { label: "Emisión", partes: "fecha" }), nodo("l", "detalle", { label: "Código | Importe" })];
+  const base = [nodo("h", "hoja", { clase: "informe", papel: "a4", label: "Ventas" }), nodo("t", "texto", { label: "Ventas", negrita: true }), nodo("p", "dato", { label: "Número de página / Total de páginas", partes: "pagina" }), nodo("f", "dato", { label: "Emisión", partes: "fecha" }), nodo("l", "detalle", { label: "Código | Importe" })];
   igual(revisar(enFila(base)), []);
   const r = revisar(enFila([base[0], nodo("x", "dato", { label: "Total" })])).join("\n");
   for (const t of [/no se ve el título/, /número de página/, /fecha de emisión/]) assert.match(r, t);
   assert.match(revisar(base.map((n) => (n.id === "l" ? { ...n, x: 500 } : n.id === "f" ? { ...n, x: 300 } : n))).join("\n"), /^p layout: .* se pisa con «Ventas»$/);
   igual(P.datosDelLayout(base).datos, ["Número de página", "Total de páginas", "Emisión", "Código", "Importe"]);
+});
+test("un informe dice en qué papel va y, si se empezó a poner la dimensión de los datos, dónde falta", () => {
+  const con = (papel, detalle, medida) => [nodo("h", "hoja", { clase: "informe", papel, label: "Ventas" }), nodo("t", "texto", { label: "Ventas", negrita: true }), nodo("p", "dato", { label: "Número de página / Total de páginas", partes: "pagina" }),
+    nodo("f", "dato", { label: "Emisión", partes: "fecha" }), nodo("s", "dato", { label: "Sucursal", partes: "una", medida }), nodo("l", "detalle", { label: detalle })];
+  igual(revisar(enFila(con("", "Código | Importe", ""))), ["h layout: «Ventas»: falta decir el tamaño y la orientación de la hoja"]);
+  igual(revisar(enFila(con("a4", "Código | Importe", ""))), []);                              // sin ninguna, no se pide
+  igual(revisar(enFila(con("a4", "Código | Importe\n9(6) | 9(8),99", "X(20)"))), []);
+  igual(revisar(enFila(con("a4", "Código | Importe\n9(6)", ""))), ["h layout: «Ventas»: falta la dimensión de «Sucursal», «Importe»"]);
+  const l = con("a4", "Código | Importe\n9(6) | 9(8),99 | de más", "")[5];
+  igual(P.columnasDe(l), ["Código", "Importe"]); igual(P.dimensionesDe(l), ["9(6)", "9(8),99"]); igual(P.datosDelLayout([l]).datos, ["Código", "Importe"]);
 });

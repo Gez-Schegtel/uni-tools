@@ -69,7 +69,7 @@ for (const [archivo, marco] of [[CASOS, "uc"], [CLASES, "class"], [SEC, "sd"], [
 
   test("la revisión cuenta, nombra la cláusula y lleva al elemento", async ({ page }, info) => {
     await abrirCon(page, info, archivo);
-    const id = await page.evaluate(() => { const n = S.nodes.find((n) => ["caso", "clase", "linea", "estado"].includes(n.type)); n.label = ""; if (n.acts) n.acts = "entry"; commit(); render(); return n.id; });
+    const id = await page.evaluate(() => { const n = S.nodes.find((n) => ["caso", "clase", "linea", "estado"].includes(n.type)); n.label = ""; if (n.acts) n.acts = "entry /"; commit(); render(); return n.id; });
     await expect(page.locator("#b-rev")).toHaveClass("mal");
     await page.click("#b-revision");
     const o = page.locator("#rev-cuerpo .obs").first();
@@ -302,7 +302,7 @@ test("clases: al agregar un atributo la clase crece para abajo, y deshacer la de
 });
 
 test("clases: clase asociación, calificador, n-aria y asociación consigo misma (11.5.4)", async ({ page }, info) => {
-  await abrirCon(page, info, CLASES, DOS.concat([["r", "naria", 290, 560]]), [["1", "asociacion", { id: "a", cal: "nro: int" }, "b", { clase: "c" }], ["2", "asociacion", "b", { id: "b", mult: "*" }, { label: "jefe de" }],
+  await abrirCon(page, info, CLASES, DOS.concat([["r", "naria", 290, 560]]), [["1", "asociacion", { id: "a", cal: "nro: int", mult: "1" }, { id: "b", mult: "0..1" }, { clase: "c" }], ["2", "asociacion", { id: "b", mult: "0..1" }, { id: "b", mult: "*" }, { label: "jefe de" }],
     ["3", "asociacion", "r", "i"], ["4", "asociacion", "r", "c"], ["5", "asociacion", "r", "a"]]);
   const r = await page.evaluate(() => {
     const q = document.querySelector("[data-calificador]").getBBox(), a = rectOf(getNode("a")), l = getEdge("1").pts, m = getEdge("2").pts;

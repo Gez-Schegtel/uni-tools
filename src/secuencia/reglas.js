@@ -102,6 +102,10 @@ function pieDe(n, mensajes, ejs, nodes) {
   return y;
 }
 
+function papelDe(n) {
+  const r = leerLineaDeVida(n.label);
+  return n.type === "actor" ? "actor" : r.error ? "" : papelDeClase(r.tipo || r.nombre);
+}
 function revisarSecuencia(nodes, edges) {
   const obs = [], ver = (o, clausula, texto, nivel) => obs.push({ id: o.id, nivel: nivel || "error", texto, clausula });
   const lineas = nodes.filter(esLinea), porId = new Map(nodes.map(n => [n.id, n]));
@@ -134,6 +138,15 @@ function revisarSecuencia(nodes, edges) {
   const contesta = parejas(msj, excluyen, m => m.type === "sinc" || m.type === "asinc");
   for (const m of msj) if (m.type === "resp" && !contesta.has(m))
     ver(m, "17.4.3", `La respuesta ${rot(m)} de ${quien(m.from)} no contesta ninguna llamada de ${quien(m.to)}`);
+  // quién le pide a quién, cuando las líneas se llaman como la pantalla o el control. Una vez por par
+  const hayPantalla = lineas.some(n => papelDe(n) === "pantalla"), dichos = new Set();
+  for (const m of msj) if ((m.type === "sinc" || m.type === "asinc") && m.from.id && m.to.id && m.from.id !== m.to.id) {
+    const a = porId.get(m.from.id), b = porId.get(m.to.id), k = m.from.id + "|" + m.to.id;
+    if (!a || !b || dichos.has(k)) continue;
+    const pa = papelDe(a), pb = papelDe(b);
+    if (!pa && pb === "control") { dichos.add(k); ver(m, "diseño", `${nombre(a)} le pide ${rot(m)} a ${nombre(b)}: es el control el que dirige a los demás, y no al revés`, "sugerencia"); }
+    if (pa === "actor" && pb !== "pantalla" && pb !== "actor" && hayPantalla) { dichos.add(k); ver(m, "diseño", `${nombre(a)} le manda ${rot(m)} a ${nombre(b)}: una persona usa la pantalla, y la pantalla le avisa al control`, "sugerencia"); }
+  }
   const frags = nodes.filter(n => n.type === "frag");
   for (const f of frags) {
     const F = cajaDe(f), adentro = (n) => n.x > F.l && n.x < F.r, k = operandosDe(f);

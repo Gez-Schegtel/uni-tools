@@ -72,6 +72,31 @@ test("código: sigue al diagrama, dice de dónde sale cada renglón y un clic ll
   await portapapeles(page); await page.selectOption("#codigo-estilo", "java"); await page.click("#mas-pie .btn.on"); await expect(page.locator("#toast")).toContainText("copiado"); expect((await page.evaluate(() => copiado))["text/plain"]).toContain("import java.util.List;");
   await page.click(".cr.rel"); expect(await page.evaluate(() => [S.selEdges, $("#ov-mas").classList.contains("show")])).toEqual([["r"], false]);
 });
+test("dos asociaciones excluyentes: la línea rayada {xor} se elige en el panel, sale en lo exportado, se copia y se va con la otra", async ({ page }, info) => {
+  const A = (id, a, b, mas) => ({ id, type: "asociacion", label: "es de", from: { id: a, mult: "0..*" }, to: { id: b, mult: "0..1" }, ...mas });
+  await entrar(page, info, CLASES, [K("c", 0, "Cuenta"), { ...K("p", 400, "Persona"), y: -120 }, { ...K("e", 400, "Empresa"), y: 120 }, { ...K("z", 0, "Otra"), y: 400 }, { ...K("w", 400, "Mas"), y: 400 }], [A("x1", "c", "p"), A("x2", "c", "e"), A("x3", "z", "w")]);
+  await page.evaluate(() => { S.selEdges = ["x1"]; render(); });
+  expect(await page.locator("#f-xor option").allTextContents()).toEqual(["Ninguna", "Cuenta – Empresa: es de"]);      // sólo las que comparten una clase
+  await page.selectOption("#f-xor", "x2"); await expect(page.locator("[data-xor]")).toHaveCount(1); await expect(page.locator("#b-rev")).toHaveText("Sin observaciones");
+  // une las dos líneas: cada punta cae sobre una
+  const d = await page.evaluate(() => { const p = document.querySelector("[data-xor]").getAttribute("d").match(/-?[\d.]+/g).map(Number), en = (x, y, e) => segsOf(e.pts).some(([a, b]) => Math.hypot(b.x - a.x, b.y - a.y) + .5 > Math.hypot(x - a.x, y - a.y) + Math.hypot(b.x - x, b.y - y));
+    return [en(p[0], p[1], getEdge("x1")), en(p[2], p[3], getEdge("x2"))]; }); expect(d).toEqual([true, true]);
+  // desde la otra se ve igual y se puede cambiar: queda una sola
+  await page.evaluate(() => { S.selEdges = ["x2"]; render(); }); await expect(page.locator("#f-xor")).toHaveValue("x1");
+  await page.selectOption("#f-xor", ""); await expect(page.locator("[data-xor]")).toHaveCount(0); await page.selectOption("#f-xor", "x1"); await expect(page.locator("[data-xor]")).toHaveCount(1);
+  // mover una clase la lleva; exportar la incluye; guardar y abrir la conserva
+  const antes = await page.locator("[data-xor]").getAttribute("d"); await page.evaluate(() => { getNode("p").y -= 80; commit(); render(); }); expect(await page.locator("[data-xor]").getAttribute("d")).not.toBe(antes);
+  const r = await page.evaluate(() => { const t = JSON.stringify(docDatos()), s = new XMLSerializer().serializeToString(buildExportSVG().svg); abrirTexto(s, "x.svg"); return [s.includes("{xor}"), JSON.stringify(docDatos()) === t, document.querySelectorAll("[data-xor]").length]; }); expect(r).toEqual([true, true, 1]);
+  // copiar las tres clases copia la restricción, entre las copias
+  const c = await page.evaluate(() => { S.sel = ["c", "p", "e"]; S.selEdges = []; copiarSel(); pegarSel(); const n = S.edges.find((e) => e.xor && !["x1", "x2"].includes(e.id)); return [document.querySelectorAll("[data-xor]").length, !["x1", "x2"].includes(n.xor), S.sel.includes(getEdge(n.xor).from.id)]; }); expect(c).toEqual([2, true, true]);
+  // sin la otra asociación no hay restricción, y un archivo que nombra una que no está se limpia
+  await page.evaluate(() => { S.sel = []; S.selEdges = ["x1"]; borrar(); render(); }); await expect(page.locator("[data-xor]")).toHaveCount(1);
+  expect(await page.evaluate(() => { const d = docDatos(); d.edges[0].xor = "nada"; abrirTexto(JSON.stringify(d), "x.json"); return S.edges[0].xor; })).toBe("");
+});
+test("la descripción se escribe en el orden de la plantilla: actor, pre y poscondición, y después los caminos", async ({ page }, info) => {
+  await entrar(page, info, CASOS, CASO, UNION); await page.evaluate(() => describir("c"));
+  expect(await page.evaluate(() => [...document.querySelectorAll(".desc .dfila > span, .desc > h3")].map((x) => x.textContent))).toEqual(["Caso de uso", "Actor", "Precondición", "Poscondición", "Camino estándar", "Caminos alternativos"]);
+});
 test("patrones: cada uno se inserta al costado, sin observaciones ni líneas sobre las clases, y se deshace de una", async ({ page }, info) => {
   await entrar(page, info, CLASES, [K("a", 0, "Mia")]);
   const r = await page.evaluate(() => PATRONES.map((p) => {

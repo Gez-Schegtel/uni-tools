@@ -99,6 +99,8 @@ function adornosClases(g, e) {
     el("rect", { class: "u-caja", x: r1(cx - w / 2), y: r1(cy - h / 2), width: w, height: h, "data-calificador": "" }, g);
     x.cal.split(",").forEach((t, i) => escribir(g, t.trim(), cx, cy - h / 2 + 10 + i * 14, { tam: 11.5 }));
   }
+  const otra = excluyenteDe(e);
+  if (otra && otra.pts) dibujarXor(g, e, otra);
   const c = e.clase && getNode(e.clase);
   if (c) {                                          // clase asociación: rayada, sin punta, a la línea
     const m = tramoMayor(e), [, B] = rectaEntre({ type: "punto", x: m.x, y: m.y, w: 0, h: 0 }, c);
@@ -111,6 +113,19 @@ function puntasClases(e) {
   return [null, deHerencia(e) ? "triangulo" : e.type === "dependencia" ? "abierta" : null];
 }
 
+/* 7.6.4: una restricción entre dos asociaciones es una línea rayada que las une, con su texto. {xor}: cada
+   objeto participa en una de las dos y no en ambas. La guarda una sola de ellas, con el id de la otra */
+function excluyenteDe(e) { const o = e.xor ? getEdge(e.xor) : null; return o && o !== e && o.type === "asociacion" ? o : null; }
+function puntoDeXor(e) {                              // el medio de la línea, corrido para no tapar su nombre
+  const m = tramoMayor(e), acostada = Math.abs(m.dx) >= Math.abs(m.dy), t = textoRelacion(e), s = (acostada ? m.dx : m.dy) < 0 ? -1 : 1;
+  const k = t ? Math.min(m.largo / 2 - 8, acostada ? anchoTexto(t, 12) / 2 + 26 : 18) * s / m.largo : 0;
+  return { x: r1(m.x + m.dx * k), y: r1(m.y + m.dy * k) };
+}
+function dibujarXor(g, e, otra) {
+  const A = puntoDeXor(e), B = puntoDeXor(otra), parada = Math.abs(A.y - B.y) >= Math.abs(A.x - B.x), x = (A.x + B.x) / 2, y = (A.y + B.y) / 2;
+  el("path", { class: "u-rel u-rayada", d: `M${A.x} ${A.y}L${B.x} ${B.y}`, "data-xor": "" }, g);
+  escribir(g, "{xor}", r1(parada ? x + 8 : x), r1(parada ? y : y - 11), { tam: 12, ancla: parada ? "start" : "middle", clase: "u-rotulo" });
+}
 const MIEMBROS = { label: "Clase", estereotipo: "", abstracta: false, activa: false, attrs: "", ops: "", recs: "", lits: "", primitivo: false, verAttrs: true, verOps: true, verRecs: false, crc: null };
 const ICONO_CAJA = (t) => `<rect class="h" x="4" y="1.5" width="26" height="19"/><path d="M4 9.5h26M4 15h26"/>${t ? `<text x="17" y="7.6">${t}</text>` : ""}`;
 const ICONO_REL = (d, punta = "") => `<path${d ? ' class="d"' : ""} d="M3 11H31"/>${punta}`;
@@ -132,7 +147,7 @@ const UML = {
   },
   extremo: { mult: "", rol: "", nav: ["", "si", "no"], cal: "", lado: ["", "l", "r", "t", "b"] },
   relaciones: {
-    asociacion: { conNombre: true, campos: { agr: ["", "compartida", "compuesta"], lectura: ["", "ida", "vuelta"], recta: false, clase: "" } },
+    asociacion: { conNombre: true, campos: { agr: ["", "compartida", "compuesta"], lectura: ["", "ida", "vuelta"], recta: false, clase: "", xor: "" } },
     generalizacion: { conNombre: true, campos: { recta: false } }, realizacion: { conNombre: true, campos: { recta: false } },
     dependencia: { conNombre: true, campos: { clave: "", recta: false } }, ancla: {},
   },
@@ -147,8 +162,8 @@ const UML = {
   ],
   relPorDefecto: (n) => n.type === "nota" ? "ancla" : n.type === "paquete" ? "dependencia" : "asociacion",
   sirve: (e, a, b) => { const p = relacionPosible(e.type, a, b, e.agr); return !p.error && (p.tipo === "ancla") === (e.type === "ancla"); },
-  alCargar: () => { const ids = new Set(S.nodes.filter(n => n.type === "clase").map(n => n.id)); for (const e of S.edges) if (e.clase && !ids.has(e.clase)) e.clase = ""; _firmaRutas = null; },
-  alPegar: (e, map) => { if (e.clase) e.clase = map[e.clase] || ""; },
+  alCargar: () => { const ids = new Set(S.nodes.filter(n => n.type === "clase").map(n => n.id)); for (const e of S.edges) if (e.clase && !ids.has(e.clase)) e.clase = ""; for (const e of S.edges) if (e.xor && !excluyenteDe(e)) e.xor = ""; _firmaRutas = null; },
+  alPegar: (e, map) => { for (const k of ["clase", "xor"]) if (e[k]) e[k] = map[e[k]] || ""; },
   medir: medirElemento,
   trazar: (arrastrando) => {
     for (const n of S.nodes) if (n.type === "paquete") n._lleno = contenidos(n).length > 0;
@@ -160,7 +175,7 @@ const UML = {
   puntas: puntasClases,
   rotulos: rotulosClases,
   adornos: adornosClases,
-  extra: (o) => { const c = o.from && o.clase && getNode(o.clase); return c ? [c.x, c.y, c.w, c.h].join() : ""; },
+  extra: (o) => { const c = o.from && o.clase && getNode(o.clase); const x = o.from && excluyenteDe(o); return (c ? [c.x, c.y, c.w, c.h].join() : "") + (x ? JSON.stringify([x.pts, x.label]) : ""); },
   dondeNombre: (n) => n.type === "paquete" ? (n._lleno ? { x: n.x - n.w / 2 + 70, y: n.y - n.h / 2 + 10 } : { x: n.x, y: n.y + 10 }) : { x: n.x, y: n.y - n.h / 2 + (n._filas ? n._filas[n._filas.length - 1].dy : n.h / 2) },
   alDobleClic: editarRenglon,
   revisar: (nodes, edges) => revisarClases(nodes, edges, contenedorDe),
@@ -224,6 +239,10 @@ function panelClases(o) {
   if (a.type !== "naria" && b.type !== "naria") {
     s[0].campos.push({ de: o, k: "agr", et: "Tipo", tipo: "opcion", tabla: { "": "Asociación", compartida: "Agregación (rombo hueco)", compuesta: "Composición (rombo lleno)" } });
     if (o.agr) s[0].campos.push(Object.assign(invertir, { et: "Cambiar cuál es el todo" }));
+    const otras = S.edges.filter(x => x !== o && x.type === "asociacion" && [x.from.id, x.to.id].some(id => id === a.id || id === b.id)), par = excluyenteDe(o) || S.edges.find(x => excluyenteDe(x) === o);
+    if (otras.length) s[0].campos.push({ id: "f-xor", de: { xor: par ? par.id : "" }, k: "xor", et: "Excluyente con", tipo: "opcion", tabla: Object.assign({ "": "Ninguna" }, Object.fromEntries(otras.map(x => [x.id, [x.from.id, x.to.id].map(id => nom(getNode(id))).join(" – ") + (x.label.trim() ? `: ${x.label.trim()}` : "")]))),
+      poner: (v) => { for (const x of S.edges) if (excluyenteDe(x) === o) x.xor = ""; o.xor = v; } });
+    if (otras.length) s[0].pista += " «Excluyente con» dibuja un <b>{xor}</b>: cada objeto está en una de las dos asociaciones y no en ambas (7.6.4).";
   }
   for (const [x, n, q] of [[o.from, a, "de"], [o.to, b, "a"]]) if (n.type !== "naria") s.push({ titulo: "Extremo en " + nom(n), campos: [
     { id: `f-${q}-mult`, de: x, k: "mult", et: "Multiplicidad", tipo: "texto", pista: "1, 0..1, 1..*" }, { id: `f-${q}-rol`, de: x, k: "rol", et: "Rol", tipo: "texto", pista: "+titular" },

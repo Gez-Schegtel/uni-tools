@@ -62,6 +62,8 @@ Cada página define un objeto `UML`: `tipos` (nombre, tecla, valores nuevos, íc
   de `alDia()`. Un dato derivado nuevo va ahí, no en el JSON.
 - **Una regla de la norma** va en `reglas.js` con su cláusula, en la tabla de la spec y en
   `tests/unidades/uml.test.js`. Si la norma no lo prohíbe, no se marca como error (a lo sumo, sugerencia).
+  Una convención de diseño que no sale de la norma va como sugerencia con cláusula «diseño», y antes se
+  la prueba contra diagramas de verdad: si salta en los que están bien, no sirve.
 - **El ejemplo de cada página no puede tener observaciones** ni líneas sobre los elementos: hay prueba.
 
 ### El contrato con el código común

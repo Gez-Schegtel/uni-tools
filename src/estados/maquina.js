@@ -27,19 +27,21 @@ function leerTransicion(t0) {
   const vacio = r.disparadores.find(d => /^(after|at|when)$/i.test(d));
   return vacio ? { error: `después de «${vacio}» falta ${/when/i.test(vacio) ? "la condición" : "el tiempo"}` } : r;
 }
-/* 14.2.4.4: entry, exit o do con lo que hacen, o una transición interna. { tipo, accion } o { tipo: "interna", …leerTransicion } */
+/* 14.2.4.4: entry, exit o do con lo que hacen, o una transición interna. Lo que hacen es optativo en los
+   dos casos. { tipo, accion } o { tipo: "interna", …leerTransicion } */
 function leerInterna(t0) {
-  const t = String(t0 || "").trim(), m = /^(entry|exit|do)(?:\s*\/\s*(.*))?$/i.exec(t);
-  if (m) return m[2] ? { tipo: m[1].toLowerCase(), accion: m[2].trim() } : { error: `a «${m[1]}» le falta la / y lo que hace` };
+  const t = String(t0 || "").trim(), m = /^(entry|exit|do)\s*(\/\s*(.*))?$/i.exec(t);
+  if (m) return m[2] && !m[3] ? { error: `en «${t}», después de la / falta lo que hace` } : { tipo: m[1].toLowerCase(), accion: m[3] || "" };
   const r = leerTransicion(t);
   if (r.error) return r;
-  if (!r.disparadores.length) return { error: "falta entry, exit, do o el evento" };
-  return r.efecto ? Object.assign({ tipo: "interna" }, r) : { error: "falta decir qué hace: entry / …, do / …, exit / … o evento / …" };
+  return r.disparadores.length ? Object.assign({ tipo: "interna" }, r) : { error: "falta entry, exit, do o el evento" };
 }
-/* Una flecha puede llevar varias transiciones, una por renglón. Un renglón que empieza con [ o / sigue al de arriba */
+/* Una flecha puede llevar varias transiciones, una por renglón. Un renglón sigue al de arriba si empieza con
+   [ o /, o si el de arriba quedó con un corchete abierto: una guarda larga se escribe en dos */
 function transicionesDe(texto) {
   const out = [];
-  for (const t of renglonesDe(texto).map(x => x.trim())) if (out.length && (/^[[\/]/.test(t) || /[,\/]$/.test(out[out.length - 1]))) out[out.length - 1] += " " + t; else out.push(t);
+  const abierta = (t) => t.split("[").length > t.split("]").length;
+  for (const t of renglonesDe(texto).map(x => x.trim())) if (out.length && (/^[[\/]/.test(t) || /[,\/]$/.test(out[out.length - 1]) || abierta(out[out.length - 1]))) out[out.length - 1] += " " + t; else out.push(t);
   return out.length ? out : [""];
 }
 /* Un evento se reconoce por su nombre: extraer(monto) y extraer() son el mismo */
@@ -87,7 +89,7 @@ function seguir(M, est0, t) {
 /* 14.2.3.9.6: se sale de adentro hacia afuera hasta lo que contiene a los dos, se hace el efecto y se entra */
 function pasarPor(M, est, hecho, t, cuentas) {
   if (++cuentas.n > 200) return "La máquina da vueltas sin llegar a ningún estado";
-  if (t.interna) { hecho.push({ que: "efecto", de: t.de, t: t.efecto }); return ""; }       // ni sale ni vuelve a entrar (14.2.3.8.1)
+  if (t.interna) { if (t.efecto) hecho.push({ que: "efecto", de: t.de, t: t.efecto }); return ""; }       // ni sale ni vuelve a entrar (14.2.3.8.1)
   const arriba = cadenaDe(M, t.a), comun = cadenaDe(M, t.de).find(c => arriba.includes(c)), sigue = t.disparadores.length === 0;
   const activos = [est.donde].concat(cadenaDe(M, est.donde));
   for (let i = 0; activos[i] !== comun; i++) {

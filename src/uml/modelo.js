@@ -96,8 +96,9 @@ function insertar(cop, desp) {
     const c = clonar(guardable(n)); c.id = map[n.id] = uid("n"); c.x += dx; c.y += dy;
     S.nodes.push(c); medirNodo(c); nuevos.push(c.id);
   }
+  for (const e of cop.edges) map[e.id] = uid("e");  // antes de copiarlas: una puede nombrar a otra
   for (const e of cop.edges) {
-    const c = clonar(guardable(e)); c.id = uid("e");
+    const c = clonar(guardable(e)); c.id = map[e.id];
     for (const x of [c.from, c.to]) if (x.id) x.id = map[x.id]; else x.x += dx;
     if (c.manual) c.manual.c = c.manual.c.map(v => v + desp);      // las dos coordenadas se corren lo mismo
     if (UML.alPegar) UML.alPegar(c, map, dx, dy);

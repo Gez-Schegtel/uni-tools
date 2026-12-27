@@ -34,7 +34,10 @@ test("lo pegado de un apunte se parte en pasos, sin números ni viñetas", () =>
 test("la tabla y el texto traen todo, numerado y escapado", () => {
   const n = { label: "Prestar <libro>", desc: D({ pre: "Hay ejemplares", pos: "Prestado", alts: [A("p2", "vencido", ["Avisa", "Ofrece renovar"], "p1")] }) };
   const t = u.descripcionTexto(n, ["Socia", "Bibliotecaria"]), h = u.descripcionHTML(n, ["Socia"]);
-  for (const x of ["Caso de uso: Prestar <libro>", "Actores: Socia, Bibliotecaria", "2. Valida", "2.a. vencido", "2.a.2. Ofrece renovar", "2.a.3. Ir a 1", "Poscondición: Prestado"]) assert.ok(t.includes(x), x + "\n" + t);
+  for (const x of ["Descripción de caso de uso: «Prestar <libro>»", "Actores: Socia, Bibliotecaria", "2. Valida", "2.a. vencido", "2.a.2. Ofrece renovar", "2.a.3. Ir a 1", "Poscondición: Prestado"]) assert.ok(t.includes(x), x + "\n" + t);
+  // el orden es el de la plantilla de la cátedra (SPEC-73)
+  const orden = ["Descripción de caso de uso", "Actores", "Precondición", "Poscondición", "Camino estándar", "Caminos alternativos"].map((x) => t.indexOf(x + ":"));
+  assert.ok(orden[0] === 0 && orden.every((p, i) => !i || p > orden[i - 1]), orden.join());
   assert.ok(h.includes("Prestar &lt;libro&gt;") && !h.includes("<libro>")); assert.match(h, /<th[^>]*>Actor<\/th>/);
 });
 test("un archivo mal armado se completa o se descarta", () => {

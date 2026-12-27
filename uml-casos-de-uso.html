@@ -2099,6 +2099,11 @@ function leerCiclo(t0) {
 }
 /* Un compartimento es un texto con un miembro por renglón */
 const renglonesDe = (t) => String(t || "").split("\n").filter(x => x.trim());
+/* Qué papel cumple una clase por cómo se llama: UIPrestar y CTRLPrestar son la pantalla y el control del
+   caso de uso «Prestar». UML no fija esos nombres: son una convención del diseño */
+function papelDeClase(t) {
+  return /^(UI|IU|GUI|Pantalla|Ventana|Formulario)(?![a-z])/.test(t) ? "pantalla" : /^(CTRL|Ctrl|Control|Controlador|Controladora)(?![a-z])/.test(t) ? "control" : "";
+}
 const esClasificador = (n) => ["clase", "interfaz", "enum", "dato"].includes(n.type);
 /* ======================= ciclos entre relaciones =======================
    Los grupos de elementos que se alcanzan entre sí siguiendo relaciones de ese tipo (una herencia
@@ -2179,8 +2184,8 @@ function revisarCasos(nodes, edges) {
 }
 /* ======================= la descripción de un caso de uso =======================
    UML admite describir un caso con texto, precondiciones y poscondiciones (18.1.3.1) y no fija una
-   plantilla. Ésta es la de la cátedra (SPEC-66): actor, precondición, camino estándar numerado, caminos
-   alternativos enganchados a un paso (3.a) y poscondición. Los números no se guardan: se guarda a qué
+   plantilla. Ésta es la de la cátedra (SPEC-66 y 73): actor, precondición, poscondición, camino estándar
+   numerado y caminos alternativos enganchados a un paso (3.a). Los números no se guardan: se guarda a qué
    paso apunta cada cosa, así insertar un paso no rompe las referencias.
    Sin DOM: lo prueba tests/unidades/descripcion.test.js.
 
@@ -2254,8 +2259,8 @@ const parejoDesc = (t) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase
 /* Para el informe: las mismas filas como tabla de HTML (lo que se pega en un documento) y como texto */
 function filasDescripcion(n, actores) {
   const d = n.desc, num = numerarDescripcion(d), alt = (a) => [`${a.num}. ${a.cond.trim()}`].concat(a.pasos.filter(t => t.trim()).map((t, i) => `    ${a.num}.${i + 1}. ${t.trim()}`), `    ${a.num}.${a.pasos.filter(t => t.trim()).length + 1}. ${a.fin}`);
-  return [["Caso de uso", [n.label.trim()]], ["Actor" + (/[,;]| y /.test(d.actores.trim() || actores.join(", ")) ? "es" : ""), [d.actores.trim() || actores.join(", ")]], ["Precondición", d.pre.trim().split("\n")],
-    ["Camino estándar", num.pasos.filter(p => p.t.trim()).map(p => `${p.num}. ${p.t.trim()}`)], ["Caminos alternativos", num.alts.flatMap(alt)], ["Poscondición", d.pos.trim().split("\n")]]
+  return [["Descripción de caso de uso", [`«${n.label.trim()}»`]], ["Actor" + (/[,;]| y /.test(d.actores.trim() || actores.join(", ")) ? "es" : ""), [d.actores.trim() || actores.join(", ")]], ["Precondición", d.pre.trim().split("\n")], ["Poscondición", d.pos.trim().split("\n")],
+    ["Camino estándar", num.pasos.filter(p => p.t.trim()).map(p => `${p.num}. ${p.t.trim()}`)], ["Caminos alternativos", num.alts.flatMap(alt)]]
     .filter(([t, r]) => r.some(x => x.trim()) || t !== "Caminos alternativos");
 }
 function descripcionTexto(n, actores) { return filasDescripcion(n, actores).map(([t, r]) => r.length > 1 ? `${t}:\n${r.join("\n")}` : `${t}: ${r[0] || ""}`).join("\n") + "\n"; }
@@ -2504,8 +2509,9 @@ function insertar(cop, desp) {
     const c = clonar(guardable(n)); c.id = map[n.id] = uid("n"); c.x += dx; c.y += dy;
     S.nodes.push(c); medirNodo(c); nuevos.push(c.id);
   }
+  for (const e of cop.edges) map[e.id] = uid("e");  // antes de copiarlas: una puede nombrar a otra
   for (const e of cop.edges) {
-    const c = clonar(guardable(e)); c.id = uid("e");
+    const c = clonar(guardable(e)); c.id = map[e.id];
     for (const x of [c.from, c.to]) if (x.id) x.id = map[x.id]; else x.x += dx;
     if (c.manual) c.manual.c = c.manual.c.map(v => v + desp);      // las dos coordenadas se corren lo mismo
     if (UML.alPegar) UML.alPegar(c, map, dx, dy);
@@ -2635,7 +2641,7 @@ const ICONO_LINEA = (d, resto = "") => `<path${d ? ' class="d"' : ""} d="M2 17L3
 const PUNTA_ICONO = '<path d="M23.5 4.6L30 5l-4.2 5"/>';
 const UML = {
   marco: "uc", conMarco: false, suelto: false,
-  acciones: [{ id: "b-describir", texto: "Descripción", titulo: "Escribir la descripción del caso de uso: precondición, caminos y poscondición", al: () => describir() }],
+  acciones: [{ id: "b-describir", texto: "Descripción", titulo: "Escribir la descripción del caso de uso: precondición, poscondición y caminos", al: () => describir() }],
   tipos: {
     actor: { nombre: "Actor", tecla: "A", nuevo: () => ({ label: "Actor", forma: "monigote" }), campos: { forma: ["monigote", "rectangulo"] },
       icono: '<circle class="h" cx="17" cy="4.5" r="3"/><path d="M17 7.5v7M11.5 10h11M17 14.5l-4.5 6M17 14.5l4.5 6"/>', ayuda: "Quien usa el sistema: una persona u otro sistema" },
@@ -2702,7 +2708,7 @@ function panelCasos(o) {
     return [{ titulo: "Caso de uso", campos: [nombre, { de: o, k: "estereotipo", et: "Estereotipo", tipo: "texto" }] },
       { titulo: "Puntos de extensión", campos: [{ de: o, k: "puntos", et: "Uno por renglón: nombre: explicación", tipo: "area", filas: 3 }], pista: "Son los lugares donde otro caso puede extender a éste." },
       { titulo: "Descripción", campos: [{ tipo: "boton", id: "f-describir", et: hayDescripcion(o) ? "Ver la descripción…" : "Escribir la descripción…", al: () => setTimeout(() => describir(o.id)) }],
-        pista: hayDescripcion(o) ? resumenDescripcion(o.desc) : "Precondición, camino estándar, alternativos y poscondición." }];
+        pista: hayDescripcion(o) ? resumenDescripcion(o.desc) : "Precondición, poscondición, camino estándar y alternativos." }];
   }
   const a = getNode(o.from.id), b = getNode(o.to.id), nom = (n) => esc(n.label || "sin nombre");
   const s = [{ titulo: RELACION[o.type], campos: [], pista: `De <b>${nom(a)}</b> a <b>${nom(b)}</b>.` }];
@@ -3336,6 +3342,7 @@ function pintarDescripcion(foco) {
     <label class="dfila"><span>Caso de uso</span><select id="desc-caso">${casos.map(c => `<option value="${esc(c.id)}"${c === n ? " selected" : ""}>${esc(c.label.trim() || "sin nombre")}${hayDescripcion(c) ? " ✓" : ""}</option>`).join("")}</select></label>
     <label class="dfila"><span>Actor</span>${areaDesc("actores", d.actores, "Actor", quienes.length ? quienes.join(", ") + " (según el diagrama)" : "Quién lo inicia y quién participa")}</label>
     <label class="dfila"><span>Precondición</span>${areaDesc("pre", d.pre, "Precondición", "Qué tiene que ser cierto antes de empezar")}</label>
+    <label class="dfila"><span>Poscondición</span>${areaDesc("pos", d.pos, "Poscondición", "Qué queda cierto al terminar bien")}</label>
     <h3>Camino estándar</h3>
     <ol class="dpasos">${num.pasos.map((p, i) => `<li><span class="dnum">${p.num}</span>${areaDesc("paso-" + i, p.t, "Paso " + p.num, i ? "" : "El actor…")}<span class="dbot">${botonDesc("sube-" + i, "↑", "Subir el paso " + p.num)}${botonDesc("baja-" + i, "↓", "Bajar el paso " + p.num)}${botonDesc("alt-" + i, "+ alternativo", "Agregar un camino alternativo en el paso " + p.num)}${botonDesc("saca-" + i, "✕", "Borrar el paso " + p.num)}</span></li>`).join("")}</ol>
     <button type="button" class="btn" data-al="nuevo">Agregar un paso</button> <span class="hint">Con Enter agregás el siguiente. Podés pegar varios renglones juntos.</span>
@@ -3345,7 +3352,6 @@ function pintarDescripcion(foco) {
       <ol class="dpasos">${o.pasos.map((t, j) => `<li><span class="dnum">${esc(a.num)}.${j + 1}</span>${areaDesc(`ap-${a.i}-${j}`, t, `Paso ${a.num}.${j + 1}`, j ? "" : "El sistema…")}<span class="dbot">${botonDesc(`apfuera-${a.i}-${j}`, "✕", `Borrar el paso ${a.num}.${j + 1}`)}</span></li>`).join("")}</ol>
       <div class="dfin"><button type="button" class="btn" data-al="apnuevo-${a.i}">Agregar un paso</button><label class="hint">y después <select data-d="fin-${a.i}">${pasoOpc(o.fin, "finaliza el caso de uso").replace(/>(\d+)/g, ">vuelve al paso $1")}</select></label></div></div>`; }).join("")
       : `<p class="hint">Qué pasa cuando algo sale distinto. Se agregan desde un paso, con «+ alternativo».</p>`}
-    <label class="dfila"><span>Poscondición</span>${areaDesc("pos", d.pos, "Poscondición", "Qué queda cierto al terminar bien")}</label>
     <div id="desc-obs"></div></div>`;
   const armada = { get label() { return n.label; }, desc: d };
   abrirVentana({ titulo: "Descripción del caso de uso", ancha: true, cuerpo: h, sub: "UML admite describir un caso con texto, precondiciones y poscondiciones (18.1.3.1) y no fija una plantilla: ésta sigue la de Diseño de Sistemas de la UTN Resistencia. Queda guardada con el diagrama.",

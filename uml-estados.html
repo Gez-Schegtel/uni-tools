@@ -2346,6 +2346,11 @@ function leerCiclo(t0) {
 }
 /* Un compartimento es un texto con un miembro por renglón */
 const renglonesDe = (t) => String(t || "").split("\n").filter(x => x.trim());
+/* Qué papel cumple una clase por cómo se llama: UIPrestar y CTRLPrestar son la pantalla y el control del
+   caso de uso «Prestar». UML no fija esos nombres: son una convención del diseño */
+function papelDeClase(t) {
+  return /^(UI|IU|GUI|Pantalla|Ventana|Formulario)(?![a-z])/.test(t) ? "pantalla" : /^(CTRL|Ctrl|Control|Controlador|Controladora)(?![a-z])/.test(t) ? "control" : "";
+}
 const esClasificador = (n) => ["clase", "interfaz", "enum", "dato"].includes(n.type);
 /* ======================= la máquina: leerla y hacerla andar =======================
    UML 2.5.1, cláusula 14. Una sola región por estado (sin regiones ortogonales). Sin DOM: lo prueba
@@ -2376,19 +2381,21 @@ function leerTransicion(t0) {
   const vacio = r.disparadores.find(d => /^(after|at|when)$/i.test(d));
   return vacio ? { error: `después de «${vacio}» falta ${/when/i.test(vacio) ? "la condición" : "el tiempo"}` } : r;
 }
-/* 14.2.4.4: entry, exit o do con lo que hacen, o una transición interna. { tipo, accion } o { tipo: "interna", …leerTransicion } */
+/* 14.2.4.4: entry, exit o do con lo que hacen, o una transición interna. Lo que hacen es optativo en los
+   dos casos. { tipo, accion } o { tipo: "interna", …leerTransicion } */
 function leerInterna(t0) {
-  const t = String(t0 || "").trim(), m = /^(entry|exit|do)(?:\s*\/\s*(.*))?$/i.exec(t);
-  if (m) return m[2] ? { tipo: m[1].toLowerCase(), accion: m[2].trim() } : { error: `a «${m[1]}» le falta la / y lo que hace` };
+  const t = String(t0 || "").trim(), m = /^(entry|exit|do)\s*(\/\s*(.*))?$/i.exec(t);
+  if (m) return m[2] && !m[3] ? { error: `en «${t}», después de la / falta lo que hace` } : { tipo: m[1].toLowerCase(), accion: m[3] || "" };
   const r = leerTransicion(t);
   if (r.error) return r;
-  if (!r.disparadores.length) return { error: "falta entry, exit, do o el evento" };
-  return r.efecto ? Object.assign({ tipo: "interna" }, r) : { error: "falta decir qué hace: entry / …, do / …, exit / … o evento / …" };
+  return r.disparadores.length ? Object.assign({ tipo: "interna" }, r) : { error: "falta entry, exit, do o el evento" };
 }
-/* Una flecha puede llevar varias transiciones, una por renglón. Un renglón que empieza con [ o / sigue al de arriba */
+/* Una flecha puede llevar varias transiciones, una por renglón. Un renglón sigue al de arriba si empieza con
+   [ o /, o si el de arriba quedó con un corchete abierto: una guarda larga se escribe en dos */
 function transicionesDe(texto) {
   const out = [];
-  for (const t of renglonesDe(texto).map(x => x.trim())) if (out.length && (/^[[\/]/.test(t) || /[,\/]$/.test(out[out.length - 1]))) out[out.length - 1] += " " + t; else out.push(t);
+  const abierta = (t) => t.split("[").length > t.split("]").length;
+  for (const t of renglonesDe(texto).map(x => x.trim())) if (out.length && (/^[[\/]/.test(t) || /[,\/]$/.test(out[out.length - 1]) || abierta(out[out.length - 1]))) out[out.length - 1] += " " + t; else out.push(t);
   return out.length ? out : [""];
 }
 /* Un evento se reconoce por su nombre: extraer(monto) y extraer() son el mismo */
@@ -2436,7 +2443,7 @@ function seguir(M, est0, t) {
 /* 14.2.3.9.6: se sale de adentro hacia afuera hasta lo que contiene a los dos, se hace el efecto y se entra */
 function pasarPor(M, est, hecho, t, cuentas) {
   if (++cuentas.n > 200) return "La máquina da vueltas sin llegar a ningún estado";
-  if (t.interna) { hecho.push({ que: "efecto", de: t.de, t: t.efecto }); return ""; }       // ni sale ni vuelve a entrar (14.2.3.8.1)
+  if (t.interna) { if (t.efecto) hecho.push({ que: "efecto", de: t.de, t: t.efecto }); return ""; }       // ni sale ni vuelve a entrar (14.2.3.8.1)
   const arriba = cadenaDe(M, t.a), comun = cadenaDe(M, t.de).find(c => arriba.includes(c)), sigue = t.disparadores.length === 0;
   const activos = [est.donde].concat(cadenaDe(M, est.donde));
   for (let i = 0; activos[i] !== comun; i++) {
@@ -2565,7 +2572,8 @@ function revisarEstados(nodes, edges, dentroDe) {
       const x = leerInterna(t), mal = /^\s*(entrada|salida|hacer|al entrar|al salir)\s*\//i.exec(t);
       if (x.error) ver(n, "14.2.4.4", `En ${llamar(n)}, «${t.trim()}»: ${x.error}`);
       else if (mal) ver(n, "14.2.4.4", `En ${llamar(n)}, la norma escribe «${/entra/i.test(mal[1]) ? "entry" : /sal/i.test(mal[1]) ? "exit" : "do"}» y no «${mal[1]}»: así se lee como un evento`, "sugerencia");
-      else if (x.tipo !== "interna") { if (vistos.has(x.tipo)) ver(n, "14.5.9.6", `${llamar(n)} tiene dos «${x.tipo}»: va uno solo, con todo lo que hace`); vistos.add(x.tipo); }
+      else if (x.tipo === "interna" ? !x.efecto : !x.accion) ver(n, "14.2.4.4", x.tipo === "interna" ? `En ${llamar(n)}, «${t.trim()}» se lee como un evento que se atiende sin hacer nada. Si es lo que hace el estado, va «do / ${t.trim()}»` : `En ${llamar(n)}, «${t.trim()}» no dice qué hace: ${x.tipo} / …`, "sugerencia");
+      if (!x.error && x.tipo !== "interna") { if (vistos.has(x.tipo)) ver(n, "14.5.9.6", `${llamar(n)} tiene dos «${x.tipo}»: va uno solo, con todo lo que hace`); vistos.add(x.tipo); }
     }
   }
   for (const e of flechas) {
@@ -2871,8 +2879,9 @@ function insertar(cop, desp) {
     const c = clonar(guardable(n)); c.id = map[n.id] = uid("n"); c.x += dx; c.y += dy;
     S.nodes.push(c); medirNodo(c); nuevos.push(c.id);
   }
+  for (const e of cop.edges) map[e.id] = uid("e");  // antes de copiarlas: una puede nombrar a otra
   for (const e of cop.edges) {
-    const c = clonar(guardable(e)); c.id = uid("e");
+    const c = clonar(guardable(e)); c.id = map[e.id];
     for (const x of [c.from, c.to]) if (x.id) x.id = map[x.id]; else x.x += dx;
     if (c.manual) c.manual.c = c.manual.c.map(v => v + desp);      // las dos coordenadas se corren lo mismo
     if (UML.alPegar) UML.alPegar(c, map, dx, dy);

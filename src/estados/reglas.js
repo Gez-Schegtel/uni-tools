@@ -32,7 +32,8 @@ function revisarEstados(nodes, edges, dentroDe) {
       const x = leerInterna(t), mal = /^\s*(entrada|salida|hacer|al entrar|al salir)\s*\//i.exec(t);
       if (x.error) ver(n, "14.2.4.4", `En ${llamar(n)}, «${t.trim()}»: ${x.error}`);
       else if (mal) ver(n, "14.2.4.4", `En ${llamar(n)}, la norma escribe «${/entra/i.test(mal[1]) ? "entry" : /sal/i.test(mal[1]) ? "exit" : "do"}» y no «${mal[1]}»: así se lee como un evento`, "sugerencia");
-      else if (x.tipo !== "interna") { if (vistos.has(x.tipo)) ver(n, "14.5.9.6", `${llamar(n)} tiene dos «${x.tipo}»: va uno solo, con todo lo que hace`); vistos.add(x.tipo); }
+      else if (x.tipo === "interna" ? !x.efecto : !x.accion) ver(n, "14.2.4.4", x.tipo === "interna" ? `En ${llamar(n)}, «${t.trim()}» se lee como un evento que se atiende sin hacer nada. Si es lo que hace el estado, va «do / ${t.trim()}»` : `En ${llamar(n)}, «${t.trim()}» no dice qué hace: ${x.tipo} / …`, "sugerencia");
+      if (!x.error && x.tipo !== "interna") { if (vistos.has(x.tipo)) ver(n, "14.5.9.6", `${llamar(n)} tiene dos «${x.tipo}»: va uno solo, con todo lo que hace`); vistos.add(x.tipo); }
     }
   }
   for (const e of flechas) {

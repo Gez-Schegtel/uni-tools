@@ -35,7 +35,7 @@ function medirPieza(n) {
     return aMedida(n, Math.max(60, anchoTexto(tituloDe(n), 12, "b") + 4, n.fila ? w.reduce((a, b) => a + b, 0) : Math.max(0, ...w)), t + Math.max(1, n.fila ? 1 : o.length) * 20, "izquierda");
   }
   if (n.type === "detalle" || n.type === "tabla") {
-    const f = n._filas = n.type === "detalle" ? [celdas(n.label)] : filasDeTabla(n);
+    const f = n._filas = n.type === "detalle" ? [columnasDe(n), dimensionesDe(n)] : filasDeTabla(n);
     if (!f.length) f.push([""]);
     const k = Math.max(...f.map(x => x.length)), min = Array.from({ length: k }, (_, i) => Math.max(30, ...f.map((x, j) => anchoTexto(x[i] || "", 12, j ? "" : "b") + 16)));
     const total = Math.ceil(min.reduce((a, b) => a + b, 0) / 20) * 20;
@@ -57,14 +57,14 @@ const tituloDe = (n) => n.label.trim() + (n.obligatorio ? " *" : "");
 /* La cubeta: abierta arriba, marca el lugar de un dato que cambia */
 const cubeta = (g, x, y, w) => el("path", { class: "u-raya", d: `M${r1(x)} ${y - 9}V${y}H${r1(x + w)}V${y - 9}` }, g);
 function dibujarDato(g, n, R) {
-  const y = R.b - 3, W = n.w - 4, x0 = R.l + 2, dentro = (t, x, w) => n.ver && escribir(g, cortar(t, w - 3, 10.5), r1(x + w / 2), y - 7, { tam: 10.5 });
+  const y = R.b - 3, W = n.w - 4, x0 = R.l + 2, dentro = (t, x, w) => t && escribir(g, cortar(t, w - 3, 10.5), r1(x + w / 2), y - 7, { tam: 10.5 });
   el("rect", { class: "u-hit lleno", x: R.l, y: R.t, width: n.w, height: n.h }, g);
-  const partes = n.partes === "fecha" ? [["dd", 1], ["mm", 1.25], ["aaaa", 1.7]] : n.partes === "pagina" ? [["nro.", 1], ["total", 1]] : [[n.label.trim(), 1]];
+  const partes = n.partes === "fecha" ? [["dd", 1], ["mm", 1.25], ["aaaa", 1.7]] : n.partes === "pagina" ? [[n.medida || "nro.", 1], [n.medida || "total", 1]] : [[[n.ver && n.label.trim(), n.medida].filter(Boolean).join(" "), 1]];
   const sep = 12, total = partes.reduce((s, p) => s + p[1], 0), u = (W - sep * (partes.length - 1)) / total;
   let x = x0;
   partes.forEach(([t, k], i) => {
     if (i) { escribir(g, "/", r1(x + sep / 2), y - 5, { tam: 13 }); x += sep; }
-    cubeta(g, x, y, u * k); dentro(t, x, u * k); x += u * k;
+    cubeta(g, x, y, u * k); dentro(n.partes === "una" || n.ver ? t : "", x, u * k); x += u * k;
   });
 }
 function dibujarDetalle(g, n, R) {
@@ -74,7 +74,7 @@ function dibujarDetalle(g, n, R) {
   n._cols.forEach((w, i) => {
     const cx = r1(x + w / 2);
     if (n.titulos) escribir(g, n._filas[0][i] || "", cx, R.t + 9, { tam: 12, estilo: "b" });
-    for (const y of [y0 + 18, y0 + 56]) cubeta(g, x + 4, y, w - 8);
+    for (const y of [y0 + 18, y0 + 56]) { cubeta(g, x + 4, y, w - 8); if (n._filas[1][i]) escribir(g, cortar(n._filas[1][i], w - 11, 10.5), cx, y - 7, { tam: 10.5 }); }
     escribir(g, "⋮", cx, y0 + 33, { tam: 14 });    // la línea se repite
     x += w;
   });
@@ -116,11 +116,28 @@ function dibujarHoja(g, n, R) {
   const rx = n.clase === "celular" ? 18 : 0, informe = n.clase === "informe";
   el("rect", { class: "u-caja sin-agarre", x: R.l, y: R.t, width: n.w, height: n.h, rx }, g);
   el("rect", { class: "u-hit", x: R.l, y: R.t, width: n.w, height: n.h, rx }, g);
-  if (informe) { escribir(g, n.label, R.l, R.t - 10, { tam: 12.5, estilo: "b", ancla: "start" }); return; }
+  if (informe) {
+    const papel = n.papel ? tituloPapel(n.papel) : "", w = papel ? anchoTexto(papel, 11) + 16 : 0;
+    escribir(g, papel ? cortar(n.label, n.w - w, 12.5, "b") : n.label, R.l, R.t - 10, { tam: 12.5, estilo: "b", ancla: "start" });
+    if (papel) escribir(g, papel, R.r, R.t - 10, { tam: 11, ancla: "end" });
+    return;
+  }
   el("rect", { class: "u-hit lleno", x: R.l, y: R.t, width: n.w, height: ALTO_BARRA }, g);
   el("path", { class: "u-raya", d: `M${R.l} ${R.t + ALTO_BARRA}H${R.r}` }, g);
   escribir(g, cortar(n.label, n.w - 80, 12.5), n.x, R.t + ALTO_BARRA / 2, { tam: 12.5 });
   if (n.clase === "pantalla") for (const [i, c] of ["M-4 0H4", "M-4 -4H4V4H-4Z", "M-4 -4L4 4M4 -4L-4 4"].entries()) el("path", { class: "u-raya", d: c, transform: `translate(${R.r - 52 + i * 18} ${R.t + ALTO_BARRA / 2})` }, g);
+}
+/* El papel de un informe: ancho y alto en milímetros, parado */
+const PAPELES = { a4: ["A4", 210, 297], carta: ["Carta", 216, 279], legal: ["Legal", 216, 356] };
+const medidasPapel = (p) => { const [t, a, b] = PAPELES[p.replace("-h", "")]; return p.endsWith("-h") ? [t + " apaisada", b, a] : [t + " vertical", a, b]; };
+const tituloPapel = (p) => { const [t, a, b] = medidasPapel(p); return `${t} (${a} × ${b} mm)`; };
+const CLAVES_PAPEL = Object.keys(PAPELES).flatMap(p => [p, p + "-h"]);
+/* La hoja toma la proporción del papel: queda el ancho y cambia el alto, sin dejar nada afuera */
+function ponerPapelInforme(o, p) {
+  o.papel = p;
+  if (!p) return;
+  const R = rectOf(o), [, a, b] = medidasPapel(p), abajo = Math.max(R.t, ...contenidos(o).map(n => rectOf(n).b + 20));
+  o.h = Math.max(Math.round(o.w * b / a / 10) * 10, Math.ceil((abajo - R.t) / 10) * 10); o.y = R.t + o.h / 2;
 }
 const ALTO_BARRA = 26, TAM_HOJA = { informe: [560, 420], pantalla: [560, 400], celular: [300, 540] };
 function dibujarPieza(g, n) {
@@ -196,13 +213,13 @@ const EDITA_EN_PANEL = ["warnier", "tabla", "opciones", "decision"];
 const UML = {
   marco: "", conMarco: false, suelto: false, tituloMenu: "UNIR",
   tipos: {
-    hoja: { grupo: "HOJA", nombre: "Hoja o pantalla", corto: "Hoja", tecla: "H", atras: true, contiene: true, redim: true, recuadro: true, sinLinea: true, calcula: [], nuevo: () => ({ label: "Informe", clase: "informe", w: 560, h: 420 }), campos: { clase: ["informe", "pantalla", "celular"] },
+    hoja: { grupo: "HOJA", nombre: "Hoja o pantalla", corto: "Hoja", tecla: "H", atras: true, contiene: true, redim: true, recuadro: true, sinLinea: true, calcula: [], nuevo: () => ({ label: "Informe", clase: "informe", papel: "", w: 560, h: 420 }), campos: { clase: ["informe", "pantalla", "celular"], papel: [""].concat(CLAVES_PAPEL) },
       icono: '<rect class="h" x="6" y="1" width="22" height="20"/><path d="M10 6h14M10 10h14M10 14h9"/>', ayuda: "El papel de un informe o una pantalla: lo de adentro se mueve con ella" },
     texto: { grupo: "INFORME Y PANTALLA", nombre: "Texto", tecla: "T", sinLinea: true, nuevo: () => ({ label: "Texto", tam: "13", negrita: false, enlace: false, lado: "izquierda" }), campos: { tam: ["13", "11", "16", "20"], lado: ["izquierda", "centro", "derecha"] },
       icono: '<path d="M9 5V3.5h16V5M17 3.5V18M13.5 18h7"/>', ayuda: "Lo que no cambia: títulos y rótulos" },
     raya: { grupo: "INFORME Y PANTALLA", nombre: "Línea", tecla: "L", redim: true, sinLinea: true, calcula: ["h"], nuevo: () => ({ label: "", w: 520, h: 10, trazo: "simple" }), campos: { trazo: ["simple", "gruesa", "punteada"] },
       icono: '<path d="M2 11H32"/>', ayuda: "Separa las partes" },
-    dato: { grupo: "INFORME", nombre: "Dato (cubeta)", corto: "Dato", tecla: "D", redim: true, sinLinea: true, calcula: ["h"], nuevo: () => ({ label: "Dato", w: 100, h: 20, partes: "una", ver: true }), campos: { partes: ["una", "fecha", "pagina"] },
+    dato: { grupo: "INFORME", nombre: "Dato (cubeta)", corto: "Dato", tecla: "D", redim: true, sinLinea: true, calcula: ["h"], nuevo: () => ({ label: "Dato", w: 100, h: 20, partes: "una", ver: true, medida: "" }), campos: { partes: ["una", "fecha", "pagina"] },
       icono: '<path d="M5 8v8h24V8"/>', ayuda: "El lugar de un dato que cambia en cada emisión" },
     detalle: { grupo: "INFORME", nombre: "Línea de detalle", corto: "Detalle", tecla: "K", redim: true, sinLinea: true, calcula: ["h"], nuevo: () => ({ label: "Código | Descripción | Importe", w: 520, h: 80, titulos: true }),
       icono: '<path d="M3 3.5v4h12v-4M19 3.5v4h12v-4M3 14.5v4h12v-4M19 14.5v4h12v-4M9 10v2M25 10v2"/>', ayuda: "Las columnas, con una cubeta para cada dato y los puntos de que se repite" },
@@ -261,19 +278,20 @@ const UML = {
   ayuda: [["Warnier-Orr", "Cada nivel lleva más sangría que el de arriba. <code>Línea (n veces)</code> se repite; un renglón con <code>o</code> entre dos datos es una alternativa y con <code>+</code>, los dos en cualquier orden"],
     ["Columnas", "En la línea de detalle y en la tabla se separan con <code>|</code>"], ["Opciones", "La que empieza con <code>*</code> es la elegida"]],
 };
+const PISTA_MEDIDA = "En la dimensión, X(30) es un texto de 30 caracteres y 9(4), un número de 4 cifras.";
 function panelPantallas(o) {
   if (o.from) return [{ titulo: "Decisión unida", campos: [], pista: "El número marca en el dibujo qué justifica." }];
   const area = (et, filas, clase) => ({ de: o, k: "label", et, tipo: "area", filas, clase }), campo = (k, et, tipo, mas) => Object.assign({ de: o, k, et, tipo }, mas), nombre = (et) => campo("label", et, "texto");
   switch (o.type) {
     case "hoja": return [{ titulo: "Hoja o pantalla", campos: [nombre("Nombre"), campo("clase", "Es", "opcion", { tabla: { informe: "Un informe", pantalla: "Una pantalla", celular: "Una pantalla de celular" },
-      poner: (v) => { const [w, h] = TAM_HOJA[o.clase]; if (o.w === w && o.h === h) { const R = rectOf(o); [o.w, o.h] = TAM_HOJA[v]; o.x = R.l + o.w / 2; o.y = R.t + o.h / 2; } o.clase = v; } })],
+      poner: (v) => { const [w, h] = TAM_HOJA[o.clase]; if (o.w === w && o.h === h) { const R = rectOf(o); [o.w, o.h] = TAM_HOJA[v]; o.x = R.l + o.w / 2; o.y = R.t + o.h / 2; } o.clase = v; } })].concat(o.clase !== "informe" ? [] : [campo("papel", "Papel", "opcion", { tabla: Object.assign({ "": "Sin indicar" }, Object.fromEntries(CLAVES_PAPEL.map(p => [p, tituloPapel(p)]))), poner: (v) => ponerPapelInforme(o, v) })]),
       pista: o.clase === "informe" ? "Un informe lleva título, número de página, fecha de emisión y, si hay cortes, un subtotal en cada uno." : "Un título que diga para qué es, un solo botón principal y una forma de volver." }];
     case "texto": return [{ titulo: "Texto", campos: [area("Lo que dice", Math.max(2, o.label.split("\n").length)), campo("tam", "Tamaño", "opcion", { tabla: { 11: "Chico", 13: "Normal", 16: "Grande", 20: "Título" } }),
       campo("lado", "Crece desde", "opcion", { tabla: { izquierda: "La izquierda", centro: "El centro", derecha: "La derecha" } }), campo("negrita", "Negrita", "casilla"), campo("enlace", "Es un enlace", "casilla")] }];
     case "raya": return [{ titulo: "Línea", campos: [campo("trazo", "Trazo", "opcion", { tabla: { simple: "Simple", gruesa: "Gruesa", punteada: "Cortada" } })] }];
-    case "dato": return [{ titulo: "Dato", campos: [nombre("Qué dato es"), campo("partes", "Forma", "opcion", { tabla: { una: "Una cubeta", fecha: "Fecha: día/mes/año", pagina: "Página/total" } }), campo("ver", o.partes === "una" ? "Mostrar el nombre" : "Mostrar qué va en cada una", "casilla")],
-      pista: o.partes === "pagina" ? "Son dos datos: separá los nombres con «/», como «Número de página / Total de páginas»." : "El nombre es el que tiene que figurar en el Warnier-Orr." }];
-    case "detalle": return [{ titulo: "Línea de detalle", campos: [area("Columnas, separadas con |", 3, "fija"), campo("titulos", "Mostrar los títulos", "casilla")], pista: "Cada columna es un dato que se repite por renglón." }];
+    case "dato": return [{ titulo: "Dato", campos: [nombre("Qué dato es"), campo("partes", "Forma", "opcion", { tabla: { una: "Una cubeta", fecha: "Fecha: día/mes/año", pagina: "Página/total" } }), campo("ver", o.partes === "una" ? "Mostrar el nombre" : "Mostrar qué va en cada una", "casilla")].concat(o.partes === "fecha" ? [] : [campo("medida", "Dimensión", "texto", { pista: "X(30) o 9(4)" })]),
+      pista: (o.partes === "pagina" ? "Son dos datos: separá los nombres con «/», como «Número de página / Total de páginas»." : "El nombre es el que tiene que figurar en el Warnier-Orr.") + (o.partes === "fecha" ? "" : " " + PISTA_MEDIDA) }];
+    case "detalle": return [{ titulo: "Línea de detalle", campos: [area("Columnas, separadas con |. Abajo, sus dimensiones", 3, "fija"), campo("titulos", "Mostrar los títulos", "casilla")], pista: "Cada columna es un dato que se repite por renglón. El segundo renglón es optativo: <code>9(6) | X(30)</code>. " + PISTA_MEDIDA }];
     case "warnier": return [{ titulo: "Warnier-Orr", campos: [area("Un renglón por elemento, con sangría", Math.min(30, Math.max(12, o.label.split("\n").length + 1)), "fija")],
       pista: "Más sangría es «adentro de». Al final va cuántas veces: <b>(p veces)</b>; sin nada es una. Un renglón con <b>o</b> separa dos alternativas. Lleva sólo lo que cambia, no los textos fijos." }];
     case "campo": return [{ titulo: "Campo", campos: [nombre("Etiqueta"), campo("clase", "Es", "opcion", { tabla: { texto: "Un texto", lista: "Una lista desplegable", fecha: "Una fecha", largo: "Un texto largo" } }), campo("valor", "Valor", "texto", { pista: "ejemplo" }), campo("ayuda", "Ayuda o error", "texto"), campo("obligatorio", "Obligatorio (*)", "casilla")],

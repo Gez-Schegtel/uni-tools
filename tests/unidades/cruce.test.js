@@ -43,6 +43,7 @@ test("argumentos de más o de menos", () => {
 test("a la colección se le pide lo de una colección, y a un elemento lo suyo", () => {
   const r = faltas([M("sinc", "2", "3", "estaLibre(hoy)")]); assert.deepEqual(r.map(x => x.slice(0, 2)), [["17.12.18.7", "sugerencia"]]); assert.match(r[0][2], /L\(i\) : Libro/);
   for (const t of ["LL[*] : Libro", ": List<Libro>", "libros : Libro[*]"]) assert.deepEqual(faltas([M("sinc", "2", "3", "add(x)")], CLASES, LINEAS.map(l => l.id === "3" ? N("3", "linea", t) : l)), [], t);
+  for (const op of ["get(i)", "add(x)", "rem(x)"]) assert.deepEqual(faltas([M("sinc", "2", "3", op)]), [], op);       // las tres de la cátedra
 });
 test("privada, protegida y clases que no se pueden crear", () => {
   assert.deepEqual(faltas([M("sinc", "1", "2", "anotar()")]).map(x => x[0]), ["7.4.3"]); assert.deepEqual(faltas([M("sinc", "2", "5", "revisar()")]).map(x => x[0]), ["7.4.3"]);
