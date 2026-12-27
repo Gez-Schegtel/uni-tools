@@ -3,6 +3,10 @@ const { test, expect } = require("@playwright/test");
 const { ARMADAS } = require("./ayudas");
 
 const PAGINAS = ["index.html", ...ARMADAS];
+/* goto() ya esperó a que cargue todo; esto le da tiempo a lo que se pida después. No se usa «networkidle»:
+   en Firefox a veces no llega nunca, aunque todos los pedidos hayan vuelto (el logo se pide dos veces y
+   la segunda sale de la caché) */
+const QUIETA = 600;
 
 for (const archivo of PAGINAS) {
   test(`${archivo} abre sin errores ni pedidos externos`, async ({ page }) => {
@@ -12,7 +16,7 @@ for (const archivo of PAGINAS) {
     page.on("requestfailed", (r) => errores.push("falló: " + r.url()));
     page.on("request", (r) => { if (!r.url().startsWith("http://localhost")) externos.push(r.url()); });
     await page.goto("/" + encodeURI(archivo));
-    await page.waitForLoadState("networkidle");
+    await page.waitForTimeout(QUIETA);
     expect(errores).toEqual([]);
     expect(externos, "la regla es: nada de CDN ni recursos externos").toEqual([]);
     expect(await page.title()).not.toBe("");
@@ -38,7 +42,7 @@ for (const archivo of PAGINAS) {
       document.addEventListener("securitypolicyviolation", (e) => window.__violaciones.push(e.violatedDirective + " " + e.blockedURI));
     });
     await page.goto("/" + encodeURI(archivo));
-    await page.waitForLoadState("networkidle");
+    await page.waitForTimeout(QUIETA);
     expect(await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute("content")).toContain("connect-src 'none'");
     // exportar PNG pasa por una imagen data: y un canvas: tiene que poder
     // (en los diagramas el botón está en un menú plegado: se lo aprieta desde la página)
