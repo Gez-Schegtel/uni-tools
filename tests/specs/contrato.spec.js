@@ -216,13 +216,15 @@ for (const archivo of DIAGRAMAS) {
     });
 
     test("al imprimir sale sólo el dibujo, entero y en una hoja", async ({ page }) => {
-      await page.evaluate(() => dispatchEvent(new Event("beforeprint")));
+      // el navegador avisa antes de pasar a impresión: lo que va al papel se arma con la hoja a la vista
+      const [W, H, w, h] = await page.evaluate(() => { const { W, H } = buildExportSVG(); dispatchEvent(new Event("beforeprint")); const s = document.querySelector("#papel svg"); return [W, H, +s.getAttribute("width"), +s.getAttribute("height")]; });
+      expect([w, h]).toEqual([W, H]);
       await page.emulateMedia({ media: "print" });
-      const r = await page.evaluate(() => {
-        const s = document.querySelector("#papel svg").getBoundingClientRect(), { W, H } = buildExportSVG();
+      const r = await page.evaluate(([W, H]) => {
+        const s = document.querySelector("#papel svg").getBoundingClientRect();
         return { visibles: [...document.body.children].filter((e) => getComputedStyle(e).display !== "none").map((e) => e.id), entra: s.left >= -1 && s.top >= -1 && s.right <= innerWidth + 1 && s.bottom <= innerHeight + 1,
           noCrece: s.width <= W + 1 && s.height <= H + 1, hoja: document.documentElement.scrollHeight <= innerHeight + 1 };
-      });
+      }, [W, H]);
       expect(r).toEqual({ visibles: ["papel"], entra: true, noCrece: true, hoja: true });
       await page.emulateMedia({ media: "screen" });
       await page.evaluate(() => dispatchEvent(new Event("afterprint")));
