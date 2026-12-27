@@ -8,8 +8,13 @@ function mostrarTabla() {
   const nombres = tt.ins.map(n => n.label);
   const actual = tt.ins.reduce((a, n, i) => a | ((n.on ? 1 : 0) << (tt.ins.length - 1 - i)), 0);
   sub.textContent = `${tt.ins.length} entradas · ${tt.outs.length} ${tt.outs.length === 1 ? "salida" : "salidas"} · la fila resaltada es el estado actual del circuito`;
+  const conMemoria = salidasConMemoria(), suyas = tt.outs.filter(o => conMemoria.includes(o.id)).map(o => `<b>${esc(o.label)}</b>`);
   let h = "";
+  if (suyas.length) h += `<p class="memoria">Este circuito tiene memoria: ${suyas.length > 1 ? suyas.slice(0, -1).join(", ") + " y " + suyas[suyas.length - 1] + " pueden" : suyas[0] + " puede"}
+    depender de lo que pasó antes, no sólo de las entradas. Cada fila se calcula desde el mismo punto de partida: donde el circuito
+    conserva el valor anterior, la tabla muestra uno solo de los posibles. Para ver cómo cambia, probá las entradas en la hoja.</p>`;
   tt.outs.forEach((o, i) => {
+    if (conMemoria.includes(o.id)) return;                       // una expresión de las entradas sería falsa
     const mts = tt.rows.filter(r => r.out[i]).map(r => r.m);
     // las etiquetas se escapan acá: el apóstrofo que sigue es el de negación, no el de la etiqueta
     const expr = simplify(mts, tt.ins.length, nombres.map(esc)).replace(/'/g, "&#8242;");

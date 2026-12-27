@@ -35,8 +35,10 @@ abrir en la compu de la facultad o guardar en un pendrive. Cualquier propuesta q
 —un `<script src>` externo, una librería, un bundler con dependencias— hay que conversarla antes, no
 darla por supuesta.
 
-Las únicas dependencias externas son las dos imágenes del logo (`uni-tools-logo.png` y
-`uni-tools-marca.png`), y sólo para mostrarse.
+Una herramienta no depende de ningún otro archivo: el logo de la barra (`src/comun/marca.png`) va escrito
+adentro de cada página con `{{imagen:comun/marca.png}}`. Sólo la portada usa las dos imágenes de la raíz
+(`uni-tools-logo.png` y `uni-tools-marca.png`), y `src/comun/portada.js` prueba si carga la segunda para
+saber si la portada está al lado.
 
 Cada página trae una **política de seguridad del contenido** (`src/comun/seguridad.html`, y la misma
 copiada en `index.html`): no se puede cargar ni mandar nada afuera. No frena un manejador escrito en
@@ -52,7 +54,7 @@ dependencias. El script pega los pedazos en un solo HTML; no transforma ni minif
 
 | carpeta | qué tiene |
 |---|---|
-| `src/comun/` | lo compartido: `base.css` (que incluye `avisos.css`: avisos, ventanas y teclas), el modo oscuro (`tema.css`, `tema.html` y `tema.js`, en todas las herramientas; la portada tiene su copia), pedazos de HTML (barra, ventana Abrir) y los módulos de JS (historial, ids, copiar/pegar, teclado, zoom, gestos táctiles, doble clic, abrir/exportar, autoguardado, `mis-diagramas.js` (varios guardados con nombre), panel; y para bloques y simulador también colores, área de impresión, recuadros y cajas; el ruteo ortogonal, y para bloques y señales, los puertos y el ruteo de flechas de bloques; `tramos.*`, correr a mano los tramos de una conexión en ángulo recto (bloques, simulador y clases); `polinomios.js`, complejos, polinomios y raíces (LGR y respuesta en frecuencia); y `utiles.js`) |
+| `src/comun/` | lo compartido: `base.css` (que incluye `avisos.css`: avisos, ventanas y teclas), el modo oscuro (`tema.css`, `tema.html` y `tema.js`, en todas las herramientas; la portada tiene su copia), pedazos de HTML (barra, ventana Abrir) y los módulos de JS (historial, ids, copiar/pegar, teclado, zoom, gestos táctiles, doble clic, abrir/exportar, autoguardado, `mis-diagramas.js` (varios guardados con nombre), panel, `ventanas.js` (el foco y Esc de toda ventana), `portada.js` (a dónde lleva «Inicio»); y para bloques y simulador también colores, área de impresión, recuadros y cajas; el ruteo ortogonal, y para bloques y señales, los puertos y el ruteo de flechas de bloques; `tramos.*`, correr a mano los tramos de una conexión en ángulo recto (bloques, simulador y clases); `polinomios.js`, complejos, polinomios y raíces (LGR y respuesta en frecuencia); y `utiles.js`) |
 | `src/bloque/`, `src/simulador/`, `src/senales/` | lo propio de cada una: `pagina.html` (la plantilla, que dice qué se incluye y en qué orden), `estilos.css`, `herramienta.js` (lo que el código común necesita saber de ella) y sus módulos |
 | `src/lgr/` | el simulador del LGR: `pagina.html`, `estilos.css`; sin DOM (lo prueba `tests/unidades/lgr.test.js`): `entrada.js` (lo que se escribe), `formato.js`, `analisis.js` (los pasos de la teoría), `trazado.js` (las ramas) y `modelo.js` (ejemplos y armado); con DOM: `estado.js`, `dibujo.js`, `puntero.js`, `detalles.js`, `documento.js` (autoguardado, Abrir, Guardar, Inicio, ayuda y atajos), `barra.js` y `arranque.js`. De `src/comun/` usa `lienzo.js` (`$`, `svg`, `el`, `esc`, `toast`), `avisos.css`, `inicio.html` y el modo oscuro (`tema.*`); el resto de lo común supone un diagrama con nodos e historial |
 
@@ -96,7 +98,7 @@ dependencias. El script pega los pedazos en un solo HTML; no transforma ni minif
 
 ## Para probar cambios
 
-Las páginas necesitan servirse por HTTP: con `file://` las rutas relativas del logo no resuelven.
+Conviene servir las páginas por HTTP, como en el sitio: con `file://` Firefox le da a cada archivo su propio almacenamiento.
 
 ```bash
 python -m http.server 8765

@@ -4,7 +4,7 @@
 const LETRA_EXPORT = { "font-family": "Arial,Helvetica,sans-serif", fill: "@texto", "text-anchor": "middle", "dominant-baseline": "central" };
 const ESTILO_EXPORT = {
   "n-shape": { fill: "@relleno", stroke: "@borde", "stroke-width": 1.6 },
-  "n-label": LETRA_EXPORT, "n-sign": LETRA_EXPORT, "e-label": LETRA_EXPORT,
+  "n-label": LETRA_EXPORT, "n-sign": LETRA_EXPORT, "e-label": Object.assign({}, LETRA_EXPORT, { "font-size": 11 }),
   "n-math": Object.assign({}, LETRA_EXPORT, { "text-anchor": "start" }),
   "n-bar": { stroke: "@texto", "stroke-width": 1.4, fill: "none" },
   "n-paren": { stroke: "@texto", "stroke-width": 1.25, fill: "none", "stroke-linecap": "round" },
@@ -26,6 +26,7 @@ function inlinarEstilos(raiz) {
   resolverVariables(raiz);
 }
 function buildExportSVG() {
+  render("lienzo");
   // con área de impresión se exporta exactamente ese rectángulo, sin márgenes
   const hj = hojaActiva();
   const b = hj ? cajaHoja(hj) : bboxAll(), m = hj ? 0 : 30;

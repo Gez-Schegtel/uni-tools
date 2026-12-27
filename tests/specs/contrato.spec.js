@@ -41,6 +41,23 @@ for (const archivo of DIAGRAMAS) {
       expect(r.nada).toBeGreaterThan(5);
     });
 
+    test("cada texto se exporta del tamaño con el que se ve en la hoja", async ({ page }) => {
+      const r = await page.evaluate(() => {
+        // en bloques, lo que el ejemplo no trae: etiquetas en las flechas y un sumador agrandado
+        if (HERRAMIENTA.clave === "bloque") { S.edges.forEach((e, i) => { e.label = "flecha " + i; }); Object.assign(S.nodes.find((n) => n.type === "sum"), { w: 90, h: 90 }); }
+        S.sel = []; S[HERRAMIENTA.selConexiones] = []; render();
+        const enHoja = new Map(), tam = (w, t) => parseFloat(w.getComputedStyle(t).fontSize).toFixed(2);
+        for (const t of document.querySelectorAll("#viewport > g:not(#gOverlay) text")) { const k = t.textContent; if (!enHoja.has(k)) enHoja.set(k, new Set()); enHoja.get(k).add(tam(window, t)); }
+        // en un documento aparte: acá las hojas de estilo de la página no lo alcanzan
+        const f = document.createElement("iframe"); document.body.appendChild(f);
+        f.contentDocument.body.appendChild(f.contentDocument.adoptNode(new DOMParser().parseFromString(new XMLSerializer().serializeToString(buildExportSVG().svg), "image/svg+xml").documentElement));
+        const textos = [...f.contentDocument.querySelectorAll("svg text")].filter((t) => t.textContent), distintos = textos.filter((t) => enHoja.has(t.textContent) && !enHoja.get(t.textContent).has(tam(f.contentWindow, t))).map((t) => `${t.textContent}: ${[...enHoja.get(t.textContent)]} en la hoja, ${tam(f.contentWindow, t)} exportado`);
+        const comparados = textos.filter((t) => enHoja.has(t.textContent)).length; f.remove();
+        return { distintos, comparados };
+      });
+      expect(r.distintos).toEqual([]); expect(r.comparados).toBeGreaterThan(4);
+    });
+
     test("deshacer todo vuelve al principio y rehacer todo vuelve al final", async ({ page }) => {
       const r = await page.evaluate(() => {
         const fotos = [JSON.stringify(docDatos())], paso = (f) => { f(); commit(); render(); fotos.push(JSON.stringify(docDatos())); };

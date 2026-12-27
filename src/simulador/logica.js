@@ -95,6 +95,19 @@ function truthTable() {
   }
   return { ins, outs, rows };
 }
+/* Las salidas que pueden depender de lo que pasó antes: siguiendo los cables hacia atrás se llega a un
+   biestable o a un lazo entre compuertas. Ahí la tabla y la expresión no alcanzan para describirlas. */
+function salidasConMemoria() {
+  const antes = new Map(S.nodes.map(n => [n.id, []]));
+  for (const w of S.wires) if (antes.has(w.to.id)) antes.get(w.to.id).push(w.from.id);
+  const atras = (id) => {
+    const vistos = new Set(), cola = [id];
+    while (cola.length) for (const p of antes.get(cola.pop()) || []) if (!vistos.has(p)) { vistos.add(p); cola.push(p); }
+    return vistos;                                                // si se llega a sí mismo, está en un lazo
+  };
+  const guarda = new Set(S.nodes.filter(n => n.type === "ff" || atras(n.id).has(n.id)).map(n => n.id));
+  return S.nodes.filter(n => n.type === "out" && [...atras(n.id)].some(id => guarda.has(id))).map(n => n.id);
+}
 const TOPE_SIMPLIFICAR = 1.2e6;                                   // operaciones como mucho por salida (100 a 200 ms)
 function simplify(minterms, n, nombres) {
   if (!minterms.length) return "0";

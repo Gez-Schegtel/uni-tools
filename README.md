@@ -49,7 +49,7 @@ Lo que tienen en común las herramientas de diagramas (el LGR y la respuesta en 
 ## Cómo usarlo
 
 - **Online:** entrá al link de arriba.
-- **En tu compu:** descargá el repo y abrí `index.html` con doble clic. No hay nada que compilar. Si querés que se vean los logos, servilo por HTTP, por ejemplo con `python -m http.server` y entrando a `http://localhost:8000`.
+- **En tu compu:** descargá el repo y abrí `index.html` con doble clic. No hay nada que compilar. También podés llevarte una sola herramienta: anda suelta. Si querés verlo como en el sitio, servilo por HTTP, por ejemplo con `python -m http.server` y entrando a `http://localhost:8000`.
 
 ## Cómo está hecho
 

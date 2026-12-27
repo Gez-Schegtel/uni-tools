@@ -1,6 +1,7 @@
 /* Botón «Inicio», aviso antes de salir y autoguardado por herramienta. */
 const { test, expect } = require("@playwright/test");
-const { abrir } = require("./ayudas");
+const fs = require("fs"), os = require("os"), path = require("path");
+const { ARMADAS, DIAGRAMAS, abrir } = require("./ayudas");
 
 const HERRAMIENTAS = [
   { archivo: "diagrama-bloque.html", lista: "nodes", clave: "bloque",
@@ -104,4 +105,70 @@ test("cada herramienta guarda lo suyo: no se pisan entre sí", async ({ page }) 
   expect(await page.evaluate(() => S.nodes.some((n) => n.label === "SoloBloques"))).toBe(false);
   await abrir(page, "diagrama-bloque.html");
   expect(await page.evaluate(() => S.nodes.map((n) => n.label))).toEqual(["SoloBloques"]);
+});
+
+/* SPEC-74: la herramienta suelta, como se manda por mail o se lleva en un pendrive */
+const RAIZ = path.resolve(__dirname, "..", "..");
+const SITIO = "https://gez-schegtel.github.io/uni-tools/";
+for (const archivo of ARMADAS) test(`${archivo} sola en una carpeta: se ve el logo e «Inicio» lleva al sitio`, async ({ page }) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "suelta-"));
+  try {
+    const abrirAhi = async () => { await page.goto("file://" + encodeURI(path.join(dir, archivo))); await page.waitForFunction(() => typeof sinPortada !== "undefined"); };
+    const enlaces = () => page.$$eval("#b-inicio, a:has(> .marca-navbar)", (as) => as.map((a) => a.getAttribute("href")));
+    fs.copyFileSync(path.join(RAIZ, archivo), path.join(dir, archivo));
+    await abrirAhi();
+    expect(await page.$eval(".marca-navbar", async (i) => { await i.decode(); return i.naturalWidth; })).toBeGreaterThanOrEqual(52);
+    await expect.poll(enlaces).toEqual((await enlaces()).map(() => SITIO));
+    if (DIAGRAMAS.includes(archivo)) {                                    // avisa a dónde va antes de salir
+      let mensaje = ""; page.once("dialog", (d) => { mensaje = d.message(); d.dismiss(); });
+      await page.click("#b-inicio");
+      expect(mensaje).toMatch(/sin la portada al lado: «Inicio» abre uni-tools en internet[^]*queda guardado en esta copia/);
+    }
+    // con la carpeta completa, como siempre
+    for (const f of ["index.html", "uni-tools-marca.png", "uni-tools-logo.png"]) fs.copyFileSync(path.join(RAIZ, f), path.join(dir, f));
+    await abrirAhi(); await page.waitForTimeout(300);
+    expect(new Set(await enlaces())).toEqual(new Set(["index.html"]));
+    page.once("dialog", (d) => d.accept());
+    await page.click("#b-inicio"); await page.waitForURL(/index\.html$/); expect(page.url()).toMatch(/^file:/);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+/* SPEC-74: una computadora compartida */
+test("la portada borra lo guardado de todas las herramientas, y sólo eso", async ({ page }) => {
+  await page.goto("/index.html"); await expect(page.locator("#guardados")).toBeHidden();
+  await page.evaluate(() => { localStorage.setItem("otra-pagina", "x"); localStorage.setItem("uni-tools-tema", "oscuro"); localStorage.setItem("uni-tools-paleta", '["#112233"]'); });
+  // algo de verdad en dos herramientas, y uno con nombre
+  await abrir(page, "uml-clases.html");
+  await page.evaluate(() => { S.nodes.push(nuevoNodo("nota", 900, 600, { label: "Nuevo" })); commit(); render(); sumarActual(); });
+  await page.goto("/simulador-lgr.html"); await page.fill("#i-N", "7"); await page.press("#i-N", "Enter");
+  await page.click("#b-inicio"); await page.waitForURL(/index\.html$/);
+  await expect(page.locator(".guardado")).toHaveCount(2); await expect(page.locator("#guardados")).toBeVisible();
+  const claves = () => page.evaluate(() => Object.keys(localStorage).sort());
+  const antes = await claves(); expect(antes.some((k) => k.startsWith("uni-tools-mios-clases-"))).toBe(true);
+
+  // cancelar no toca nada
+  let mensaje = ""; page.once("dialog", (d) => { mensaje = d.message(); d.dismiss(); });
+  await page.click("#b-olvidar"); expect(mensaje).toMatch(/el diagrama guardado con nombre[^]*No se puede deshacer/); expect(await claves()).toEqual(antes);
+
+  page.once("dialog", (d) => d.accept()); await page.click("#b-olvidar");
+  expect(await claves()).toEqual(["otra-pagina", "uni-tools-tema"]);
+  await expect(page.locator(".guardado")).toHaveCount(0); await expect(page.locator("#guardados")).toContainText("ya no queda nada guardado"); await expect(page.locator("#b-olvidar")).toBeHidden();
+  await page.reload(); await expect(page.locator("#guardados")).toBeHidden();
+  await abrir(page, "uml-clases.html"); expect(await page.evaluate(() => [S.nodes.some((n) => n.label === "Nuevo"), listaDeMios().length])).toEqual([false, 0]);
+});
+
+for (const archivo of ["uml-clases.html", "simulador-lgr.html", "respuesta-frecuencia.html"]) test(`${archivo}: volver con «Atrás» después de borrar lo guardado no muestra lo de antes`, async ({ page }) => {
+  // el navegador de las pruebas no guarda la página al salir: se simula con los mismos eventos
+  const volver = () => page.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })));
+  const salir = () => page.evaluate(() => { window.__sigue = true; window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true })); });
+  await page.goto("/" + archivo); await page.waitForLoadState("load");
+  await salir(); await volver(); await page.waitForTimeout(200);
+  expect(await page.evaluate(() => window.__sigue)).toBe(true);           // no había nada guardado: no se recarga
+  await page.evaluate(() => { if (typeof S !== "undefined" && S.nodes) { S.nodes.push(nuevoNodo("nota", 900, 600, { label: "Nuevo" })); commit(); } else { const c = document.querySelector("#i-N, #num"); c.value = "7"; c.dispatchEvent(new Event("input", { bubbles: true })); c.dispatchEvent(new Event("change", { bubbles: true })); } });
+  await page.waitForTimeout(700); await salir();
+  expect(await page.evaluate(() => Object.keys(localStorage).some((k) => k.startsWith("uni-tools-autoguardado-")))).toBe(true);
+  await volver(); await page.waitForTimeout(200); expect(await page.evaluate(() => window.__sigue)).toBe(true);
+  await page.evaluate(() => localStorage.clear());
+  await volver(); await page.waitForFunction(() => !window.__sigue); await page.waitForLoadState("load");
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("uni-tools-autoguardado-")))).toEqual([]);
 });

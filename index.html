@@ -123,6 +123,8 @@ a.boton .flecha{
   color: var(--acento);
 }
 .guardado{display:block;margin-top:4px;font-size:12px;color:var(--acento)}
+#guardados{margin:10px 0 0;font-size:12px;line-height:1.6;text-align:center;color:var(--texto-suave)}
+#guardados button{min-height:24px;padding:2px 4px;border:0;background:none;color:var(--acento);font:inherit;text-decoration:underline;cursor:pointer}
 
 /* Modo oscuro: lo pone el botón de la luna (y lo recuerda para todas las páginas, con la
    misma clave que src/comun/tema.js). Los botones de las herramientas son los de comun/tema.html. */
@@ -319,6 +321,10 @@ a.boton .flecha{
   </div>
   </div>
 
+  <!-- Para una computadora compartida: sólo se ve si hay algo guardado -->
+  <p id="guardados" role="status" hidden><span></span>
+    <button type="button" id="b-olvidar">Borrar lo guardado en este navegador</button></p>
+
   <script>
   /* Modo oscuro: la misma clave y el mismo comportamiento que src/comun/tema.js */
   const CLAVE_TEMA = "uni-tools-tema";
@@ -343,20 +349,58 @@ a.boton .flecha{
   /* Si una herramienta tiene un diagrama autoguardado en este navegador, se avisa en su botón.
      La clave es la misma que arma src/comun/autoguardado.js ("uni-tools-autoguardado-" + la clave
      de la herramienta): los data-auto de los botones de arriba tienen que coincidir. */
-  document.querySelectorAll("[data-auto]").forEach(b => {
+  const PREFIJO_AUTO = "uni-tools-autoguardado-", PREFIJO_MIOS = "uni-tools-mios-";
+  function pintarGuardados() {
+    document.querySelectorAll(".guardado").forEach(g => g.remove());
+    document.querySelectorAll("[data-auto]").forEach(b => {
+      try {
+        const g = JSON.parse(localStorage.getItem(PREFIJO_AUTO + b.dataset.auto) || "null");
+        // los diagramas tienen una lista de elementos; el LGR y la respuesta en frecuencia, el ejercicio
+        const ejercicio = g && g.doc && ["lgr", "frecuencia"].includes(g.doc.herramienta);
+        const lista = g && g.doc && (g.doc.nodes || g.doc.nodos || (ejercicio ? [g.doc] : null));
+        if (!lista || !lista.length) return;
+        const d = b.querySelector(".desc"), aviso = document.createElement("span");
+        aviso.className = "guardado";
+        aviso.textContent = ejercicio ? "Tenés un ejercicio guardado: seguís donde lo dejaste"
+                                                      : "Tenés un diagrama guardado: seguís donde lo dejaste";
+        d.after(aviso);
+      } catch (e) {}
+    });
+    document.getElementById("guardados").hidden = !clavesGuardadas().length;
+    document.querySelector("#guardados span").textContent = "¿Es una computadora compartida?";
+    document.getElementById("b-olvidar").hidden = false;
+  }
+
+  /* Borrar lo guardado: lo último de cada herramienta, «Mis diagramas» y los colores propios. El modo
+     oscuro queda. "uni-tools-lgr" es la clave con la que guardaba el LGR antes. */
+  function clavesGuardadas() {
+    const r = [];
     try {
-      const g = JSON.parse(localStorage.getItem("uni-tools-autoguardado-" + b.dataset.auto) || "null");
-      // los diagramas tienen una lista de elementos; el LGR y la respuesta en frecuencia, el ejercicio
-      const ejercicio = g && g.doc && ["lgr", "frecuencia"].includes(g.doc.herramienta);
-      const lista = g && g.doc && (g.doc.nodes || g.doc.nodos || (ejercicio ? [g.doc] : null));
-      if (!lista || !lista.length) return;
-      const d = b.querySelector(".desc"), aviso = document.createElement("span");
-      aviso.className = "guardado";
-      aviso.textContent = ejercicio ? "Tenés un ejercicio guardado: seguís donde lo dejaste"
-                                                    : "Tenés un diagrama guardado: seguís donde lo dejaste";
-      d.after(aviso);
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k.startsWith(PREFIJO_AUTO) || k.startsWith(PREFIJO_MIOS) || k === "uni-tools-lgr") r.push(k);
+      }
     } catch (e) {}
+    return r;
+  }
+  document.getElementById("b-olvidar").addEventListener("click", () => {
+    const claves = clavesGuardadas(), mios = claves.filter(k => k.startsWith(PREFIJO_MIOS)).length;
+    if (!claves.length) return pintarGuardados();                // se borró desde otra pestaña
+    if (!confirm("¿Borrar todo lo que uni-tools tiene guardado en este navegador?\n\n" +
+      "Se borra lo último que hiciste en cada herramienta" + (mios ? ` y ${mios === 1 ? "el diagrama guardado" : `los ${mios} guardados`} con nombre` : "") + ". " +
+      "No se puede deshacer: si algo te sirve, primero entrá a su herramienta y descargalo con «Guardar».\n\n" +
+      "Si tenés una herramienta abierta en otra pestaña, cerrala: lo que sigas haciendo ahí se vuelve a guardar.")) return;
+    try { claves.concat("uni-tools-paleta").forEach(k => localStorage.removeItem(k)); } catch (e) {}
+    pintarGuardados();
+    if (clavesGuardadas().length) return;                        // el navegador no dejó: queda el botón
+    document.getElementById("guardados").hidden = false;
+    document.querySelector("#guardados span").textContent = "Listo: ya no queda nada guardado en este navegador.";
+    document.getElementById("b-olvidar").hidden = true;
   });
+  pintarGuardados();
+  // al volver con «Atrás», o si otra pestaña guarda algo, los avisos se ponen al día
+  window.addEventListener("pageshow", ev => { if (ev.persisted) pintarGuardados(); });
+  window.addEventListener("storage", ev => { if (ev.key !== CLAVE_TEMA) pintarGuardados(); });
   </script>
 
 </body>

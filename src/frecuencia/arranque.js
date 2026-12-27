@@ -29,7 +29,6 @@ const verAyuda = (si) => $("#ov-help").classList.toggle("show", si);
 $("#b-help").onclick = () => verAyuda(true);
 $("#ov-help").onclick = (ev) => { if (ev.target.id === "ov-help" || ev.target.dataset.cerrar) verAyuda(false); };
 document.addEventListener("keydown", ev => {
-  if (ev.key === "Escape") return verAyuda(false);
   if (ev.key === "?" && !/^(INPUT|SELECT)$/.test(ev.target.tagName)) verAyuda(true);
 });
 
@@ -43,6 +42,7 @@ activarTab(recordado ? recordado.seccion : "herramienta");
 ultimoGuardado = JSON.stringify(docDatos());
 recordar = true;
 window.addEventListener("pagehide", guardar);
+olvidarLoBorrado(CLAVE_AUTO);
 window.addEventListener("storage", ev => {
   if (ev.key === CLAVE_AUTO && ev.newValue) toast("Esto cambió en otra pestaña. Recargá la página para verlo; si seguís acá, lo que hagas lo reemplaza.");
 });

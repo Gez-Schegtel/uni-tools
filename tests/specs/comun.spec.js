@@ -213,3 +213,34 @@ for (const h of HERRAMIENTAS) {
     });
   });
 }
+
+/* SPEC-74: lo que se exporta sin área fija incluye los textos, por largos que sean */
+for (const [archivo, armar] of [
+  ["diagrama-bloque.html", () => {
+    S.nodes = [makeNode("block", 200, 200, { label: "G" }), makeNode("block", 500, 200, { label: "H" }), makeNode("node", 200, 400, { label: "\\theta_{salida del sistema completo}" })];
+    S.edges = [{ id: "e1", from: { id: S.nodes[0].id, port: "l" }, to: { id: S.nodes[0].id, port: "b" }, variant: 0, label: "una etiqueta bastante larga en el borde del dibujo" }];
+  }],
+  ["simulador-logico.html", () => {
+    S.nodes = [makeNode("in", 100, 100, { label: "Entrada_del_comparador_de_magnitud" }), makeNode("out", 300, 100, { label: "Salida_del_comparador_de_magnitud" }), makeNode("clk", 100, 240, { label: "Reloj" }), makeNode("label", 200, 330, { label: "Un texto suelto que también es bastante largo" })];
+    S.wires = [{ id: "w1", from: { id: S.nodes[0].id, pin: "o0" }, to: { id: S.nodes[1].id, pin: 0 }, variant: 0 }];
+  }],
+]) test(`${archivo}: al exportar y al encuadrar, los textos largos entran enteros`, async ({ page }) => {
+  const errores = await abrir(page, archivo);
+  await page.evaluate(armar);
+  const r = await page.evaluate(() => {
+    S.sel = []; commit(); render(); fit();
+    // en pantalla: F deja ver todos los textos
+    const hoja = svg.getBoundingClientRect();
+    const afueraDeLaVista = [...document.querySelectorAll("#gNodes text, #gEdges text, #gWires text")].filter((t) => { const c = t.getBoundingClientRect(); return c.left < hoja.left || c.right > hoja.right || c.top < hoja.top || c.bottom > hoja.bottom; }).map((t) => t.textContent);
+    // en el archivo: se mide el SVG exportado, no la hoja
+    const { svg: s, W, H } = buildExportSVG(), d = document.createElement("div"); d.style.cssText = "position:fixed;left:0;top:0"; d.appendChild(s); document.body.appendChild(d);
+    const m = s.getBoundingClientRect();
+    const textos = [...s.querySelectorAll("text")].map((t) => { const c = t.getBoundingClientRect(); return { t: t.textContent, falta: Math.max(m.left + 10 - c.left, c.right - (m.right - 10), m.top + 10 - c.top, c.bottom - (m.bottom - 10)) }; });
+    d.remove();
+    return { afueraDeLaVista, cortados: textos.filter((t) => t.falta > 0), n: textos.length, W, H };
+  });
+  expect(r.n).toBeGreaterThan(4); expect(r.afueraDeLaVista).toEqual([]); expect(r.cortados).toEqual([]);
+  // elegir algo no cambia lo que se exporta
+  expect(await page.evaluate(() => { S.sel = nodosDe().map((n) => n.id); render(); const { W, H } = buildExportSVG(); return [W, H]; })).toEqual([r.W, r.H]);
+  expect(errores).toEqual([]);
+});

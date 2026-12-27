@@ -19,7 +19,9 @@
    La ruta es relativa a src/. El archivo incluido reemplaza la línea entera, tal
    cual, sin tocar la sangría. Los parámetros opcionales (nombre="valor") se
    reemplazan donde el archivo incluido diga {{nombre}}; un {{nombre}} sin valor o
-   un parámetro que no se usa son errores, para que nada quede a medio armar. */
+   un parámetro que no se usa son errores, para que nada quede a medio armar.
+   {{imagen:comun/marca.png}} se reemplaza por esa imagen escrita como data:, para que la
+   página la muestre aunque se la lleven sola. */
 "use strict";
 const fs = require("fs"), path = require("path");
 
@@ -66,6 +68,10 @@ function armar(rel, params, pila, modulos) {
   if (!fs.existsSync(archivo)) throw new Error(`${path.relative(SRC, pila[pila.length - 1] || archivo)}: no existe ${rel}`);
   let texto = fs.readFileSync(archivo, "utf8");
   if (texto.includes("\r")) throw new Error(rel + " tiene fines de línea CRLF: el proyecto usa LF");
+  texto = texto.replace(/\{\{imagen:([\w./-]+\.png)\}\}/g, (todo, img) => {
+    if (!fs.existsSync(path.join(SRC, img))) throw new Error(`${rel}: no existe la imagen ${img}`);
+    return "data:image/png;base64," + fs.readFileSync(path.join(SRC, img)).toString("base64");
+  });
   const usados = new Set();
   texto = texto.replace(/\{\{([\w-]+)\}\}/g, (todo, nombre) => {
     if (!(nombre in params)) throw new Error(`${rel}: falta el parámetro ${nombre}`);

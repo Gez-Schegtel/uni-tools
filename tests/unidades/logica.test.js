@@ -176,6 +176,25 @@ test("truthTable: cada fila parte del estado original sin contaminar las filas s
   assert.equal(ff.q, 0);
 });
 
+test("salidasConMemoria: un lazo entre compuertas o un biestable aguas arriba, y nada más", () => {
+  const cable = (de, a, pin, sal) => ({ from: { id: de, pin: sal || "o0" }, to: { id: a, pin } });
+  // latch con dos NOR (Q depende de lo anterior) y, al lado, una AND que no tiene nada que ver
+  const nodos = [nodo("r", "in", 0, 0), nodo("s", "in", 0, 80), nodo("n1", "nor", 100, 0), nodo("n2", "nor", 100, 80),
+    nodo("q", "out", 200, 0), nodo("y", "and", 100, 160), nodo("z", "out", 200, 160)];
+  const cables = [cable("r", "n1", 0), cable("n2", "n1", 1), cable("n1", "n2", 0), cable("s", "n2", 1), cable("n1", "q", 0),
+    cable("r", "y", 0), cable("s", "y", 1), cable("y", "z", 0)];
+  conCircuito(nodos, cables);
+  assert.deepEqual(clonar(s.salidasConMemoria()), ["q"]);
+  // la AND ahora mira también la salida del latch: arrastra la memoria aunque no esté en el lazo
+  conCircuito(nodos, cables.slice(0, 6).concat(cable("n1", "y", 1), cable("y", "z", 0)));
+  assert.deepEqual(clonar(s.salidasConMemoria()), ["q", "z"]);
+  // un biestable guarda aunque no haya ningún lazo; un camino que se abre y se vuelve a juntar no es un lazo
+  const ff = nodo("f", "ff", 100, 0, { kind: "d", conClk: true, pins: s.pinsDe("d", true), q: 0 });
+  conCircuito([nodo("d", "in", 0, 0), ff, nodo("q", "out", 200, 0), nodo("no", "not", 50, 90), nodo("x", "xor", 100, 90), nodo("w", "out", 200, 90)],
+    [cable("d", "f", 0), cable("f", "q", 0), cable("d", "no", 0), cable("d", "x", 0), cable("no", "x", 1), cable("x", "w", 0)]);
+  assert.deepEqual(clonar(s.salidasConMemoria()), ["q"]);
+});
+
 test("simplify no depende del reloj: la misma tabla da la misma expresión en una computadora lenta", () => {
   // antes cortaba la búsqueda a los 150 ms, y con la máquina ocupada salía una expresión más larga
   const vm = require("node:vm");

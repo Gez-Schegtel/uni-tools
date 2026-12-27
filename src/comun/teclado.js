@@ -24,11 +24,8 @@ window.addEventListener("keydown", ev => {
   const k = ev.key.toLowerCase();
   // Con una ventana abierta (ayuda, tabla de verdad, análisis, abrir) los atajos no tocan el
   // diagrama de atrás: Ctrl+C copia el texto de la ventana, Supr no borra lo seleccionado, etc.
-  // Sólo Esc hace algo: cerrarla.
-  if (document.querySelector(".overlay.show")) {
-    if (k === "escape") document.querySelectorAll(".overlay.show").forEach(o => o.classList.remove("show"));
-    return;
-  }
+  // Esc, que la cierra, está en ventanas.js.
+  if (document.querySelector(".overlay.show")) return;
   if (ev.code === "Space" && conTab && ev.target.closest("button,a,summary,[role=switch]")) return;
   if (ev.code === "Space") { spaceDown = true; ev.preventDefault(); return; }
   if (ev.ctrlKey || ev.metaKey) {

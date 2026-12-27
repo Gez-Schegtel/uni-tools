@@ -56,6 +56,8 @@ table.tt td.edit:hover{background:var(--accent-soft);color:var(--accent)}
 .expr{font-family:var(--mono);font-size:12.5px;background:var(--line-2);border:1px solid var(--line);
   border-radius:8px;padding:9px 11px;margin-bottom:6px;overflow-x:auto;white-space:nowrap}
 .expr b{color:var(--accent)}
+.memoria{margin:0 0 10px;padding:9px 12px;font-size:12px;line-height:1.5;border:1px solid var(--line);border-left:3px solid var(--accent);
+  border-radius:6px;background:var(--line-2)}
 .help td{padding:5px 0;border-bottom:1px solid var(--line-2);vertical-align:top;text-align:left;font-family:var(--ui)}
 .help td:first-child{width:150px;white-space:nowrap}
 .modal summary:hover{color:var(--ink)}

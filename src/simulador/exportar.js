@@ -43,6 +43,7 @@ function inlinarEstilos(raiz) {
   resolverVariables(raiz);
 }
 function buildExportSVG() {
+  render("lienzo");
   // con área de impresión se exporta exactamente ese rectángulo, sin márgenes
   const hj = hojaActiva();
   const b = hj ? cajaHoja(hj) : bboxAll(), m = hj ? 0 : 28;

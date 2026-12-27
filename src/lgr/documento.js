@@ -48,6 +48,7 @@ function recuperarAutoguardado() {
   return false;
 }
 window.addEventListener('pagehide', autoguardar);
+olvidarLoBorrado(CLAVE_AUTO_LGR);
 window.addEventListener('storage', ev => {
   if (ev.key === CLAVE_AUTO_LGR && ev.newValue) toast('Este ejercicio cambió en otra pestaña. Recargá la página para verlo; si seguís acá, lo que hagas lo reemplaza.');
 });
@@ -90,7 +91,7 @@ $('#a-archivo').onchange = (ev) => {
 $('#a-guardar').onclick = guardarArchivo;
 
 /* ---------- Inicio: lo hecho queda en el autoguardado ---------- */
-$('#b-inicio').addEventListener('click', ev => { ev.preventDefault(); autoguardar(); location.href = 'index.html'; });
+enlaceInicio.addEventListener('click', ev => { ev.preventDefault(); autoguardar(); location.href = enlaceInicio.href; });
 
 /* ---------- ayuda y atajos ---------- */
 const ayuda = (abrir) => $('#ov-help').classList.toggle('show', abrir);
@@ -98,7 +99,6 @@ $('#b-ayuda').onclick = () => ayuda(true);
 $('#ov-help').addEventListener('click', ev => { if (ev.target.id === 'ov-help') ayuda(false); });
 document.querySelectorAll('[data-cerrar]').forEach(b => b.addEventListener('click', () => $('#' + b.dataset.cerrar).classList.remove('show')));
 document.addEventListener('keydown', ev => {
-  if (ev.key === 'Escape') { ayuda(false); return; }
   const t = ev.target;
   if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT')) return;   // se está escribiendo
   if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 's') { ev.preventDefault(); guardarArchivo(); return; }

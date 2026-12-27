@@ -31,6 +31,7 @@ function recuperarAutoguardado() {
   } catch (e) { return false; }
 }
 window.addEventListener("pagehide", guardarAhora);
+olvidarLoBorrado(CLAVE_AUTO);
 document.addEventListener("visibilitychange", () => { if (document.hidden) guardarAhora(); else avisarOtraPestania(); });
 /* Otra pestaña de esta misma herramienta guardó: se avisa cuando esta se vuelve a mirar. No se
    cambia sola, porque puede tener otro diagrama abierto a propósito. */
@@ -53,12 +54,16 @@ window.addEventListener("beforeunload", ev => {
 /* ======================= volver al inicio ======================= */
 function irAlInicio() {
   guardarAhora();
-  const msg = autoOk
+  const msg = sinPortada
+    ? "Esta copia está suelta, sin la portada al lado: «Inicio» abre uni-tools en internet.\n\n" + (autoOk
+      ? "Tu diagrama queda guardado en esta copia: cuando la vuelvas a abrir lo vas a encontrar como lo dejaste."
+      : "Este navegador no deja guardar automáticamente: si no descargaste el diagrama con «Guardar», se va a perder.")
+    : autoOk
     ? `¿Volver al inicio?\n\nTu diagrama queda guardado en este navegador: cuando vuelvas a abrir ${HERRAMIENTA.nombre} lo vas a encontrar como lo dejaste.`
     : "¿Volver al inicio?\n\nEste navegador no deja guardar automáticamente: si no descargaste el diagrama con «Guardar», se va a perder.";
-  if (!S[HERRAMIENTA.nodos].length || confirm(msg)) location.href = "index.html";
+  if (!S[HERRAMIENTA.nodos].length || confirm(msg)) location.href = enlaceInicio.href;
 }
-document.getElementById("b-inicio").addEventListener("click", ev => { ev.preventDefault(); irAlInicio(); });
+enlaceInicio.addEventListener("click", ev => { ev.preventDefault(); irAlInicio(); });
 
 /* ======================= arranque =======================
    Lo último de cada herramienta: recupera lo autoguardado o, si no hay, carga su ejemplo. */

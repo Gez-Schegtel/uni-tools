@@ -9,6 +9,19 @@ function bboxNodos() {
   for (const n of lista) { const R = rectOf(n); l = Math.min(l, R.l); t = Math.min(t, R.t); r = Math.max(r, R.r); b = Math.max(b, R.b); }
   return { l, t, r, b };
 }
+/* Lo que ocupan los textos, medido en la hoja: el nombre de una salida o la etiqueta de una flecha
+   pueden ser mucho más anchos que lo que acompañan, y al exportar se cortaban. Lo dibujado tiene que
+   estar al día: quien llame a bboxAll() antes dibuja. */
+function cajasDeTextos() {
+  const aHoja = viewport.getCTM().inverse(), r = [];
+  for (const t of viewport.querySelectorAll(":scope > g:not(#gOverlay) text")) {
+    const c = t.getBBox(); if (!c.width) continue;
+    const m = aHoja.multiply(t.getCTM()), q = [[c.x, c.y], [c.x + c.width, c.y], [c.x, c.y + c.height], [c.x + c.width, c.y + c.height]]
+      .map(([x, y]) => ({ x: m.a * x + m.c * y + m.e, y: m.b * x + m.d * y + m.f }));
+    r.push({ l: Math.min(...q.map(p => p.x)), t: Math.min(...q.map(p => p.y)), r: Math.max(...q.map(p => p.x)), b: Math.max(...q.map(p => p.y)) });
+  }
+  return r;
+}
 function bboxAll() {
   const lista = S[HERRAMIENTA.nodos];
   if (!lista.length) return { l: 0, t: 0, r: 400, b: 300 };
@@ -21,6 +34,7 @@ function bboxAll() {
       r = Math.max(r, p.x + pad); b = Math.max(b, p.y + pad);
     }
   }
+  for (const c of cajasDeTextos()) { l = Math.min(l, c.l); t = Math.min(t, c.t); r = Math.max(r, c.r); b = Math.max(b, c.b); }
   return { l, t, r, b };
 }
 /* Alinea o reparte la selección; después las conexiones vuelven a su ruta automática */

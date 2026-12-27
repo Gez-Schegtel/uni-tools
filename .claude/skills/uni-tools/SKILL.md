@@ -35,6 +35,8 @@ mano (ver `CLAUDE.md`). Lo que comparten las herramientas está una sola vez en 
 | `tramos.js`, `tramos.css` | bloques, simulador y clases: correr a mano los tramos de una conexión (`empezarTramo`, `moverTramo`, `cancelarTramo`) y llevarlos al mover el grupo (`manualesEntre`, `correrManuales`). Necesita `HERRAMIENTA.direcciones(c)` |
 | `polinomios.js` | LGR y respuesta en frecuencia: complejos, polinomios y raíces, sin DOM |
 | `utiles.js` | funciones chicas sin DOM que usan varias |
+| `ventanas.js` | todas las páginas: el foco entra en la ventana que se abre (`.overlay` con la clase `show`), lo de atrás queda `inert`, Esc la cierra también desde un campo, y el foco vuelve. Una ventana nueva no necesita nada más que ser `.overlay` con un `.modal` y un `h2` |
+| `portada.js` | todas las páginas: `enlaceInicio` y `sinPortada` (si la herramienta se abrió suelta, «Inicio» va al sitio publicado) y `olvidarLoBorrado(clave)` |
 | `ruteo-bloques.js` | bloques, señales y clases: `rectOf`, las rutas candidatas, las rutas a mano y `rutearFlechas(nodes, edges)`; `routeAll()` es eso con `S`. La vista previa del equivalente en bloques usa el mismo ruteo que el editor |
 | `puertos.js` | sólo bloques y señales: `DIRS` y `portPoint()` (el editor de bloques y el equivalente de señales usan los mismos) |
 | `base.css` (incluye `avisos.css`), `colores.css`, `hoja.css`, `recuadros.css` y los `*.html` | estilos y pedazos de marcado compartidos; el LGR usa `avisos.css`, `inicio.html`, `lienzo.js` y el modo oscuro |
@@ -308,6 +310,9 @@ elemento suelto va por `style`, que sí le gana a la clase.
   `.overlay.show` (sólo Esc la cierra). Sin eso, Ctrl+C no dejaba copiar el texto del análisis o de
   la tabla, y Supr/Ctrl+V/Ctrl+Z tocaban el diagrama de atrás. Una ventana nueva tiene que usar la
   clase `overlay` para quedar cubierta.
+- **La caja de lo exportado mide los textos dibujados** (`cajasDeTextos` en `comun/cajas.js`, bloques y
+  simulador): hay que llamar a `render("lienzo")` antes de `bboxAll()`. Y el tamaño de letra que esté
+  sólo en `estilos.css` no viaja: va también en `ESTILO_EXPORT` (la etiqueta de una flecha salía a 16 px).
 - **Todo lo que viene de un archivo se valida antes de usarse en HTML:** ids
   (`/^[A-Za-z0-9_-]+$/`, en `sanearIds`), colores (`colorValido`/`soloColores`) y números (`num`).
   Un campo nuevo que termine adentro de un template `${…}` del panel o del SVG tiene que pasar por

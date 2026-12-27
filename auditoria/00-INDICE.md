@@ -22,8 +22,9 @@ El 25 de diciembre de 2026 se pasó a specs y se programó casi todo lo que pide
 | [71](../backlog/71-mis-diagramas.md) | Varios diagramas guardados | F-11, primer paso |
 | [72](../backlog/72-teclado-contraste-y-nombres.md) | Teclado, contraste y nombres | U-1, U-2, U-4 a U-6 y parte de U-7; U-11 |
 | [73](../backlog/73-repaso-contra-la-catedra-y-la-norma.md) | Repaso contra la cátedra y la norma | Lo que apareció al comprobar las anteriores |
+| [74](../backlog/74-fallas-chicas-que-quedaban.md) | Las fallas chicas que quedaban | T-7, T-8, U-3, U-9 y U-10 |
 
-**Falta:** T-7, T-8, T-15; F-4, F-5, F-6, F-8, F-9, F-14, F-15 y F-18, y el resto de F-11; U-3, U-8, U-9 y U-10.
+**Falta:** T-15; F-4, F-5, F-6, F-8, F-9, F-14, F-15 y F-18, y el resto de F-11; U-8 y el resto de U-7.
 
 ## Lo más importante
 

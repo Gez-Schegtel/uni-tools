@@ -90,6 +90,23 @@ test.describe("tabla de verdad en pantalla", () => {
     expect(await page.evaluate(() => window.__pwn === 1)).toBe(false);
     expect(await page.locator("#tt-body img").count()).toBe(0);
   });
+  test("con memoria avisa y no da una expresión falsa; lo combinacional sigue igual", async ({ page }) => {
+    await page.evaluate(() => { cargarEjemplo("latch"); mostrarTabla(); });
+    await expect(page.locator("#tt-body .memoria")).toContainText("Q y Q' pueden depender de lo que pasó antes");
+    await expect(page.locator("#tt-body .expr")).toHaveCount(0);           // antes: «Q = R′»
+    await expect(page.locator("#tt-body tbody tr")).toHaveCount(4);
+    // una salida que no pasa por el latch conserva su expresión
+    await page.evaluate(() => {
+      const r = S.nodes.find((n) => n.label === "R"), n = makeNode("not", 300, 440, { id: "inv" }), o = makeNode("out", 500, 440, { id: "sal", label: "X" });
+      S.nodes.push(n, o);
+      S.wires.push({ id: "wa", from: { id: r.id, pin: "o0" }, to: { id: "inv", pin: 0 } }, { id: "wb", from: { id: "inv", pin: "o0" }, to: { id: "sal", pin: 0 } });
+      render(); mostrarTabla();
+    });
+    expect(await page.$$eval("#tt-body .expr", (e) => e.map((x) => x.textContent.split("Σ")[0].trim()))).toEqual(["X = R′"]);
+    await expect(page.locator("#tt-body .memoria")).toContainText("Q y Q'");
+    for (const ej of ["regd", "cont"]) { await page.evaluate((e) => { cargarEjemplo(e); mostrarTabla(); }, ej); await expect(page.locator("#tt-body .memoria"), ej).toBeVisible(); }
+    for (const ej of ["half", "full", "mux"]) { await page.evaluate((e) => { cargarEjemplo(e); mostrarTabla(); }, ej); await expect(page.locator("#tt-body .memoria"), ej).toHaveCount(0); expect(await page.locator("#tt-body .expr").count(), ej).toBeGreaterThan(0); }
+  });
   test("sin entradas ni salidas avisa en vez de romperse", async ({ page }) => {
     await page.evaluate(() => { S.nodes = []; S.wires = []; render(); mostrarTabla(); });
     await expect(page.locator("#tt-body .hint")).toBeVisible();
