@@ -1,11 +1,13 @@
-# Publica en GitHub Pages lo que está en main.
-# Antes de publicar comprueba que las páginas armadas coincidan con src/ y que los cálculos
-# puros pasen sus pruebas (las de navegador las corre tests.yml). Se sube sólo el sitio:
+# Publica en GitHub Pages lo que está en main, cuando «Pruebas» (tests.yml) terminó bien.
+# Si fallan, el sitio queda como estaba. Para publicar igual (por ejemplo, si no se pudieron
+# instalar los navegadores): Actions → Publicar en GitHub Pages → Run workflow. Se sube sólo el sitio:
 # los HTML de la raíz y sus imágenes, no src/, tests/, backlog/ ni la documentación.
 name: Publicar en GitHub Pages
 
 on:
-  push:
+  workflow_run:
+    workflows: ["Pruebas"]
+    types: [completed]
     branches: ["main"]
   workflow_dispatch:
 
@@ -21,6 +23,14 @@ concurrency:
 
 jobs:
   deploy:
+    # Sólo por un push a main de este repo (un pull request de un fork también puede salir de una rama
+    # «main»), y sólo si es lo último de main: repetir una corrida vieja no vuelve atrás el sitio.
+    if: >-
+      github.event_name == 'workflow_dispatch' || (
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.head_sha == github.sha)
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

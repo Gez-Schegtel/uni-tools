@@ -83,7 +83,7 @@ function dibujarSuperpuesto() {
     const n = getNode(id); if (!n) continue;
     const R = rectOf(n), T = tipoUML(n);
     el("rect", { class: "sel-box", x: R.l - 5, y: R.t - 5, width: R.w + 10, height: R.h + 10, rx: 5 }, gOv);
-    if (S.sel.length > 1 || drag && drag.kind !== "resize") continue;
+    if (S.sel.length > 1 || eligiendoVarios() || drag && drag.kind !== "resize") continue;
     if (T.redim) dibujarTiradores(n, R, !!T.atras, 5);
     if (UML.tirador !== false && !T.sinLinea) {        // de este punto se tira una relación sin elegir herramienta
       const g = el("g", { class: "tira-rel", "data-con": n.id }, gOv), x = R.r + 20, y = T.atras ? R.t + 40 : R.cy;
@@ -92,7 +92,7 @@ function dibujarSuperpuesto() {
       el("path", { class: "tira-mas", d: `M${x - 3} ${y}H${x + 3}M${x + .5} ${y - 2.8}L${x + 3.3} ${y}L${x + .5} ${y + 2.8}` }, g);
     }
   }
-  if (UML.tramos && !drag) renderTiradoresTramo();
+  if (UML.tramos && !drag && !eligiendoVarios()) renderTiradoresTramo();
   if (UML.superpuesto) UML.superpuesto();
   if (!drag) return;
   if (drag.kind === "band") {

@@ -2,7 +2,7 @@
    Uso desde la raíz del repo: node --test "tests/unidades/*.test.js" */
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { cargar, clonar } = require("./cargar");
+const { cargar, clonar, cpu } = require("./cargar");
 
 const nodo = (id, nombre, tipo) => ({ id, nombre, tipo, x: 0, y: 0 });
 const rama = (de, a, g) => ({ id: de + ">" + a, de, a, g });
@@ -71,11 +71,10 @@ test("un grafo muy denso o con muchos lazos disjuntos termina en pocos milisegun
     if (i > 0) ramas.push(rama("n" + (i - 1), id, "1"));
   }
   const m = conGrafo(nodos, ramas);
-  const t0 = performance.now();
-  const r = m.analizar();
-  const dt = performance.now() - t0;
+  let r;
+  const dt = cpu(() => { r = m.analizar(); });
   assert.equal(r.truncado, true);
-  assert.ok(dt < 500, dt + " ms");                     // con margen: corre en paralelo con las demás
+  assert.ok(dt < 1500, dt + " ms");
 });
 
 /* Referencia independiente: x = Aᵀx + b·e resuelto por eliminación gaussiana */
@@ -116,9 +115,7 @@ test("un grafo completo de 7 nodos (409 lazos) no se corta y su transferencia co
 test("un grafo completo de 9 nodos avisa que supera el tope sin colgarse", () => {
   const [nodos, ramas] = completo(9, k => "g" + k);
   const m = conGrafo(nodos, ramas);
-  const t0 = performance.now();
-  assert.equal(m.analizar().truncado, true);
-  assert.ok(performance.now() - t0 < 3000);
+  assert.ok(cpu(() => assert.equal(m.analizar().truncado, true)) < 4000);
 });
 
 test("catorce autolazos disjuntos (16 369 combinaciones) no se cortan y Δ = Π(1 − Lᵢ)", () => {

@@ -86,7 +86,7 @@ src/
                             (sin DOM) + estado, dibujo, puntero, detalles, barra y arranque
 tests/                      suite de Playwright (Chromium y Firefox) y unidades de los
                             cálculos puros; es lo único con npm
-.github/workflows/          tests.yml (pruebas) y static.yml (comprueba y publica en GitHub Pages
+.github/workflows/          tests.yml (pruebas) y static.yml (si pasan, publica en GitHub Pages
                             sólo las páginas y sus imágenes, con src/sitio.js)
 ```
 

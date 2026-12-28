@@ -23,7 +23,7 @@ for (const a of UML.acciones || []) {
 function teclaPropia(k, ev) {
   if (UML.tecla && UML.tecla(k, ev)) return true;
   const t = Object.keys(UML.tipos).find(x => UML.tipos[x].tecla.toLowerCase() === k), m = UML.menu.find(x => x.tecla === k);
-  if (t) setHerr({ nuevo: t }); else if (m) setHerr({ rel: m.clave }); else return false;
+  if (k === "x") setHerr({ multi: true }); else if (t) setHerr({ nuevo: t }); else if (m) setHerr({ rel: m.clave }); else return false;
   return true;
 }
 function alEscape() {

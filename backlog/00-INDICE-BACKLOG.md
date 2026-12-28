@@ -1,6 +1,6 @@
 # Backlog Ordenado de Especificaciones e Historias de Usuario — `uni-tools`
 
-Este directorio contiene el backlog completo derivado de [`INFORME_ANALISIS.md`](../INFORME_ANALISIS.md) más los requerimientos adicionales de UX y dominio solicitados, desglosado en **74 especificaciones técnicas e historias de usuario autocontenidas** (las `34` a `39` salen de la auditoría del 2026-11-03, hecha al integrar el simulador del LGR del proyecto original, las `40` a `46` de la revisión de estructura y estilo del mismo día, las `47` a `52` de la auditoría de seguridad y de la suite de pruebas, y las `53` en adelante del pedido del dueño sobre rendimiento, flechas, vista previa de conexión y modo oscuro) para poder trabajarlas una por una de forma ordenada, incremental y verificable.
+Este directorio contiene el backlog completo derivado de [`INFORME_ANALISIS.md`](../INFORME_ANALISIS.md) más los requerimientos adicionales de UX y dominio solicitados, desglosado en **75 especificaciones técnicas e historias de usuario autocontenidas** (las `34` a `39` salen de la auditoría del 2026-11-03, hecha al integrar el simulador del LGR del proyecto original, las `40` a `46` de la revisión de estructura y estilo del mismo día, las `47` a `52` de la auditoría de seguridad y de la suite de pruebas, y las `53` en adelante del pedido del dueño sobre rendimiento, flechas, vista previa de conexión y modo oscuro) para poder trabajarlas una por una de forma ordenada, incremental y verificable.
 
 ## Criterio de Priorización y Ordenamiento
 
@@ -168,6 +168,7 @@ Sale de la [auditoría de diciembre](../auditoria/00-INDICE.md), en el orden que
 | **72** | ✅ Hecho | [`72-teclado-contraste-y-nombres.md`](./72-teclado-contraste-y-nombres.md) | Auditoría, U-1, U-2 y U-4 a U-7 | Todas | Chico | Ctrl+S y Ctrl+O, la barra con el teclado, grises con contraste suficiente y nombres para el lector de pantalla. |
 | **73** | ✅ Hecho | [`73-repaso-contra-la-catedra-y-la-norma.md`](./73-repaso-contra-la-catedra-y-la-norma.md) | Pedido del dueño | UML, informes y pantallas | Chico | La descripción en el orden de la cátedra, `{xor}`, papel y dimensiones en el informe, y sugerencias de diseño que no son de la norma. |
 | **74** | ✅ Hecho | [`74-fallas-chicas-que-quedaban.md`](./74-fallas-chicas-que-quedaban.md) | Auditoría, T-7, T-8, U-3, U-9 y U-10 | Todas | Medio | Los textos largos no se cortan al exportar, la tabla avisa si el circuito tiene memoria, Esc cierra toda ventana, la herramienta suelta se ve entera y la portada borra lo guardado. |
+| **75** | ✅ Hecho | [`75-el-dedo-la-politica-de-seguridad-y-la-publicacion.md`](./75-el-dedo-la-politica-de-seguridad-y-la-publicacion.md) | Auditoría, T-15, U-7 y U-8 | Todas | Medio | En UML se eligen varios con el dedo, los controles miden 24 px al tocar, sólo corre el script de la página y el sitio se publica si pasan las pruebas. |
 
 ---
 

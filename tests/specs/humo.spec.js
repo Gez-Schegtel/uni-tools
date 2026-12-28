@@ -51,6 +51,16 @@ for (const archivo of PAGINAS) {
         page.evaluate(() => (document.getElementById("e-png") || document.getElementById("b-png")).click())]);
       expect(descarga.suggestedFilename()).toMatch(/\.png$/);
     }
+    // SPEC-75: sólo corre el script de la página: ni un manejador metido en el HTML ni otro <script>
+    const ajeno = await page.evaluate(async () => {
+      const antes = window.__violaciones.length, d = document.body.appendChild(document.createElement("div"));
+      d.innerHTML = '<img src="data:," onerror="window.__ajeno = 1"><button onclick="window.__ajeno = 2"></button>'; d.querySelector("button").click();
+      const s = document.createElement("script"); s.textContent = "window.__ajeno = 3"; d.appendChild(s);
+      await new Promise((r) => setTimeout(r, 150)); d.remove();
+      const suyas = window.__violaciones.splice(antes);
+      return { corrio: window.__ajeno || 0, frenadas: suyas.length > 0 && suyas.every((x) => x.startsWith("script-src")) };
+    });
+    expect(ajeno).toEqual({ corrio: 0, frenadas: true });
     // una imagen de afuera queda bloqueada (y eso sí es una violación, la única esperada)
     await page.evaluate(() => { const i = new Image(); i.src = "https://ejemplo.invalid/x.png"; });
     await page.waitForTimeout(200);

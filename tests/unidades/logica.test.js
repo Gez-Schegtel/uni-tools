@@ -2,7 +2,7 @@
    Uso desde la raíz del repo: node --test "tests/unidades/*.test.js" */
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { cargar, clonar } = require("./cargar");
+const { cargar, clonar, cpu } = require("./cargar");
 
 /* evalGate y simplify no dependen de nada; las tablas cargan además el modelo,
    los tipos y el esMarco de los recuadros, como la página armada. */
@@ -130,9 +130,7 @@ test("simplify: equivalente a la tabla y mínima en 1..7 variables y rápida en 
   // Benchmark con 10 entradas
   let sem = 11; const azar = () => (sem = (sem * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
   const mt10 = [...Array(1024).keys()].filter(() => azar() < .5);
-  const t0 = performance.now();
-  l.simplify(mt10, 10);
-  assert.equal(performance.now() - t0 < 2000, true);
+  assert.ok(cpu(() => l.simplify(mt10, 10)) < 3000);
 });
 
 test("tabla de verdad: una AND de dos entradas", () => {

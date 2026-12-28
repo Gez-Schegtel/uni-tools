@@ -21,9 +21,11 @@
    reemplazan donde el archivo incluido diga {{nombre}}; un {{nombre}} sin valor o
    un parámetro que no se usa son errores, para que nada quede a medio armar.
    {{imagen:comun/marca.png}} se reemplaza por esa imagen escrita como data:, para que la
-   página la muestre aunque se la lleven sola. */
+   página la muestre aunque se la lleven sola.
+   {{hash-del-script}}, en la política de seguridad, es el SHA-256 del <script> ya armado: el
+   navegador corre ése y ningún otro. index.html se escribe a mano, pero su hash también se pone acá. */
 "use strict";
-const fs = require("fs"), path = require("path");
+const fs = require("fs"), path = require("path"), crypto = require("crypto");
 
 const SRC = __dirname, RAIZ = path.resolve(SRC, "..");
 /* página de la raíz <- su plantilla en src/ */
@@ -74,6 +76,7 @@ function armar(rel, params, pila, modulos) {
   });
   const usados = new Set();
   texto = texto.replace(/\{\{([\w-]+)\}\}/g, (todo, nombre) => {
+    if (nombre === "hash-del-script") return todo;               // recién se sabe con la página entera
     if (!(nombre in params)) throw new Error(`${rel}: falta el parámetro ${nombre}`);
     usados.add(nombre);
     return params[nombre];
@@ -90,7 +93,15 @@ function armar(rel, params, pila, modulos) {
   }).join("\n");
 }
 
-module.exports = { armar, colisiones, PAGINAS };
+/* Pone en la política de seguridad el hash del único <script>, donde esté la marca o un hash anterior */
+function conHash(html, nombre) {
+  const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)], hueco = /script-src '(?:\{\{hash-del-script\}\}|sha256-[\w+/=]+)'/g;
+  if (scripts.length !== 1 || (html.match(hueco) || []).length !== 1) throw new Error(nombre + ": tiene que haber un solo <script> y un solo lugar para su hash");
+  const hash = crypto.createHash("sha256").update(scripts[0][1], "utf8").digest("base64");
+  return html.replace(hueco, () => `script-src 'sha256-${hash}'`);
+}
+
+module.exports = { armar, colisiones, conHash, PAGINAS };
 if (require.main === module) principal();
 
 function principal() {
@@ -98,7 +109,7 @@ function principal() {
   let distintas = 0, conChoques = 0;
   for (const [destino, plantilla] of Object.entries(PAGINAS)) {
     const modulos = [];
-    const html = armar(plantilla, {}, [], modulos);
+    const html = conHash(armar(plantilla, {}, [], modulos), destino);
     const choques = colisiones(modulos);
     if (choques.length) {
       conChoques++;
@@ -111,6 +122,12 @@ function principal() {
     distintas++;
     if (comprobar) console.error(`✗ ${destino} no coincide con src/${plantilla}: correr «node src/construir.js» y commitear el resultado`);
     else { fs.writeFileSync(ruta, html); console.log(`✓ ${destino}`); }
+  }
+  const portada = path.join(RAIZ, "index.html"), actual = fs.readFileSync(portada, "utf8"), alDia = conHash(actual, "index.html");
+  if (alDia !== actual) {
+    distintas++;
+    if (comprobar) console.error("✗ index.html: cambió su <script> y no el hash de su política de seguridad: correr «node src/construir.js»");
+    else { fs.writeFileSync(portada, alDia); console.log("✓ index.html (el hash de su script)"); }
   }
   if (conChoques || (comprobar && distintas)) process.exit(1);
   if (comprobar) console.log("Las páginas están al día con src/");

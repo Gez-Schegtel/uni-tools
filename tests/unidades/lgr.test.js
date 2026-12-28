@@ -191,7 +191,7 @@ test("el trazado por tandas da las mismas ramas que de un tirón", () => {
   for (const e of [{ modo: "ec", N: "s+4,5", D: "s(s^2+6s+45)" }, { modo: "zp", Z: "", P: "0; -1e-4; -2e-4" }]) {
     const R = m.analizar(m.construirModelo(e));
     const entero = clonar(m.trazarLGR(R));
-    const t = m.crearTrazado(R);
+    const t = m.crearTrazado(R, Infinity);
     let tandas = 0;
     while (!t.avanzar(1)) tandas++;
     assert.ok(tandas > 0, "tendría que haber hecho falta más de una tanda");

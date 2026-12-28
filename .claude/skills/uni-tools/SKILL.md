@@ -269,7 +269,7 @@ elemento suelto va por `style`, que sí le gana a la clase.
   en `src/comun/` y `src/uml/`.
 
 - **Seguridad:** lo que se interpola en un `innerHTML` va con `esc()`, aunque sea un número (que hoy
-  llegue saneado no quiere decir que mañana también). Nada de `onclick="…"` en las plantillas: la CSP
+  llegue saneado no quiere decir que mañana también). Nada de `onclick="…"` en las plantillas: la CSP sólo deja correr el script de la página, por su hash (`conHash` en `construir.js`). La CSP
   de `comun/seguridad.html` es la red si algo se cuela, y para cerrar una ventana está `data-cerrar`.
   Una etiqueta de bloque absurda (miles de paréntesis, un megabyte) se muestra como texto plano:
   `itemsDeEtiqueta()` pone los topes; no llamar a `analizar()` directo para dibujar.
@@ -389,7 +389,7 @@ dos. Si se pide alguna, el camino corto es portarla:
 | diagrama-bloque | sí | sí | sí | sí | sí |
 | simulador-logico | sí | sí | sí | sí | sí (por banda, `Shift+clic` y `Ctrl+A`; sin botón Modo en la barra) |
 | diagrama-señales | no | no | no | no | sí |
-| los UML e informes y pantallas | sí | sí | no (tienen sistema, paquete y fragmento) | sí | sí |
+| los UML e informes y pantallas | sí | sí | no (tienen sistema, paquete y fragmento) | sí | sí (con el dedo, «Elegir varios» o `X`: `herr = { multi: true }`) |
 
 Doble clic para editar el texto y los gestos táctiles (un dedo mueve la hoja, un dedo sobre un
 elemento lo selecciona, dos dedos hacen zoom) están en todas las de diagramas.

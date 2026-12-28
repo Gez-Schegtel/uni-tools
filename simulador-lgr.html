@@ -4,8 +4,9 @@
 <meta charset="UTF-8">
 <!-- Política de seguridad del contenido: la página no carga ni manda nada afuera (ni scripts, ni
      imágenes, ni conexiones). Si alguna vez se colara HTML en un archivo abierto, no podría ni
-     traer código ni sacar datos. Lo único local son las imágenes del logo (también con file://). -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' file: data: blob:; connect-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+     traer código ni sacar datos. El único script que corre es el de esta página, por su hash (lo
+     calcula src/construir.js): si se le cambia una letra a mano, la página deja de andar. Lo único local son las imágenes del logo (también con file://). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-4Jg0ZxC+z7u1g2uas7KiNBstMQpYhGcHjaVIEr0iWeM='; style-src 'unsafe-inline'; img-src 'self' file: data: blob:; connect-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lugar geométrico de las raíces</title>
 <meta name="description" content="Calculadora del LGR: ingresá la ecuación o los ceros y polos y obtené el gráfico con todos los cálculos paso a paso">
@@ -172,6 +173,13 @@ kbd{font-family:var(--mono);background:var(--line-2);border:1px solid var(--line
 .modal:focus{outline:none}                     /* lo recibe al abrirse, para leer y desplazarse con el teclado */
 .modal h2{margin:0 0 4px;font-size:16px}
 .modal p.sub{margin:0 0 16px;color:var(--muted);font-size:12px}
+/* ---------- con el dedo: nada que se toque mide menos de 24 px (WCAG 2.2, 2.5.8) ---------- */
+@media (pointer:coarse){
+  .glab,.modal summary,#b-rev,.sw,.swatch,.casilla,.btn{min-height:24px}
+  .pcol,#toast .x{min-width:24px;min-height:24px}
+  .btn{min-width:24px}
+  .glab{padding:0 4px}
+}
 /* ======================= modo oscuro =======================
    comun/tema.js pone data-tema="oscuro" o "claro" en <html> (botón de la luna y el sol).
    En oscuro cambian los tokens de la interfaz; el dibujo NO cambia: svg#canvas vuelve a
@@ -1088,12 +1096,13 @@ function analizarDirecto(e) {
    avanzar(ms) sigue las ramas durante unos ms y devuelve true al terminar; así la página
    puede dibujar lo que va y seguir respondiendo (antes, un grado 20 la trababa 1,5 s con
    cada tecla). El seguimiento no depende del tiempo: por tandas da lo mismo que de un tirón.
-   Hay un presupuesto total de cómputo; si se agota, las ramas quedan con incompleto = true. */
+   Hay un presupuesto total de cómputo; si se agota, las ramas quedan con incompleto = true.
+   De un tirón no hay presupuesto, sólo el tope de pasos: el resultado no depende de la máquina. */
 const PRESUPUESTO_TRAZADO = 1500;                 // ms de cálculo en total
-function crearTrazado(R) {
-  if (!R.sigma) return crearTrazadoDirecto(R);
+function crearTrazado(R, presupuesto = PRESUPUESTO_TRAZADO) {
+  if (!R.sigma) return crearTrazadoDirecto(R, presupuesto);
   /* se traza en σ = s/α, donde las tolerancias del seguimiento tienen sentido, y se vuelve a s */
-  const a = R.alfa, kf = Math.pow(a, R.n - R.m), t = crearTrazadoDirecto(R.sigma);
+  const a = R.alfa, kf = Math.pow(a, R.n - R.m), t = crearTrazadoDirecto(R.sigma, presupuesto);
   return {
     avanzar: (ms) => t.avanzar(ms),
     get terminado() { return t.terminado; },
@@ -1106,11 +1115,11 @@ function crearTrazado(R) {
 }
 /* De un tirón (lo usan las pruebas y lo que necesita el resultado ya) */
 function trazarLGR(R) {
-  const t = crearTrazado(R);
+  const t = crearTrazado(R, Infinity);
   while (!t.avanzar(Infinity));
   return t.ramas;
 }
-function crearTrazadoDirecto(R) {
+function crearTrazadoDirecto(R, presupuesto) {
   const { N, D, n, m } = R;
   const esc = R.escala, Rmax = 15 * esc, tope = 0.02 * esc;
   const sing = expandir(R.polos).concat(expandir(R.ceros));
@@ -1174,7 +1183,7 @@ function crearTrazadoDirecto(R) {
       if (it++ >= 30000) { ramas.incompleto = true; terminado = true; break; }      // demasiados pasos
       if (paso()) { terminado = true; break; }
       const ahora = performance.now() - t0;
-      if (usado + ahora > PRESUPUESTO_TRAZADO) { ramas.incompleto = true; terminado = true; break; }
+      if (usado + ahora > presupuesto) { ramas.incompleto = true; terminado = true; break; }
       if (ahora >= ms) break;
     }
     usado += performance.now() - t0;

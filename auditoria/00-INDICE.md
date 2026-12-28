@@ -23,8 +23,9 @@ El 25 de diciembre de 2026 se pasó a specs y se programó casi todo lo que pide
 | [72](../backlog/72-teclado-contraste-y-nombres.md) | Teclado, contraste y nombres | U-1, U-2, U-4 a U-6 y parte de U-7; U-11 |
 | [73](../backlog/73-repaso-contra-la-catedra-y-la-norma.md) | Repaso contra la cátedra y la norma | Lo que apareció al comprobar las anteriores |
 | [74](../backlog/74-fallas-chicas-que-quedaban.md) | Las fallas chicas que quedaban | T-7, T-8, U-3, U-9 y U-10 |
+| [75](../backlog/75-el-dedo-la-politica-de-seguridad-y-la-publicacion.md) | El dedo en UML, la política de seguridad y la publicación | T-15, U-8 y el resto de U-7 |
 
-**Falta:** T-15; F-4, F-5, F-6, F-8, F-9, F-14, F-15 y F-18, y el resto de F-11; U-8 y el resto de U-7.
+**Falta** sólo de funcionalidades: F-4, F-5, F-6, F-8, F-9, F-14, F-15 y F-18, y el resto de F-11. No quedan errores (T) ni puntos de uso (U) abiertos.
 
 ## Lo más importante
 

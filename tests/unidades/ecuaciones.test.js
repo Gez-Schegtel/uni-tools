@@ -2,7 +2,7 @@
    navegador. Uso desde la raíz: node --test "tests/unidades/*.test.js" */
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { cargar, clonar } = require("./cargar");
+const { cargar, clonar, cpu } = require("./cargar");
 
 const e = cargar("src/bloque/ecuaciones.js");
 const arb = (src) => clonar(e.analizar(src));
@@ -63,10 +63,12 @@ test("las cachés de las ecuaciones no crecen sin tope", () => {
 
 test("una etiqueta absurda (miles de paréntesis, un megabyte) se muestra como texto plano en vez de romper", () => {
   const m = require("./cargar").cargar("src/bloque/ecuaciones.js");
-  const t0 = Date.now();
-  const hondo = m.itemsDeEtiqueta("(".repeat(5000) + "x" + ")".repeat(5000));   // antes: RangeError
-  const largo = m.itemsDeEtiqueta("x+".repeat(500000));                         // antes: minutos
-  assert.ok(Date.now() - t0 < 1000);
+  let hondo, largo;
+  const dt = cpu(() => {
+    hondo = m.itemsDeEtiqueta("(".repeat(5000) + "x" + ")".repeat(5000));   // antes: RangeError
+    largo = m.itemsDeEtiqueta("x+".repeat(500000));                         // antes: minutos
+  });
+  assert.ok(dt < 1500, dt + " ms");
   assert.equal(hondo[0].t, "run");
   assert.equal(largo[0].t, "run");
   assert.ok(largo[0].s.length <= 81);

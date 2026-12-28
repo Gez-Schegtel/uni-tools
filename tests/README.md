@@ -39,6 +39,7 @@ Puerto del servidor de prueba: `PUERTO=9000 npm test` (por defecto 8780).
 | `cortar.spec.js` | Ctrl+X en todas las de dibujo: borra, el primer pegado vuelve al mismo lugar, conserva nombres, se deshace |
 | `inicio.spec.js` | botón Inicio, aviso antes de salir, autoguardado (recuperar al volver o recargar, archivo roto, una copia por herramienta) y aviso en la portada; cada herramienta sola en una carpeta; borrar lo guardado desde la portada |
 | `ventanas.spec.js` | con una ventana abierta Ctrl+C copia su texto y los atajos no tocan el diagrama de atrás; Esc la cierra, también desde un campo; el foco entra, no sale con Tab y vuelve |
+| `con-el-dedo.spec.js` | elegir varios, mover y encerrar con el dedo en los UML y en informes y pantallas, y que ningún control mida menos de 24 px al tocar, en todas las páginas |
 | `comun.spec.js` | lo compartido de `src/comun/`, una vez por herramienta: Ctrl+D sin selección avisa y no toca nada, el aviso se queda el tiempo suficiente para leerlo y se cierra con la cruz, duplicar es un solo paso de deshacer, `?` abre la ayuda, Shift/Ctrl + rueda, nombres de archivo válidos, al encuadrar la paleta no tapa nada, ventana Abrir, el PNG descargado (firma y tamaño al triple), la versión del documento (en el JSON y adentro del SVG) y los gestos táctiles (un dedo mueve la hoja, dos hacen zoom) |
 | `correccion.spec.js` | exactitud contra referencias independientes (lo esperado no sale del código de la app): Mason contra resolver el sistema lineal de grafos al azar (transferencia, ecuaciones, lazos, trayectorias y el equivalente en bloques), simplificación equivalente y mínima, circuitos al azar (tabla y expresión mostradas), biestables contra el modelo de libro y ecuaciones de bloques (lo dibujado vale lo escrito y entra en el bloque) |
 | `fuentes.spec.js` | las páginas de la raíz coinciden con lo que arma `src/construir.js` y no quedan restos del armado (directivas, `{{parámetros}}`, CRLF, `<script src>`); el armado detecta nombres globales repetidos entre módulos; `src/sitio.js` publica sólo páginas e imágenes; y los enlaces del backlog y de la documentación apuntan a archivos que existen; la portada copia el modo oscuro de `comun/tema.*` sin desfasarse |
@@ -113,7 +114,7 @@ pruebas fallan: es la señal de que dejó de ser puro y hay que probarlo desde `
 (`node --test`, sin navegador), y
 en paralelo corre la suite en cuatro partes (dos por navegador). Si algo falla, sube el reporte y las
 trazas de esa parte como artefacto (`reporte-playwright-…`, 14 días). El trabajo «pruebas» resume todo. **No despliega**: eso
-sigue siendo `static.yml`, que al pushear a `main` comprueba que las páginas coincidan con `src/`,
+sigue siendo `static.yml`, que arranca cuando «Pruebas» termina bien por un push a `main`, comprueba que las páginas coincidan con `src/`,
 corre las pruebas unitarias y publica sólo el sitio (`node src/sitio.js _sitio`).
 
 Para impedir que se mezcle a `main` algo que no pasa: *Settings → Branches → Branch protection rule*

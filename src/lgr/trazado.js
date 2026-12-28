@@ -3,12 +3,13 @@
    avanzar(ms) sigue las ramas durante unos ms y devuelve true al terminar; así la página
    puede dibujar lo que va y seguir respondiendo (antes, un grado 20 la trababa 1,5 s con
    cada tecla). El seguimiento no depende del tiempo: por tandas da lo mismo que de un tirón.
-   Hay un presupuesto total de cómputo; si se agota, las ramas quedan con incompleto = true. */
+   Hay un presupuesto total de cómputo; si se agota, las ramas quedan con incompleto = true.
+   De un tirón no hay presupuesto, sólo el tope de pasos: el resultado no depende de la máquina. */
 const PRESUPUESTO_TRAZADO = 1500;                 // ms de cálculo en total
-function crearTrazado(R) {
-  if (!R.sigma) return crearTrazadoDirecto(R);
+function crearTrazado(R, presupuesto = PRESUPUESTO_TRAZADO) {
+  if (!R.sigma) return crearTrazadoDirecto(R, presupuesto);
   /* se traza en σ = s/α, donde las tolerancias del seguimiento tienen sentido, y se vuelve a s */
-  const a = R.alfa, kf = Math.pow(a, R.n - R.m), t = crearTrazadoDirecto(R.sigma);
+  const a = R.alfa, kf = Math.pow(a, R.n - R.m), t = crearTrazadoDirecto(R.sigma, presupuesto);
   return {
     avanzar: (ms) => t.avanzar(ms),
     get terminado() { return t.terminado; },
@@ -21,11 +22,11 @@ function crearTrazado(R) {
 }
 /* De un tirón (lo usan las pruebas y lo que necesita el resultado ya) */
 function trazarLGR(R) {
-  const t = crearTrazado(R);
+  const t = crearTrazado(R, Infinity);
   while (!t.avanzar(Infinity));
   return t.ramas;
 }
-function crearTrazadoDirecto(R) {
+function crearTrazadoDirecto(R, presupuesto) {
   const { N, D, n, m } = R;
   const esc = R.escala, Rmax = 15 * esc, tope = 0.02 * esc;
   const sing = expandir(R.polos).concat(expandir(R.ceros));
@@ -89,7 +90,7 @@ function crearTrazadoDirecto(R) {
       if (it++ >= 30000) { ramas.incompleto = true; terminado = true; break; }      // demasiados pasos
       if (paso()) { terminado = true; break; }
       const ahora = performance.now() - t0;
-      if (usado + ahora > PRESUPUESTO_TRAZADO) { ramas.incompleto = true; terminado = true; break; }
+      if (usado + ahora > presupuesto) { ramas.incompleto = true; terminado = true; break; }
       if (ahora >= ms) break;
     }
     usado += performance.now() - t0;

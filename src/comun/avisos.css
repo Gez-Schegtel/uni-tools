@@ -21,3 +21,10 @@ kbd{font-family:var(--mono);background:var(--line-2);border:1px solid var(--line
 .modal:focus{outline:none}                     /* lo recibe al abrirse, para leer y desplazarse con el teclado */
 .modal h2{margin:0 0 4px;font-size:16px}
 .modal p.sub{margin:0 0 16px;color:var(--muted);font-size:12px}
+/* ---------- con el dedo: nada que se toque mide menos de 24 px (WCAG 2.2, 2.5.8) ---------- */
+@media (pointer:coarse){
+  .glab,.modal summary,#b-rev,.sw,.swatch,.casilla,.btn{min-height:24px}
+  .pcol,#toast .x{min-width:24px;min-height:24px}
+  .btn{min-width:24px}
+  .glab{padding:0 4px}
+}

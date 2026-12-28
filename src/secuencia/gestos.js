@@ -118,7 +118,7 @@ function superpuestoSecuencia() {
     return;
   }
   const e = !S.sel.length && S.selEdges.length === 1 && getEdge(S.selEdges[0]);
-  if (!e || e.type === "ancla" || !e.pts || (drag && drag.kind !== "punta")) return;
+  if (!e || eligiendoVarios() || e.type === "ancla" || !e.pts || (drag && drag.kind !== "punta")) return;
   for (const [cual, p] of [["from", e.pts[0]], ["to", e.pts[e.pts.length - 1]]]) {
     const g = el("g", { class: "tira-rel", "data-propio": "punta", "data-de": e.id, "data-cual": cual }, gOv);
     el("circle", { cx: p.x, cy: p.y, r: 12, fill: "transparent" }, g);

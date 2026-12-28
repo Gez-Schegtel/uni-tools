@@ -41,8 +41,9 @@ adentro de cada página con `{{imagen:comun/marca.png}}`. Sólo la portada usa l
 saber si la portada está al lado.
 
 Cada página trae una **política de seguridad del contenido** (`src/comun/seguridad.html`, y la misma
-copiada en `index.html`): no se puede cargar ni mandar nada afuera. No frena un manejador escrito en
-el HTML (permite `'unsafe-inline'`, que el único `<script>` necesita): por eso no se usan `onclick="…"` en las plantillas (los botones
+copiada en `index.html`): no se puede cargar ni mandar nada afuera, y sólo corre el `<script>` de la página,
+por su hash. Lo calcula `node src/construir.js`, también el de `index.html`: **hay que correrlo después de
+tocar cualquier script, o la página no anda**. Un `onclick="…"` no se ejecuta (los botones
 «Cerrar» llevan `data-cerrar="id"`), y lo que se interpola en un `innerHTML` pasa siempre por `esc()`,
 también los números.
 
@@ -73,8 +74,8 @@ dependencias. El script pega los pedazos en un solo HTML; no transforma ni minif
 - `node src/construir.js --comprobar` falla si alguna página no coincide con sus fuentes; lo corren
   los dos workflows y `tests/specs/fuentes.spec.js`.
 - GitHub Pages publica sólo lo que arma `node src/sitio.js _sitio`: los HTML de la raíz y los
-  archivos locales que piden (falla si falta alguno). `static.yml` no despliega si las páginas no
-  coinciden con `src/` o si fallan las pruebas unitarias.
+  archivos locales que piden (falla si falta alguno). `static.yml` despliega
+  sólo cuando «Pruebas» (`tests.yml`) terminó bien en `main`; a mano, desde Actions, se puede publicar igual.
 - Todo el JS de una página termina en un único `<script>` clásico, así que los módulos comparten el
   ámbito global como antes: importa el **orden** de inclusión en `pagina.html` para las
   `const`/`let` que se usan al cargar. Y ningún nombre declarado al nivel de arriba puede repetirse

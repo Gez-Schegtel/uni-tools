@@ -21,4 +21,11 @@ function cargar(...archivos) {
    trae a éste, así deepStrictEqual compara contra las mismas clases. */
 const clonar = (v) => structuredClone(v);
 
-module.exports = { cargar, clonar };
+/* Milisegundos de procesador que gasta una función. El reloj no sirve para poner un tope: con la
+   máquina ocupada pasa el tiempo sin que el código avance, y la prueba fallaba sin motivo. */
+function cpu(fn) {
+  const c = process.cpuUsage(); fn();
+  const d = process.cpuUsage(c); return (d.user + d.system) / 1000;
+}
+
+module.exports = { cargar, clonar, cpu };

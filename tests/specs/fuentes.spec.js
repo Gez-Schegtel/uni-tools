@@ -74,6 +74,24 @@ test("los workflows declaran permisos, tienen tope de tiempo y no dejan el token
   }
 });
 
+test("el sitio se publica sólo si «Pruebas» terminó bien, por un push a main de este repo y con lo último", () => {
+  const leer = (f) => fs.readFileSync(path.join(RAIZ, ".github", "workflows", f), "utf8"), y = leer("static.yml");
+  expect(leer("tests.yml")).toMatch(/^name: Pruebas$/m);                // workflow_run lo busca por este nombre
+  expect(y).toMatch(/^  workflow_run:\n    workflows: \["Pruebas"\]\n    types: \[completed\]\n    branches: \["main"\]$/m);
+  expect(y).not.toMatch(/^  push:/m);
+  for (const c of ["conclusion == 'success'", "event == 'push'", "head_repository.full_name == github.repository", "head_sha == github.sha"]) expect(y).toContain("github.event.workflow_run." + c);
+});
+
+test("el hash de la política de seguridad es el del script, y cambia con él", () => {
+  const { conHash } = require(path.join(RAIZ, "src", "construir.js"));
+  const pag = (js, h) => `<meta content="script-src '${h}'"><script>\n${js}\n</script>`;
+  const a = conHash(pag("let a = 1;", "{{hash-del-script}}"), "x");
+  expect(a).toContain("'sha256-" + require("crypto").createHash("sha256").update("\nlet a = 1;\n").digest("base64") + "'");
+  expect(conHash(a, "x")).toBe(a);                                     // volver a armar no cambia nada
+  expect(conHash(a.replace("a = 1", "a = 2"), "x")).not.toContain(a.match(/sha256-[^']+/)[0]);
+  expect(() => conHash(pag("1", "unsafe-inline"), "x")).toThrow(/hash/);
+});
+
 test("las acciones de los workflows están fijadas por el SHA del commit, con la versión al lado", () => {
   // una etiqueta (@v6) la puede mover su dueño; al actualizar, cambiar las dos cosas: el SHA y la versión
   const dir = path.join(RAIZ, ".github", "workflows");

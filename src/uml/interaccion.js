@@ -47,6 +47,19 @@ function cancelarArrastrePropio(d) {
 }
 const esFondo = (t) => !cerca(t, "[data-id],[data-eid],[data-con],[data-propio],.m-handle-wrap,.m-grip-wrap,.seg-handle-wrap");
 const empezarPan = (ev) => { drag = { kind: "pan", sx: ev.clientX, sy: ev.clientY, px: S.pan.x, py: S.pan.y }; svg.classList.add("panning"); };
+/* Con «Elegir varios»: tocar suma o saca, y arrastrar uno de los elegidos los mueve a todos (por eso se
+   saca recién al soltar, si no se movió). En el fondo se encierra, también con el dedo. */
+function apretarEligiendo(w, t) {
+  const g = cerca(t, "[data-id],[data-eid]"), id = g && g.getAttribute("data-id"), eid = g && !id && g.getAttribute("data-eid");
+  if (eid) S.selEdges = S.selEdges.includes(eid) ? S.selEdges.filter(x => x !== eid) : S.selEdges.concat(eid);
+  else if (id) {
+    const estaba = S.sel.includes(id);
+    if (!estaba) S.sel = S.sel.concat(id);
+    empezarMover(w, id);
+    if (estaba) drag.sacar = id;
+  } else drag = { kind: "band", band: { x1: w.x, y1: w.y, x2: w.x, y2: w.y }, add: true };
+  render();
+}
 svg.addEventListener("pointercancel", ev => { soltarDedo(ev); cancelarDrag(); render(); });
 svg.addEventListener("pointerdown", ev => {
   capturarPuntero(ev);
@@ -58,6 +71,7 @@ svg.addEventListener("pointerdown", ev => {
   }
   if (ev.button === 1 || spaceDown || (ev.button === 0 && (ev.ctrlKey || ev.metaKey))) return empezarPan(ev);
   if (ev.button !== 0) return;
+  if (eligiendoVarios()) return apretarEligiendo(w, t);
   if (herr && herr.nuevo) {
     const p = { x: snapV(w.x), y: snapV(w.y) }, T = UML.tipos[herr.nuevo];
     drag = T.recuadro ? { kind: "nuevo", start: p, cur: p, moved: false } : { kind: "colocar" };
@@ -151,7 +165,7 @@ svg.addEventListener("pointerup", ev => {
   drag = null;
   svg.classList.remove("panning"); limpiarCursorResize();
   if (UML.tramos) soltarCursorTramo();
-  if (["resize", "tramo", "move"].includes(d.kind)) { if (d.moved) { if (UML.alSoltarNodo) UML.alSoltarNodo(d); commit(); } }
+  if (["resize", "tramo", "move"].includes(d.kind)) { if (d.moved) { if (UML.alSoltarNodo) UML.alSoltarNodo(d); commit(); } else if (d.sacar) S.sel = S.sel.filter(x => x !== d.sacar); }
   else if (d.kind === "colocar") ponerNuevo(herr.nuevo, snapV(w.x), snapV(w.y));
   else if (d.kind === "nuevo") { const c = recuadroArrastrado(d); ponerNuevo(herr.nuevo, c ? c.x : snapV(w.x), c ? c.y : snapV(w.y), c ? { w: Math.max(80, c.w), h: Math.max(60, c.h) } : {}); }
   else if (d.kind === "conectar") {

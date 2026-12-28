@@ -5,8 +5,9 @@
 <meta charset="UTF-8">
 <!-- Política de seguridad del contenido: la página no carga ni manda nada afuera (ni scripts, ni
      imágenes, ni conexiones). Si alguna vez se colara HTML en un archivo abierto, no podría ni
-     traer código ni sacar datos. Lo único local son las imágenes del logo (también con file://). -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' file: data: blob:; connect-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+     traer código ni sacar datos. El único script que corre es el de esta página, por su hash (lo
+     calcula src/construir.js): si se le cambia una letra a mano, la página deja de andar. Lo único local son las imágenes del logo (también con file://). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-oDSB8gaDV+aWK8dqEJlyDYPX9Z+Zpwv3E/19nXdLfsU='; style-src 'unsafe-inline'; img-src 'self' file: data: blob:; connect-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Diagramas de flujo de señales</title>
 <meta name="description" content="Nodos, transmitancias y la regla de Mason: trayectorias, lazos, cofactores y función de transferencia">
@@ -155,6 +156,13 @@ kbd{font-family:var(--mono);background:var(--line-2);border:1px solid var(--line
 .modal:focus{outline:none}                     /* lo recibe al abrirse, para leer y desplazarse con el teclado */
 .modal h2{margin:0 0 4px;font-size:16px}
 .modal p.sub{margin:0 0 16px;color:var(--muted);font-size:12px}
+/* ---------- con el dedo: nada que se toque mide menos de 24 px (WCAG 2.2, 2.5.8) ---------- */
+@media (pointer:coarse){
+  .glab,.modal summary,#b-rev,.sw,.swatch,.casilla,.btn{min-height:24px}
+  .pcol,#toast .x{min-width:24px;min-height:24px}
+  .btn{min-width:24px}
+  .glab{padding:0 4px}
+}
 textarea{width:100%;height:190px;font-family:var(--mono);font-size:11px;border:1px solid var(--line);
   border-radius:8px;padding:8px;resize:vertical}
 /* elegir archivo para abrir */
