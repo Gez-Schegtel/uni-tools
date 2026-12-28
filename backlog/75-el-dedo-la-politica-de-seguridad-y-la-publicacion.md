@@ -69,4 +69,4 @@ UML no aplica: no cambia ninguna notación.
 - [x] En UML se eligen y se mueven varios elementos sin teclado ni mouse.
 - [x] Ningún control mide menos de 24 px con el dedo.
 - [x] Sólo corre el script de la página.
-- [ ] El sitio se publica después de las pruebas (falta verlo en GitHub).
+- [x] El sitio se publica después de las pruebas (visto en GitHub con el commit `4abb869`).
