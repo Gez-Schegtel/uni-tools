@@ -18,7 +18,6 @@ function rectOf(n) {
   return { l: L, r: R, t: T, b: B, w: R - L, h: B - T, cx: n.x, cy: n.y };
 }
 const filaLocal = (n, i) => -bodyH(n) / 2 + FF_CAB + FF_FILA * (i + 0.5);
-const filaFF = (n, i) => n.y + filaLocal(n, i);
 const ROT = (n) => (((n.rot || 0) % 360) + 360) % 360;
 function girar(p, rot) {
   if (rot === 90) return { x: -p.y, y: p.x };

@@ -35,17 +35,6 @@ function destinoDelCable(ev, w) {
   if (!nid || nid === drag.fromId) return null;
   return { id: nid, pin: pinDestino(getNode(nid), w, esSalida(drag.fromPin)) };
 }
-function pinCercano(n, w) {
-  let best = "o0", bd = 1e9;
-  const cand = [];
-  for (let i = 0; i < nOut(n); i++) cand.push("o" + i);
-  if (n.type !== "in" && n.type !== "clk") for (let i = 0; i < nIn(n); i++) cand.push(i);
-  for (const p of cand) {
-    const q = pinPoint(n, p), d = Math.hypot(q.x - w.x, q.y - w.y);
-    if (d < bd) { bd = d; best = p; }
-  }
-  return best;
-}
 /* ---- doble clic: el nombre, sobre la hoja ---- */
 svg.addEventListener("dblclick", ev => {
   const g = ev.target.closest ? ev.target.closest("[data-id]") : null;

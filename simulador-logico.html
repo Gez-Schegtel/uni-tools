@@ -2259,7 +2259,6 @@ function rectOf(n) {
   return { l: L, r: R, t: T, b: B, w: R - L, h: B - T, cx: n.x, cy: n.y };
 }
 const filaLocal = (n, i) => -bodyH(n) / 2 + FF_CAB + FF_FILA * (i + 0.5);
-const filaFF = (n, i) => n.y + filaLocal(n, i);
 const ROT = (n) => (((n.rot || 0) % 360) + 360) % 360;
 function girar(p, rot) {
   if (rot === 90) return { x: -p.y, y: p.x };
@@ -3465,17 +3464,6 @@ function destinoDelCable(ev, w) {
   const nid = (t ? hitNode(t) : null) || nodoCerca(w, 16);
   if (!nid || nid === drag.fromId) return null;
   return { id: nid, pin: pinDestino(getNode(nid), w, esSalida(drag.fromPin)) };
-}
-function pinCercano(n, w) {
-  let best = "o0", bd = 1e9;
-  const cand = [];
-  for (let i = 0; i < nOut(n); i++) cand.push("o" + i);
-  if (n.type !== "in" && n.type !== "clk") for (let i = 0; i < nIn(n); i++) cand.push(i);
-  for (const p of cand) {
-    const q = pinPoint(n, p), d = Math.hypot(q.x - w.x, q.y - w.y);
-    if (d < bd) { bd = d; best = p; }
-  }
-  return best;
 }
 /* ---- doble clic: el nombre, sobre la hoja ---- */
 svg.addEventListener("dblclick", ev => {

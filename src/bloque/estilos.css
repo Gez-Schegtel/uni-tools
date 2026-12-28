@@ -53,7 +53,6 @@ svg#canvas{
 .edge.sel{stroke:var(--accent)}
 .port{fill:var(--paper);stroke:var(--accent);stroke-width:1.4;cursor:crosshair}
 .port:hover{fill:var(--accent)}
-.port.big{r:7}
 .port-stem{stroke:var(--accent);stroke-width:1;stroke-dasharray:2 2;pointer-events:none;opacity:.6}
 #canvas.split-mode{cursor:crosshair}
 #canvas.split-mode .edge{stroke:var(--accent)}
